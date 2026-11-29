@@ -358,8 +358,13 @@ async fn srp_login(gs: &GrandSlam, email: &str, password: &str) -> Result<Stage,
             logf!("gsa: Apple asks for a code by phone");
             return Ok(Stage::Sms(spd));
         }
-        // No second factor set up on the account: nothing more to do.
-        Some("repair") => logf!("gsa: no second factor on this Apple ID (repair)"),
+        // No second factor set up on the account: nothing more to do;
+        // `au=repair` wins over `hsc==409` (SideStore/isideload), even when
+        // Apple sends no `noTrustedDevices` and lists no trusted number.
+        Some("repair") => {
+            logf!("gsa: no second factor on this Apple ID (repair)");
+            return Ok(Stage::LoggedIn(spd));
+        }
         None => {}
         Some(other_step) => logf!("gsa: unknown extra step {other_step}; continuing"),
     }
