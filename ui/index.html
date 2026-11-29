@@ -296,6 +296,9 @@ function timeLeft(expires) {
 function dateText(unix, year) {
   return unix ? new Date(unix * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) }) : "";
 }
+function timeText(unix) {
+  return unix ? new Date(unix * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+}
 /** A free Apple ID's team (10 App IDs a week, 7-day apps, 3 apps on a device); a paid one has none of these
  *  limits. Unknown until BariStore asked Apple: free. */
 function freeTeam() { return S.setup.free !== false; }
@@ -311,8 +314,11 @@ const POWER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 /** The power button, top right everywhere: BariStore runs on in rootshell (Location Diary Mode) until it quits. */
 const powerButton = () => `<button class="power" onclick="confirmQuit()" aria-label="Quit BariStore">${POWER}</button>`;
 /** The logo and the title; with buttons, they take the top row (as iOS's toolbars) and the title goes under them. */
-function header(title, extra = "") {
-  return extra ? `<header class="top"><img src="logo.svg" alt=""><div class="grow"></div>${extra}${powerButton()}</header><h1 class="large">${title}</h1>`
+function header(title, extra = "", titleExtra = "") {
+  const titleHtml = titleExtra
+    ? `<div class="row title-row"><h1 class="large">${title}</h1><div class="grow"></div>${titleExtra}</div>`
+    : `<h1 class="large">${title}</h1>`;
+  return extra ? `<header class="top"><img src="logo.svg" alt=""><div class="grow"></div>${extra}${powerButton()}</header>${titleHtml}`
     : `<header class="top"><img src="logo.svg" alt=""><h1>${title}</h1>${powerButton()}</header>`;
 }
 function toggleRow(id, label, note, on, disabled) {
@@ -864,7 +870,8 @@ function myAppsView() {
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
-      ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`)}
+      <button type="button" class="pill quiet" onclick="openAllBackups()">Backups</button>`,
+      `${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`)}
     <div class="card">${apps || `<div class="empty">Apps you install from BariStore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div>`}</div>
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. BariStore itself runs in rootshell and does not count.</div>` : ""}
     ${appIdsHtml()}
@@ -948,6 +955,7 @@ function appMenuSheet(id) {
         <div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();act('jit',{bundle_id:this.dataset.id,name:this.dataset.name})">Open with JIT</button></div>
         ${lc ? `<div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();act('lc_certificate',{bundle_id:this.dataset.id,name:this.dataset.name})">Give it the certificate</button></div>` : ""}
         ${PAIRING_KINDS.includes(i.kind) ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="closeSheet();act('place_pairing',{bundle_id:this.dataset.id})">Give it the pairing file again</button></div>` : ""}
+        <div class="row"><button type="button" class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="backupApp(this.dataset.id, this.dataset.name)">Back up app + data</button></div>
         <div class="row"><button class="link bad" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="deleteApp(this.dataset.id, this.dataset.name)">Delete app</button></div>
       </div>`,
   };
@@ -969,6 +977,137 @@ function changeApp(id, change, what) {
 function turnOnMemory(id) { changeApp(id, { increased_memory: true }, "Increased Memory Limit"); }
 function changeIcon(id) {
   pickIcon((r) => changeApp(id, { icon: r.icon }, "the new icon"));
+}
+// ------------------------------------------------------------ backup/restore
+const BACKUP_NOTE = "App data only (Documents + Library); no keychain, app groups, iCloud, system/server, tmp, hidden, Inbox; app binary not backed up; not a consistent snapshot; app accounts may need re-login.";
+function backupApp(id, name) {
+  ask({ title: `Back up ${name}?`, message: BACKUP_NOTE,
+    ok: "Back up", run: async () => {
+      const r = await act("backup", { bundle_id: id, name, include_app: true });
+      if (!r.ok || r.message !== "started") toast(r.message);
+    } });
+}
+async function openAllBackups() {
+  // manage backups even for apps already deleted from the device
+  openSheet({ kind: "backups", id: "", name: "", list: null, error: "" });
+  await reloadBackups();
+}
+async function reloadBackups() {
+  const r = await act("list_backups");
+  if (sheet?.kind !== "backups") return;
+  if (r.ok) sheet.list = (r.backups || []); else sheet.error = r.message;
+  renderSheet();
+}
+function backupsSheet(sh) {
+  const list = sh.list;
+  const rows = !list ? `<p class="muted small" role="status">Loading…</p>` : list.length ? list.map((b) => {
+    const id = esc(b.bundle_id); const nm = esc(b.name); const path = esc(b.path);
+    return `<div class="card pad" role="listitem">
+      <div class="grow"><div class="ell">${nm} ${esc(b.app_version || "")}</div>
+        <div class="small muted">${esc(b.file_count)} files · ${esc(Math.round((b.total_bytes||0)/1_000_000))} MB · ${esc(dateText(b.created_at))} ${esc(timeText(b.created_at))}</div>
+        ${b.app_ipa_on_disk ? `<span class="left good">IPA in backup</span>` : `<span class="left warn">no IPA in backup</span>`}</div>
+      <div class="seg" role="group" aria-label="Restore mode for ${nm}">
+        <button type="button" class="on" data-path="${path}" data-name="${nm}" data-id="${id}" data-mode="merge" data-app-ipa="${b.app_ipa_on_disk ? 1 : 0}" onclick="pickMode(this)" aria-pressed="true">Merge</button>
+        <button type="button" data-path="${path}" data-name="${nm}" data-id="${id}" data-mode="clean" data-app-ipa="${b.app_ipa_on_disk ? 1 : 0}" onclick="pickMode(this)" aria-pressed="false">Clean</button>
+      </div>
+      <button type="button" class="btn" onclick="restorePicked(this)" data-restorable="${b.restorable === false ? 0 : 1}" aria-label="${restoreState({id:id,app_ipa_on_disk:b.app_ipa_on_disk,restorable:b.restorable}).label}; Merge or Clean" ${restoreState({id:id,app_ipa_on_disk:b.app_ipa_on_disk,restorable:b.restorable}).disabled ? "disabled" : ""} title="${esc(restoreState({id:id,app_ipa_on_disk:b.app_ipa_on_disk,restorable:b.restorable}).reason)}">${restoreState({id:id,app_ipa_on_disk:b.app_ipa_on_disk,restorable:b.restorable}).label}</button>
+      <div class="row"><button type="button" class="link" onclick="reinstallPicked(this)">Reinstall app + data</button>
+        <button type="button" class="link" onclick="restoreTargetPicked(this)">Restore to changed app id</button></div>
+      <div class="row"><button type="button" class="link" data-path="${path}" onclick="exportBackup(this.dataset.path)">Export</button>
+        <button type="button" class="link bad" data-path="${path}" onclick="deleteBackup(this.dataset.path)">Delete</button></div>
+    </div>`;
+  }).join("") : `<p class="muted small">No Backups yet.</p>`;
+  return {
+    title: `${sh.name ? sh.name + " " : ""}Backups`,
+    body: `<div role="list" aria-live="polite" aria-busy="${!list}">${rows}</div>`,
+    foot: `<button type="button" class="btn secondary" onclick="pickBackupImport()">Import backup</button>
+      <button type="button" class="btn danger" onclick="clearAllBackups()">Clear ALL Backups</button>`,
+  };
+}
+function pickMode(btn) {
+  const seg = btn.closest(".seg"); if (!seg) return;
+  seg.querySelectorAll("button").forEach((b) => { const on = b === btn; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+}
+function pickedMode(el) {
+  const seg = el.closest(".card")?.querySelector(".seg");
+  return seg?.querySelector('button[aria-pressed="true"]')?.dataset.mode || "merge";
+}
+function pickedData(el) {
+  const card = el.closest(".card"); const seg = card?.querySelector(".seg");
+  return { path: seg?.querySelector("button")?.dataset.path || "", name: seg?.querySelector("button")?.dataset.name || "", id: seg?.querySelector("button")?.dataset.id || "", mode: pickedMode(el), app_ipa_on_disk: seg?.querySelector("button")?.dataset.appIpa === "1", restorable: (el.dataset.restorable ?? "1") !== "0" };
+}
+function appInstalled(id) {
+  if (!id) return false;
+  return (S.installed || []).some((i) => i.bundle_id === id) || (S.device_apps || []).some((d) => d.bundle_id === id);
+}
+function restoreState(d) {
+  // app installed -> Restore data; not installed + app IPA in backup -> Restore all
+  const installed = appInstalled(d.id);
+  const ipa = !!d.app_ipa_on_disk;
+  const restorable = d.restorable !== false;
+  const label = installed ? "Restore data" : (ipa ? "Restore all" : "Restore data");
+  const reinstall = !installed && ipa; // app not installed + IPA in backup -> auto reinstall app first, then data
+  // corrupt backup or app not installed + no IPA in backup -> disable main restore; explicit Reinstall app + data remains
+  const disabled = !restorable || (!installed && !ipa);
+  const reason = !restorable ? "This backup is not restorable." : (!installed && !ipa ? "App is not installed and no IPA in backup." : "");
+  return { label, reinstall, disabled, reason };
+}
+function restorePicked(btn) {
+  const d = pickedData(btn);
+  const s = restoreState(d);
+  if (s.disabled) { toast(s.reason || "not restorable"); return; }
+  restoreBackup(d, d.mode, s.reinstall);
+}
+function reinstallPicked(btn) { const d = pickedData(btn); restoreBackup(d, d.mode, true); }
+function restoreBackup(d, mode, reinstall) {
+  const clean = mode === "clean";
+  const r = !!reinstall;
+  // danger for Clean
+  ask({ title: clean ? `Clean restore ${d.name}?` : `Restore ${d.name}?`,
+    message: `${clean ? "Clean removes backed-up roots first. " : ""}Stop app → ${r ? "reinstall app first → " : ""}write data.` +
+      `${r ? " Reinstall needs an app IPA, same id + team + App ID." : ""}`,
+    ok: clean ? "Clean restore" : r ? "Reinstall app + data" : "Restore", danger: clean, run: () => doRestore(d, mode, r) });
+}
+async function restoreTargetPicked(btn) {
+  const d = pickedData(btn);
+  // app data to a DIFFERENT app id on the SAME team; target must be installed
+  const r0 = await act("restore_target_ask", { backup_path: d.path, name: d.name, mode: d.mode || "merge", current: d.id });
+  if (!r0.ok) { toast(r0.message || "cancelled"); return; }
+}
+async function doRestore(d, mode, reinstall) {
+  const r = await act("restore", { backup_path: d.path, name: d.name, mode, reinstall });
+  if (!r.ok || r.message !== "started") toast(r.message);
+}
+function pickBackupImport() {
+  const input = document.createElement("input");
+  input.type = "file"; input.accept = ".zip,application/zip"; input.className = "picker";
+  document.body.appendChild(input);
+  input.addEventListener("change", async () => {
+    const file = input.files[0]; input.remove();
+    if (!file) return;
+    const r = await fetch(`${T}/api/upload-backup`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: "upload failed" }));
+    if (!r.ok) { toast(r.message || "upload failed"); return; }
+    const imp = await act("import_backup", { path: r.path });
+    if (!imp.ok) { toast(imp.message); return; }
+    await reloadBackups();
+    toast("Backup imported.");
+  });
+  input.addEventListener("cancel", () => input.remove());
+  input.click();
+}
+function clearAllBackups() { ask({ title: "Clear ALL Backups?", message: "Deletes every backup of every app in ~/.baristore/backups. Not restorable after.", ok: "Clear ALL Backups", danger: true, run: async () => { const r = await act("clear_backups"); if (!r.ok) { toast(r.message); return; } await reloadBackups(); } }); }
+async function exportBackup(path) {
+  const r = await act("export_backup", { backup_path: path });
+  if (!r.ok) { toast(r.message); return; }
+  shareFile(r.file);
+}
+function deleteBackup(path) {
+  ask({ title: "Delete backup?", message: "Removes this backup. Not restorable after.", ok: "Delete backup", danger: true, run: async () => {
+    const r = await act("delete_backup", { backup_path: path });
+    if (!r.ok) { toast(r.message); return; }
+    await reloadBackups();
+  } });
 }
 async function setChannel(id, channel) {
   const r = await act("set_channel", { bundle_id: id, channel });
@@ -1285,6 +1424,7 @@ function sheetParts() {
     case "detail": return detail ? { key: "detail", closable: true, ...detailSheet() } : null;
     case "sources": return { key: "sources", closable: true, ...sourcesSheet() };
     case "appmenu": return { key: "appmenu", closable: true, ...appMenuSheet(sheet.id) };
+    case "backups": return { key: "backups", closable: true, ...backupsSheet(sheet) };
     case "updates": return { key: "updates", closable: true, ...updatesSheet() };
     case "anisette": return { key: "anisette", closable: true, ...anisetteSheet() };
     case "confirm": return { key: "confirm", closable: true, title: sheet.title,

@@ -1405,6 +1405,471 @@ impl App {
             }
         }
     }
+    // --- backup & restore ----------------------------------------------------
+
+    /// My Apps > backup. `include_app`: also store a cached IPA under
+    /// `app/` for restore-with-reinstall (no app-binary backup otherwise).
+    /// Kills the app first; streams; progress; atomic temp+rename; a failed
+    /// backup never replaces a good one. `backups/<bundle_id>/`.
+    pub async fn backup_app(&self, bundle_id: &str, include_app: bool) -> Result<String, String> {
+        let entry = install::installed().into_iter().find(|i| i.bundle_id == bundle_id)
+            .ok_or("BariStore did not install this app.")?;
+        let session = self.device().await?;
+        let on_device = services::installed_apps(&session).await.unwrap_or_default()
+            .iter().any(|d| d.get("CFBundleIdentifier").and_then(plist::Value::as_string) == Some(bundle_id));
+        if !on_device {
+            return Err(format!("{bundle_id} is not on this device."));
+        }
+        self.step("Stopping the app");
+        self.kill_for_copy(&session, bundle_id).await?;
+
+        let backups = crate::backup::backups_dir(&state::home());
+        crate::rootshell::files::make_dirs(&backups).map_err(|e| e.to_string())?;
+        let tmp = backups.join(format!(".tmp-{}", uuid::Uuid::new_v4().simple()));
+        let data_root = tmp.join(crate::backup::DATA_DIR);
+        crate::rootshell::files::make_dirs(&data_root).map_err(|e| e.to_string())?;
+        let _tmp_clean = TmpClean(tmp.clone()); // failed backup removes temp; good backup never replaced
+
+        let mut manifest = crate::backup::Manifest::new(bundle_id, &entry.original_id, &entry.name, &entry.version,
+                                                        &entry.team, &entry.kind, unix_now());
+        let mut afc = services::app_container(&session, bundle_id, false).await?;
+        for root in crate::backup::DATA_ROOTS {
+            self.step(format!("Backing up {root}"));
+            let app = self.clone();
+            let remote = format!("/{root}");
+            let mut progress = |done: u64| { app.progress(format!("Backing up {root}: {} MB", done / 1_000_000),
+                                                           (done / 1_000_000).min(1_000_000) as u32); };
+            let pulled = crate::backup::pull_root(&mut afc, &remote, &data_root, root, &mut progress).await?;
+            manifest.files.extend(pulled.files);
+            manifest.skipped.extend(pulled.skipped);
+            manifest.skipped_hidden += pulled.skipped_hidden;
+            manifest.skipped_inbox += pulled.skipped_inbox;
+            manifest.total_bytes += pulled.total_bytes;
+        }
+        manifest.files.sort_by(|a, b| a.path.cmp(&b.path));
+        manifest.file_count = manifest.files.len() as u64;
+
+        let snapshot = crate::backup::snapshot_installed(&entry)?;
+        crate::state::write_private(&tmp.join(crate::backup::INSTALLED_SNAPSHOT), &snapshot).map_err(|e| e.to_string())?;
+        manifest.installed_snapshot = true;
+
+        let app_dir = tmp.join(crate::backup::APP_DIR);
+        let copy_icon = |name: &str| -> Option<String> {
+            if name.is_empty() { return None; }
+            let src = crate::icons::custom_dir().join(name);
+            if !src.is_file() { return None; }
+            let _ = crate::rootshell::files::make_dirs(&app_dir);
+            let dst = app_dir.join(format!("custom-icon-{name}"));
+            std::fs::copy(&src, &dst).ok()?;
+            Some(dst.file_name().unwrap_or_default().to_string_lossy().into_owned())
+        };
+        let icon_name = if !entry.custom_icon.is_empty() { entry.custom_icon.clone() } else { entry.options.icon.clone() };
+        if let Some(saved) = copy_icon(&icon_name) {
+            manifest.custom_icon_included = true;
+            manifest.custom_icon_name = Some(saved);
+        }
+
+        if include_app && !entry.ipa_path.is_empty() && std::path::Path::new(&entry.ipa_path).is_file() {
+            let _ = crate::rootshell::files::make_dirs(&app_dir);
+            let dst = app_dir.join("app.ipa");
+            if std::fs::copy(&entry.ipa_path, &dst).is_ok() {
+                manifest.app_ipa_included = true;
+                manifest.app_ipa_path = Some(format!("{}/app.ipa", crate::backup::APP_DIR));
+                manifest.app_binary_not_included = false; // a cached IPA for reinstall; not an app-binary "backup"
+            }
+        }
+
+        crate::state::write_private(&tmp.join(crate::backup::MANIFEST), &crate::backup::manifest_json(&manifest)?).map_err(|e| e.to_string())?;
+        crate::backup::verify_backup(&tmp)?;
+        let app_dir = backups.join(if crate::backup::safe_component(bundle_id) { bundle_id.to_string() } else { "app".into() });
+        // multiple backups per app: backups/<bundle_id>/<backup_id>; never replace good
+        let backup_id = format!("{}-{}", manifest.created_at, uuid::Uuid::new_v4().simple());
+        let final_dir = app_dir.join(backup_id);
+        crate::backup::commit_backup(&tmp, &final_dir)?;
+        std::mem::forget(_tmp_clean); // committed (or renamed); don't remove
+
+        let n = manifest.file_count;
+        let skipped = manifest.skipped.len();
+        Ok(format!("Backed up {}. {n} file(s), {} MB. Skipped {skipped}. \
+                    Not backed up: keychain, app groups, iCloud/system/server accounts, tmp, hidden, Documents/Inbox.",
+                    entry.name, manifest.total_bytes / 1_000_000))
+    }
+
+    /// Kill app before copy/restore. CoreDevice appservice; on failure ask
+    /// the user to close it (fallback), never silently proceed.
+    async fn kill_for_copy(&self, session: &Session, bundle_id: &str) -> Result<(), String> {
+        match crate::device::jit::kill_app(session, bundle_id).await {
+            Ok(_n) => Ok(()),
+            Err(e) => {
+                logf!("backup: kill app failed ({e}); asking user to close {bundle_id}");
+                let pick = self.ask("choice", "Stop the app",
+                                    &format!("BariStore couldn't stop {bundle_id} automatically ({e}). \
+                                              Close it on the device, then continue. \
+                                              Backup/restore of a running app isn't a consistent snapshot."),
+                                    &["Continue", "Cancel"]).await;
+                match pick.as_deref() {
+                    Some("Continue") => Ok(()),
+                    _ => Err("Cancelled: close the app and try again.".into()),
+                }
+            }
+        }
+    }
+
+    /// My Apps > restore. Order: kill -> **reinstall app first** (if
+    /// `reinstall`) -> write data. `mode` merge default; `RestoreMode::Clean`
+    /// destructive + confirmed by caller. Writes data **after** reinstall.
+    /// retry locked; skipNonCopyable; keychain/app-groups/iCloud untouched;
+    /// `Installed` restored.
+    pub async fn restore_app(&self, backup_path: &str, mode: crate::backup::RestoreMode, reinstall: bool)
+        -> Result<String, String>
+    {
+        let dir = std::path::Path::new(backup_path);
+        let manifest = crate::backup::verify_backup(dir)?;
+        let snapshot = if dir.join(crate::backup::INSTALLED_SNAPSHOT).is_file() {
+            Some(crate::backup::read_installed_snapshot(&std::fs::read(dir.join(crate::backup::INSTALLED_SNAPSHOT))
+                .map_err(|e| e.to_string())?)?)
+        } else { None };
+        let bundle_id = snapshot.as_ref().map(|e| e.bundle_id.clone()).unwrap_or_else(|| manifest.bundle_id.clone());
+
+        let session = self.device().await?;
+        // app on device? not installed -> nothing to stop; auto reinstall app from backup IPA first (no close-app prompt)
+        let on_device = match services::installed_apps(&session).await {
+            // can't tell -> assume installed; kill + no auto-reinstall
+            Ok(list) => list.iter().any(|d| d.get("CFBundleIdentifier").and_then(plist::Value::as_string) == Some(bundle_id.as_str())),
+            Err(_) => true,
+        };
+        if on_device {
+            self.step("Stopping the app");
+            self.kill_for_copy(&session, &bundle_id).await?;
+        }
+
+        // app not installed + app IPA in backup -> auto install app from backup, then data
+        let backup_ipa = dir.join(crate::backup::APP_DIR).join("app.ipa").is_file();
+        let reinstall = reinstall || (!on_device && backup_ipa);
+
+        let mut reinstalled = false;
+        // restore custom icon into app-icons BEFORE reinstall so signing re-applies it
+        let restored_icon = restore_custom_icon(dir, &manifest);
+        if reinstall {
+            let mut snap = snapshot.clone().ok_or("backup has no Installed snapshot; cannot reinstall app")?;
+            if let Some(name) = restored_icon.clone() {
+                snap.custom_icon = name.clone();
+                snap.options.icon = name;
+            }
+            self.restore_reinstall(&snap, dir).await?;
+            reinstalled = true;
+        }
+
+        let session = self.device().await?;
+        let mut afc = services::app_container(&session, &bundle_id, false).await?;
+        self.step("Restoring data");
+
+        if mode == crate::backup::RestoreMode::Clean {
+            for root in crate::backup::DATA_ROOTS {
+                if let Err(e) = afc.remove_path_and_contents(&format!("/{root}")).await {
+                    // honest; writing backed-up files after may still succeed
+                    crate::logf!("restore: clean {root}: {e}");
+                }
+            }
+        }
+
+        let data = dir.join(crate::backup::DATA_DIR);
+        let mut restored: u64 = 0;
+        let mut skipped: Vec<String> = Vec::new();
+        let app = self.clone();
+        for f in &manifest.files {
+            let rel = match crate::backup::safe_relative(&f.path) {
+                Ok(p) => p, Err(e) => { skipped.push(format!("{}: {e}", f.path)); continue; }
+            };
+            // confine to Documents/Library; skip anything else
+            let first = rel.components().next().and_then(|c| match c { std::path::Component::Normal(n) => n.to_str(), _ => None }).unwrap_or("");
+            if !crate::backup::DATA_ROOTS.contains(&first) { skipped.push(format!("{}: outside data roots", f.path)); continue; }
+            let remote_rel = rel.to_string_lossy().replace('\\', "/");
+            let remote = format!("/{remote_rel}");
+            let local = match crate::backup::safe_join(&data, &f.path) {
+                Ok(p) => p, Err(e) => { skipped.push(format!("{}: {e}", f.path)); continue; }
+            };
+            if let Some(parent) = remote.rsplit_once('/').map(|(d, _)| d).filter(|d| !d.is_empty()) {
+                let _ = afc.mkdir_p(parent).await;
+            }
+            let total = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(f.size);
+            let mut attempt = 0u32;
+            let res = loop {
+                let mut file = match std::fs::File::open(&local) {
+                    Ok(f) => f, Err(e) => break Err(e.to_string()),
+                };
+                let app2 = app.clone();
+                let label = f.path.clone();
+                match afc.write_file(&remote, &mut file, total, &mut |done, tot| {
+                    app2.progress(format!("Restoring {label}: {} of {} MB", done / 1_000_000, tot.max(1) / 1_000_000),
+                                  (done * 100 / tot.max(1)) as u32);
+                }).await {
+                    Ok(()) => break Ok(()),
+                    Err(e) if crate::backup::should_retry_locked(&e, attempt) => {
+                        attempt += 1;
+                        crate::rt::time::sleep(std::time::Duration::from_millis(200)).await;
+                        continue;
+                    }
+                    Err(e) => break Err(e),
+                }
+            };
+            match res {
+                Ok(()) => restored += 1,
+                Err(e) => skipped.push(format!("{}: {e}", f.path)),
+            }
+        }
+
+        if let Some(snap) = snapshot.clone() {
+            let mut list = install::installed();
+            let mut restored = snap;
+            restored.team = manifest.team.clone();
+            // read `fresh` BEFORE removing; keep what reinstall/signing wrote
+            // (cert_serial, expires, ids, kind, increased_memory, installed_at,
+            // lc_cert); don't re-push raw snapshot over it
+            if let Some(fresh) = list.iter().find(|i| i.bundle_id == restored.bundle_id) {
+                restored.cert_serial = fresh.cert_serial.clone();
+                restored.expires = fresh.expires;
+                restored.installed_at = fresh.installed_at;
+                restored.lc_cert = fresh.lc_cert.clone();
+                restored.kind = fresh.kind.clone();
+                restored.increased_memory = fresh.increased_memory;
+                if !fresh.ids.is_empty() { restored.ids = fresh.ids.clone(); }
+                if restored.origin.is_empty() { restored.origin = fresh.origin.clone(); }
+            }
+            if let Some(name) = restored_icon.clone() {
+                restored.custom_icon = name.clone();
+                restored.options.icon = name;
+            }
+            list.retain(|i| i.bundle_id != restored.bundle_id);
+            list.push(restored);
+            install::save_installed(&list);
+        }
+
+        let mode_text = match mode { crate::backup::RestoreMode::Merge => "merged", crate::backup::RestoreMode::Clean => "cleaned + restored" };
+        let re_text = if reinstalled { "app reinstalled first, " } else { "" };
+        let mut msg = format!("Restored {}: {re_text}{restored} file(s) {mode_text}. \
+                               keychain/app-groups/iCloud untouched; no consistent-snapshot guarantee.",
+                              manifest.name);
+        if !skipped.is_empty() {
+            msg.push_str(&format!("\nSkipped {}: {}", skipped.len(), skipped.iter().take(8).cloned().collect::<Vec<_>>().join("; ")));
+        }
+        Ok(msg)
+    }
+
+    /// Restore app **data** to a different app id on the same team. `target`
+    /// is an installed app. kill → `Documents`+`Library` → **`NSUserDefaults`
+    /// rename** `<old>.plist`→`<new>.plist` → rebuild `Installed`
+    /// (`bundle_id=target`, no raw snapshot re-push). No keychain/app-groups/
+    /// iCloud; app-id inside data not rewritten; no different team; no
+    /// guarantee app works; `mode` merge default; clean confirmed.
+    pub async fn restore_app_target(&self, backup_path: &str, target_bundle_id: &str, mode: crate::backup::RestoreMode)
+        -> Result<String, String>
+    {
+        let dir = std::path::Path::new(backup_path);
+        let manifest = crate::backup::verify_backup(dir)?;
+        let snapshot = if dir.join(crate::backup::INSTALLED_SNAPSHOT).is_file() {
+            Some(crate::backup::read_installed_snapshot(&std::fs::read(dir.join(crate::backup::INSTALLED_SNAPSHOT)).map_err(|e| e.to_string())?)?)
+        } else { None };
+        let old_id = snapshot.as_ref().map(|e| e.bundle_id.clone()).unwrap_or_else(|| manifest.bundle_id.clone());
+        let target = target_bundle_id.trim();
+        if target.is_empty() { return Err("no target app id".into()); }
+        if target == old_id { return Err("target is same app id; use restore_app".into()); }
+        // same team; never different team
+        let team = self.team()?.id;
+        if !manifest.team.is_empty() && manifest.team != team { return Err(format!("backup team {} != current team {team}.", manifest.team)); }
+        if let Some(snap) = &snapshot { if !snap.team.is_empty() && snap.team != team { return Err(format!("backup team {} != current team {team}.", snap.team)); } }
+        // target app on device (or reinstall first, same team + new app id)
+        let session = self.device().await?;
+        let on_device = services::installed_apps(&session).await.unwrap_or_default()
+            .iter().any(|d| d.get("CFBundleIdentifier").and_then(plist::Value::as_string) == Some(target));
+        if !on_device { return Err(format!("{target} is not on this device; reinstall it first (same team + app id).")); }
+        self.step("Stopping the app");
+        self.kill_for_copy(&session, target).await?;
+        let mut afc = services::app_container(&session, target, false).await?;
+        self.step("Restoring data to changed app id");
+        if mode == crate::backup::RestoreMode::Clean { for root in crate::backup::DATA_ROOTS { let _ = afc.remove_path_and_contents(&format!("/{root}")).await; } }
+        let data = dir.join(crate::backup::DATA_DIR);
+        let mut restored: u64 = 0; let mut skipped: Vec<String> = Vec::new(); let app = self.clone();
+        for f in &manifest.files {
+            let rel = match crate::backup::safe_relative(&f.path) { Ok(p) => p, Err(e) => { skipped.push(format!("{}: {e}", f.path)); continue; } };
+            let first = rel.components().next().and_then(|c| match c { std::path::Component::Normal(n) => n.to_str(), _ => None }).unwrap_or("");
+            if !crate::backup::DATA_ROOTS.contains(&first) { skipped.push(format!("{}: outside data roots", f.path)); continue; }
+            let remote = format!("/{}", rel.to_string_lossy().replace('\\', "/"));
+            let local = match crate::backup::safe_join(&data, &f.path) { Ok(p) => p, Err(e) => { skipped.push(format!("{}: {e}", f.path)); continue; } };
+            if let Some(parent) = remote.rsplit_once('/').map(|(d, _)| d).filter(|d| !d.is_empty()) { let _ = afc.mkdir_p(parent).await; }
+            let total = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(f.size);
+            let mut attempt = 0u32;
+            let res = loop {
+                let mut file = match std::fs::File::open(&local) { Ok(f) => f, Err(e) => break Err(e.to_string()) };
+                let app2 = app.clone();
+                match afc.write_file(&remote, &mut file, total, &mut |done, tot| app2.progress(format!("Restoring: {} of {} MB", done/1_000_000, tot.max(1)/1_000_000), (done*100/tot.max(1)) as u32)).await {
+                    Ok(()) => break Ok(()), Err(e) if crate::backup::should_retry_locked(&e, attempt) => { attempt += 1; crate::rt::time::sleep(std::time::Duration::from_millis(200)).await; continue; }, Err(e) => break Err(e),
+                }
+            };
+            match res { Ok(()) => restored += 1, Err(e) => skipped.push(format!("{}: {e}", f.path)) }
+        }
+        // NSUserDefaults: rename <old>.plist -> <new>.plist (read+write+remove; no AFC rename needed)
+        let old_prefs = format!("/Library/Preferences/{old_id}.plist");
+        let new_prefs = format!("/Library/Preferences/{target}.plist");
+        let _ = afc.mkdir_p("/Library/Preferences").await;
+        if let Ok(plist_bytes) = afc.read_file(&old_prefs, 4 << 20).await {
+            if !plist_bytes.is_empty() {
+                let mut cur = afc.read_file(&new_prefs, 4 << 20).await.unwrap_or_default();
+                // if restoring wrote new prefs, prefer it; else carry old over
+                if cur.is_empty() { cur = plist_bytes.clone(); }
+                let _ = afc.write_file(&new_prefs, &mut &cur[..], cur.len() as u64, &mut |_, _| {}).await;
+                if old_prefs != new_prefs { let _ = afc.remove(&old_prefs).await; }
+            }
+        }
+        // rebuild Installed for target (same team; no raw re-push; no different app id)
+        let mut list = install::installed();
+        let base = snapshot.clone().unwrap_or_default();
+        let current = list.iter().find(|i| i.bundle_id == target).cloned();
+        // keep what target already has; backup snapshot fills the rest; target app id + same team
+        let mut restored_entry = current.clone().unwrap_or_else(|| base.clone());
+        if restored_entry.original_id.is_empty() { restored_entry.original_id = base.original_id.clone(); }
+        if restored_entry.name.is_empty() { restored_entry.name = base.name.clone(); }
+        if restored_entry.version.is_empty() { restored_entry.version = base.version.clone(); }
+        if restored_entry.kind.is_empty() { restored_entry.kind = base.kind.clone(); }
+        if restored_entry.cert_serial.is_empty() { restored_entry.cert_serial = base.cert_serial.clone(); }
+        if restored_entry.origin.is_empty() { restored_entry.origin = base.origin.clone(); }
+        if restored_entry.source_url.is_empty() { restored_entry.source_url = base.source_url.clone(); }
+        if restored_entry.ipa_path.is_empty() { restored_entry.ipa_path = base.ipa_path.clone(); }
+        if restored_entry.icon_url.is_empty() { restored_entry.icon_url = base.icon_url.clone(); }
+        if restored_entry.ids.is_empty() { restored_entry.ids = base.ids.clone(); }
+        if restored_entry.store_key.is_empty() { restored_entry.store_key = base.store_key.clone(); }
+        if restored_entry.channel.is_empty() { restored_entry.channel = base.channel.clone(); }
+        if restored_entry.custom_icon.is_empty() { restored_entry.custom_icon = base.custom_icon.clone(); }
+        if restored_entry.lc_cert.is_empty() { restored_entry.lc_cert = base.lc_cert.clone(); }
+        restored_entry.bundle_id = target.to_string();
+        restored_entry.team = team.clone();
+        list.retain(|i| i.bundle_id != target);
+        list.push(restored_entry);
+        install::save_installed(&list);
+        let mode_text = match mode { crate::backup::RestoreMode::Merge => "merged", crate::backup::RestoreMode::Clean => "cleaned + restored" };
+        let mut msg = format!("Restored {} data to changed app id {target}: {restored} file(s) {mode_text}. \
+                               same team; keychain/app-groups/iCloud untouched; NSUserDefaults renamed {old_id}→{target}; \
+                               app-id inside data not rewritten; app accounts may re-login; not a guarantee app works.", manifest.name);
+        if !skipped.is_empty() { msg.push_str(&format!("\nSkipped {}: {}", skipped.len(), skipped.iter().take(8).cloned().collect::<Vec<_>>().join("; "))); }
+        Ok(msg)
+    }
+
+    /// Reinstall app over itself (same team + app id + ids + `kind` + `origin`
+    /// + options + `custom_icon`; no extra App ID; app-groups re-created by
+    /// signing, not claimed restored).
+    /// IPA: backup `app/app.ipa`, else cached `ipa_path`, else re-download
+    /// `source_url`, else error. Write data AFTER this.
+    async fn restore_reinstall(&self, snap: &install::Installed, backup_dir: &std::path::Path) -> Result<(), String> {
+        let mut job = self.job().await?;
+        // no restore to a different team (would change app id + App IDs + profiles)
+        if !snap.team.is_empty() && snap.team != job.team.id {
+            return Err(format!("backup team {} != current team {}; restore is not to a different team/app id.",
+                               snap.team, job.team.id));
+        }
+        let backup_ipa = backup_dir.join(crate::backup::APP_DIR).join("app.ipa");
+        let ipa = if backup_ipa.is_file() {
+            backup_ipa
+        } else if !snap.ipa_path.is_empty() && std::path::Path::new(&snap.ipa_path).is_file() {
+            snap.ipa_path.clone().into()
+        } else if !snap.source_url.is_empty() {
+            let v = crate::store::Version { source: String::new(), source_url: String::new(), channel: String::new(),
+                version: snap.version.clone(), date: String::new(), url: snap.source_url.clone(), size: 0,
+                sha256: String::new(), min_os: String::new(), notes: String::new(), warning: String::new() };
+            crate::store::download(&v, &self.downloading()).await?
+        } else {
+            return Err("no app IPA for reinstall (no backup app.ipa, no cached IPA, no source); \
+                        restore data-only to the installed app, or add a matching IPA.".into());
+        };
+        let opts = snap.signing_options();
+        let entry = snap.clone();
+        self.sign_and_install(&mut job, ipa, opts, install::Reuse::default(), entry).await?;
+        Ok(())
+    }
+
+    /// Export a backup as a `.zip` (share sheet).
+    pub fn export_backup(&self, backup_path: &str) -> Result<Json, String> {
+        use base64::Engine;
+        let dir = std::path::Path::new(backup_path);
+        let backups = crate::backup::backups_dir(&state::home()).canonicalize().map_err(|e| e.to_string())?;
+        let canon = dir.canonicalize().map_err(|_| "not a backup directory".to_string())?;
+        let app_dir = canon.parent().ok_or("not a backup directory")?;
+        if app_dir.parent() != Some(backups.as_path()) { return Err("not a backup directory".into()); }
+        let dir = canon.as_path();
+        let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let out = state::home().join(format!("backup-{name}.zip"));
+        crate::backup::export_zip(dir, &out)?;
+        let bytes = std::fs::read(&out).map_err(|e| e.to_string())?;
+        Ok(json!({"name": format!("baristore-backup-{name}.zip"), "type": "application/zip",
+                  "base64": base64::engine::general_purpose::STANDARD.encode(bytes)}))
+    }
+
+    /// Import a `.zip` backup (safe extraction; verify).
+    pub fn import_backup(&self, zip_path: &str) -> Result<crate::backup::BackupInfo, String> {
+        let zip = std::path::Path::new(zip_path);
+        let backups = crate::backup::backups_dir(&state::home());
+        crate::rootshell::files::make_dirs(&backups).map_err(|e| e.to_string())?;
+        let tmp = backups.join(format!(".import-{}", uuid::Uuid::new_v4().simple()));
+        let manifest = match crate::backup::import_zip(zip, &tmp) {
+            Ok(m) => m, Err(e) => { let _ = std::fs::remove_dir_all(&tmp); return Err(e); }
+        };
+        let app_dir = backups.join(if crate::backup::safe_component(&manifest.bundle_id) { manifest.bundle_id.clone() } else { "app".into() });
+        let backup_id = format!("{}-{}", manifest.created_at, uuid::Uuid::new_v4().simple());
+        let final_dir = app_dir.join(backup_id);
+        crate::backup::commit_backup(&tmp, &final_dir)?;
+        let ipa = manifest.app_ipa_included && manifest.app_ipa_path.as_ref().is_some_and(|rel| final_dir.join(rel).is_file());
+        Ok(crate::backup::BackupInfo { bundle_id: manifest.bundle_id.clone(), name: manifest.name, app_version: manifest.app_version,
+            created_at: manifest.created_at, total_bytes: manifest.total_bytes, file_count: manifest.file_count,
+            path: final_dir.to_string_lossy().into_owned(), restorable: crate::backup::verify_backup(&final_dir).is_ok(),
+            app_ipa_included: manifest.app_ipa_included, app_ipa_path: manifest.app_ipa_path.clone(), app_ipa_on_disk: ipa })
+    }
+
+    /// My Apps > list backups.
+    pub fn list_backups(&self) -> Vec<crate::backup::BackupInfo> {
+        crate::backup::list_backups(&state::home())
+    }
+
+    /// Explicit clear-backups (not called by prune/clear/reset).
+    /// Destructive; confirmed by caller.
+    pub fn clear_backups(&self) -> Result<String, String> {
+        let dir = crate::backup::backups_dir(&state::home());
+        let freed = dir_size(&dir);
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("could not clear backups: {e}"))?;
+        crate::rootshell::files::make_dirs(&dir).map_err(|e| e.to_string())?;
+        logf!("backups: cleared ALL apps' backups {} MB", freed / 1_000_000);
+        Ok(format!("Cleared ALL apps' backups. Freed {} MB.", (freed + 500_000) / 1_000_000))
+    }
+
+
+
+    /// My Apps > delete backup. NOT called by prune/clear/reset. Destructive;
+    /// confirmed by caller. Only inside `backups/`, not a temp, not root.
+    pub fn delete_backup(&self, backup_path: &str) -> Result<(), String> {
+        let dir = std::path::Path::new(backup_path);
+        if dir.file_name().is_none() { return Err("not a backup directory".into()); }
+        let backups = crate::backup::backups_dir(&state::home()).canonicalize().map_err(|e| e.to_string())?;
+        let canon = dir.canonicalize().map_err(|_| "not a backup directory".to_string())?;
+        // canonicalized; reject `.`/`..`/escape; only backups/<app>/<id>; a real backup
+        let app_dir = canon.parent().ok_or("not a backup directory")?;
+        if canon == backups || app_dir == backups || app_dir.parent() != Some(backups.as_path()) { return Err("not a backup directory".into()); }
+        if !canon.join(crate::backup::MANIFEST).is_file() { return Err("not a backup directory".into()); }
+        std::fs::remove_dir_all(&canon).map_err(|e| e.to_string())
+    }
+
+}
+
+/// Restores a saved custom app icon into app-icons/; returns its name.
+/// Removes a temp backup dir on drop unless committed.
+struct TmpClean(std::path::PathBuf);
+impl Drop for TmpClean { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+
+fn restore_custom_icon(backup_dir: &std::path::Path, manifest: &crate::backup::Manifest) -> Option<String> {
+    let icon = manifest.custom_icon_name.clone()?;
+    let src = backup_dir.join(crate::backup::APP_DIR).join(&icon);
+    if !src.is_file() { return None; }
+    let _ = crate::rootshell::files::make_dirs(&crate::icons::custom_dir());
+    let name = icon.strip_prefix("custom-icon-").unwrap_or(&icon).to_string();
+    let dst = crate::icons::custom_dir().join(&name);
+    if std::fs::copy(&src, &dst).is_ok() { Some(name) } else { None }
 }
 
 /// The device's apps as the page gets them (whoever installed them: the
@@ -1635,7 +2100,20 @@ fn remove_ipas(which: impl Fn(&std::path::Path) -> bool, busy: bool) -> u64 {
 }
 
 fn dir_size(dir: &std::path::Path) -> u64 {
-    std::fs::read_dir(dir).map(|d| d.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0)
+    let mut total = 0u64;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&d) else { continue };
+        for e in rd.flatten() {
+            let p = e.path();
+            match e.file_type() {
+                Ok(ft) if ft.is_dir() => stack.push(p),
+                Ok(_) => total += e.metadata().map(|m| m.len()).unwrap_or(0),
+                Err(_) => {}
+            }
+        }
+    }
+    total
 }
 
 #[cfg(test)]

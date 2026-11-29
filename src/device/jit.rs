@@ -307,6 +307,91 @@ async fn launch(session: &Session, bundle_id: &str, stopped: bool) -> Result<u64
         .and_then(Value::as_unsigned_integer).ok_or_else(|| "the launch answer has no process id".into())
 }
 
+/// Kills the app `bundle_id` so a backup/restore sees a stable container
+/// (and reinstall-over never replaces a running app). CoreDevice appservice
+/// `com.apple.coredevice.feature.listprocesses` +
+/// `com.apple.coredevice.feature.sendsignaltoprocess` (SIGKILL=9; reference
+/// jkcoxson/idevice, MIT). `ProcessToken` has `processIdentifier` +
+/// `executableURL` (no bundle id); match executable against app `Path` +
+/// `CFBundleExecutable`. Returns signalled process count; caller falls back
+/// to asking the user to close the app.
+pub async fn kill_app(session: &Session, bundle_id: &str) -> Result<usize, String> {
+    // app path + executable name from installation_proxy
+    let apps = super::services::installed_apps(session).await.unwrap_or_default();
+    let target = apps.iter().find(|d| d.get("CFBundleIdentifier").and_then(Value::as_string) == Some(bundle_id));
+    let app_path = target.and_then(|d| d.get("Path").and_then(Value::as_string)).unwrap_or("").trim_end_matches('/').to_string();
+    // match key: executable path under the app bundle, or bundle name
+    let bundle_dir = app_path.rsplit('/').next().unwrap_or("").to_string();
+    let exe = target.and_then(|d| d.get("CFBundleExecutable").and_then(Value::as_string)).unwrap_or("").to_string();
+    let needles: Vec<String> = [format!("{app_path}/{exe}"), app_path.clone(), bundle_dir.clone(), exe.clone()]
+        .into_iter().filter(|s| !s.is_empty()).collect();
+
+    let version = d(vec![
+        ("originalComponentsCount", Xpc::Int(2)),
+        ("components", Xpc::Array(vec![Xpc::Uint(629), Xpc::Uint(3)])),
+        ("stringValue", Xpc::String("629.3".into())),
+    ]);
+    let mut x = RemoteXpc::connect(session.connect(&[APP_SERVICE]).await?).await?;
+    let list_req = d(vec![
+        ("CoreDevice.CoreDeviceDDIProtocolVersion", Xpc::Int(0)),
+        ("CoreDevice.action", d(vec![])),
+        ("CoreDevice.coreDeviceVersion", version.clone()),
+        ("CoreDevice.deviceIdentifier", Xpc::String(uuid::Uuid::new_v4().to_string())),
+        ("CoreDevice.featureIdentifier", Xpc::String("com.apple.coredevice.feature.listprocesses".into())),
+        ("CoreDevice.input", d(vec![])),
+        ("CoreDevice.invocationIdentifier", Xpc::String(uuid::Uuid::new_v4().to_string())),
+    ]);
+    x.send(&list_req, true).await?;
+    let reply = crate::rt::time::timeout(Duration::from_secs(30), x.recv()).await
+        .map_err(|_| "appservice did not answer listprocesses".to_string())??.to_plist();
+    let reply = reply.into_dictionary().ok_or("appservice listprocesses answer is not a dictionary")?;
+    let pids = process_pids_matching(&reply, &needles);
+    if pids.is_empty() {
+        return Ok(0);
+    }
+    let mut killed = 0usize;
+    for pid in pids {
+        let mut s = RemoteXpc::connect(session.connect(&[APP_SERVICE]).await?).await?;
+        let req = d(vec![
+            ("CoreDevice.CoreDeviceDDIProtocolVersion", Xpc::Int(0)),
+            ("CoreDevice.action", d(vec![])),
+            ("CoreDevice.coreDeviceVersion", version.clone()),
+            ("CoreDevice.deviceIdentifier", Xpc::String(uuid::Uuid::new_v4().to_string())),
+            ("CoreDevice.featureIdentifier", Xpc::String("com.apple.coredevice.feature.sendsignaltoprocess".into())),
+            ("CoreDevice.input", d(vec![
+                ("process", d(vec![("processIdentifier", Xpc::Uint(pid))])),
+                ("signal", Xpc::Uint(9)),
+            ])),
+            ("CoreDevice.invocationIdentifier", Xpc::String(uuid::Uuid::new_v4().to_string())),
+        ]);
+        s.send(&req, true).await?;
+        // best effort; signal output ignored
+        if let Ok(Ok(_)) = crate::rt::time::timeout(Duration::from_secs(15), s.recv()).await {
+            killed += 1;
+        }
+    }
+    Ok(killed)
+}
+
+/// Pure: pids whose `executableURL` (`relative`) matches any `needle`. Reads
+/// `CoreDevice.output.processTokens` (jkcoxson/idevice `ProcessToken`).
+fn process_pids_matching(reply: &Dictionary, needles: &[String]) -> Vec<u64> {
+    let out = reply.get("CoreDevice.output").and_then(Value::as_dictionary);
+    let tokens = out.and_then(|o| o.get("processTokens")).and_then(Value::as_array);
+    let mut pids = Vec::new();
+    for t in tokens.into_iter().flatten().filter_map(Value::as_dictionary) {
+        let pid = t.get("processIdentifier").and_then(Value::as_unsigned_integer);
+        let exe = t.get("executableURL").and_then(Value::as_dictionary)
+            .and_then(|u| u.get("relative")).and_then(Value::as_string).unwrap_or("");
+        if let Some(pid) = pid {
+            if needles.iter().any(|n| exe == n || exe.starts_with(&format!("{n}/"))) {
+                pids.push(pid);
+            }
+        }
+    }
+    pids
+}
+
 // ------------------------------------------------------------- debugserver
 
 /// GDB remote serial protocol to debugserver, acknowledgements off.
@@ -537,4 +622,21 @@ mod tests {
         assert!(script_for("UTM") == Script::Legacy);
         assert!(script_for("Delta") == Script::Detach);
     }
+}
+
+#[test]
+fn process_tokens_matching() {
+    use plist::{Dictionary, Value};
+    let mut out = Dictionary::new();
+    let mut tok = Dictionary::new();
+    tok.insert("processIdentifier".into(), Value::Integer(42.into()));
+    let mut url = Dictionary::new();
+    url.insert("relative".into(), Value::String("/private/var/containers/Bundle/Application/UUID/App.app/App".into()));
+    tok.insert("executableURL".into(), Value::Dictionary(url));
+    out.insert("processTokens".into(), Value::Array(vec![Value::Dictionary(tok)]));
+    let mut top = Dictionary::new();
+    top.insert("CoreDevice.output".into(), Value::Dictionary(out));
+    let needles = vec!["/private/var/containers/Bundle/Application/UUID/App.app".to_string()];
+    assert_eq!(process_pids_matching(&top, &needles), vec![42]);
+    assert!(process_pids_matching(&top, &["Nope".to_string()]).is_empty());
 }

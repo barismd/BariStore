@@ -306,6 +306,12 @@ applied nor shown for it (owner, 1.1.1).
 - Never sign the user out on our own. Never store the password.
 - No `baristore doctor` command: Options › Log (quick) and Run checks (network,
   tunnel, sign-in probe) in the page.
+- **Backup & restore app + data:** house_arrest+AFC `src/backup.rs`;
+  `Documents`+`Library`; skip hidden/`Documents/Inbox`/`tmp`; no keychain/app-groups/iCloud/system/server/app-binary-in-core;
+  `manifest.json`+SHA-256+`Installed`+`custom_icon`; atomic; merge/clean; retry locked; kill app first;
+  **kill → reinstall app first → write data; no app restart**; `Installed` restored (same team+app id+ids/memory/kind/origin/options);
+  backups `state::path("backups")` protected from clearing; explicit `clear_backups`; safe zip; no `mobilebackup2`/injected helper;
+  original code.
 - Code, comments, commits, README in English. The owner talks Turkish.
 - README and website (owner, 1.0.1): for iPhone and iPad; say what BariStore
   does, never "the way SideStore/StikDebug… does it". The page and
@@ -878,7 +884,8 @@ for tests), files in its pieces, terminal sequences · `src/rt` the runtime ·
 `src/net.rs` TCP/UDP · `src/http.rs` HTTP/1.1 and WebSocket · `src/mdns.rs`
 the pairable host's announcement · `src/pairing` pairable host · `src/device`
 tunnel, TCP, XPC, services · `src/apple` anisette, GrandSlam, portal ·
-`src/sign` code signing · `src/install.rs` App IDs → profiles → sign → install
+`src/sign` code signing · `src/backup.rs` app backup & restore (`backups/`) ·
+`src/install.rs` App IDs → profiles → sign → install
 → pairing file, and `baristore install` · `src/store.rs` catalog ·
 `src/icons.rs` icon cache · `src/app.rs` state/tasks · `src/web.rs` +
 `ui/index.html` the page · `src/doctor.rs` report · `src/update.rs`

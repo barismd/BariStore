@@ -171,6 +171,17 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
         };
         return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
     }
+    if method == "POST" && route.starts_with("/api/upload-backup") {
+        used();
+        // `.zip` backup -> ~/.baristore/backups/.import-X.zip
+        let dir = crate::state::path("backups");
+        let _ = crate::rootshell::files::make_dirs(&dir);
+        let path = dir.join(format!(".import-{}.zip", hex::encode(rand::random::<[u8; 6]>())));
+        let ok = write_body(&mut stream, &buf[header_end..], length, &path).await;
+        used();
+        let reply = if ok { json!({"ok": true, "path": path.to_string_lossy()}) } else { json!({"ok": false, "message": "upload failed"}) };
+        return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
+    }
     if method == "POST" && route.starts_with("/api/upload") {
         used();
         let reply = upload(&mut stream, &buf[header_end..], length).await;
@@ -293,6 +304,24 @@ async fn upload(stream: &mut TcpStream, first: &[u8], length: usize) -> Json {
             fail(&e)
         }
     }
+}
+
+
+/// Streams `length` bytes (incl. `first`) to `path`, piece at a time.
+async fn write_body(stream: &mut TcpStream, first: &[u8], length: usize, path: &std::path::Path) -> bool {
+    use std::io::Write;
+    let Ok(mut file) = std::fs::File::create(path) else { return false };
+    let mut received = first.len().min(length);
+    if crate::rt::block_in_place(|| file.write_all(&first[..received])).is_err() { return false; }
+    let mut piece = vec![0u8; 4 << 20];
+    while received < length {
+        let n = stream.read(&mut piece).await.unwrap_or(0);
+        if n == 0 { break; }
+        let take = n.min(length - received);
+        if crate::rt::block_in_place(|| file.write_all(&piece[..take])).is_err() { return false; }
+        received += take;
+    }
+    received >= length
 }
 
 /// The port the page is served on (for the addresses of shared files).
@@ -502,6 +531,10 @@ mod tests {
     }
 }
 
+fn restore_mode(r: &Json) -> crate::backup::RestoreMode {
+    if s(r, "mode") == "clean" { crate::backup::RestoreMode::Clean } else { crate::backup::RestoreMode::Merge }
+}
+
 fn s(v: &Json, k: &str) -> String {
     v.get(k).and_then(Json::as_str).unwrap_or("").to_string()
 }
@@ -618,6 +651,54 @@ async fn action(app: &App, r: &Json) -> Json {
             let id = s(r, "bundle_id");
             app.spawn(&format!("Deleting {}", s(r, "name")), Some(r.clone()), move |a| async move { a.delete_app(&id).await });
             ok("started")
+        }
+        "restore_target_ask" => {
+            // app.ask own sheet
+            let path = s(r, "backup_path"); let name = s(r, "name");
+            let mode = restore_mode(r);
+            let current = s(r, "current");
+            app.spawn(&format!("Restoring {name} to changed app id"), Some(r.clone()), move |a| async move {
+                let hint = if current.is_empty() { "Target app id (same team, app data only; must be installed):".to_string() }
+                           else { format!("Target app id (same team; not {current}; must be installed):") };
+                let target = a.ask("text", "Target app id", &hint, &[]).await.ok_or_else(|| "cancelled".to_string())?;
+                let target = target.trim().to_string();
+                if target.is_empty() { return Err("no target app id".into()); }
+                let confirm = a.ask("choice", "Restore to changed app id",
+                    &format!("App data only to {target}, SAME team. Stop app → write data → NSUserDefaults rename. No keychain/app-groups/iCloud."),
+                    &["Restore", "Cancel"]).await;
+                if confirm.as_deref() != Some("Restore") { return Err("cancelled".into()); }
+                a.restore_app_target(&path, &target, mode).await
+            });
+            ok("started")
+        }
+        // --- backup & restore ---
+        "backup" => {
+            let id = s(r, "bundle_id");
+            let include_app = r.get("include_app").and_then(Json::as_bool).unwrap_or(false);
+            app.spawn(&format!("Backing up {}", s(r, "name")), Some(r.clone()),
+                           move |a| async move { a.backup_app(&id, include_app).await });
+            ok("started")
+        }
+        "restore" => {
+            let path = s(r, "backup_path");
+            let name = s(r, "name");
+            // clean restore is destructive + confirmed by the page
+            let mode = restore_mode(r);
+            let reinstall = r.get("reinstall").and_then(Json::as_bool).unwrap_or(false);
+            app.spawn(&format!("Restoring {name}"), Some(r.clone()),
+                           move |a| async move { a.restore_app(&path, mode, reinstall).await });
+            ok("started")
+        }
+        "list_backups" => json!({"ok": true, "backups": app.list_backups()}),
+        "delete_backup" => {
+            let path = s(r, "backup_path");
+            match app.delete_backup(&path) { Ok(()) => ok("deleted"), Err(e) => fail(e) }
+        }
+        "export_backup" => match app.export_backup(&s(r, "backup_path")) { Ok(file) => json!({"ok": true, "file": file}), Err(e) => fail(e) },
+        "clear_backups" => match app.clear_backups() { Ok(m) => ok(&m), Err(e) => fail(e) },
+        "import_backup" => {
+            let path = s(r, "path");
+            match app.import_backup(&path) { Ok(info) => json!({"ok": true, "backup": info}), Err(e) => fail(e) }
         }
         "jit" => {
             let id = s(r, "bundle_id");

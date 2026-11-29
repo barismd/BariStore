@@ -65,6 +65,7 @@ BariStore runs in its rootshell tab and quits after 3 minutes without use, or wi
 - **No computer, no second device:** pairing, signing and installing happen on the iPhone or iPad itself.
 - **None of your 3 app slots:** it runs inside rootshell, an App Store app.
 - **Refresh in seconds:** only the profiles are renewed, nothing is signed or uploaded again.
+- **Backup & restore app + data:** `Documents` + `Library` → `~/.baristore/backups`; restore reinstalls when needed. No keychain/app groups/iCloud/`tmp`/hidden/`Documents/Inbox`.
 - **JIT with one tap** for emulators and other JIT apps.
 - **Sources and updates:** app sources, any IPA from Files, one-tap updates, beta tracks per app.
 - **Your App IDs, your icons:** reuse or type App IDs, keep or drop extensions, Increased Memory Limit, any
