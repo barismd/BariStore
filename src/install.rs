@@ -811,9 +811,10 @@ pub async fn place_pairing_file(session: &Session, installed_id: &str, kind: &st
 /// pairing's announcement, which a WebAssembly program cannot ask for
 /// (mdns.rs, session.rs `on_wifi`). An update ends
 /// BariStore with `crate::UPDATED`: the new build starts at once, without
-/// the arguments.
+/// the arguments. Refresh's running-store check returns 69 only when it
+/// needs fresh ifconfig output; otherwise keep the refresh's real status.
 pub const ROOTSHELLRC: &str = "# >>> BariStore >>> (https://barismd.github.io/BariStore/)
-baristore() { cd ~ || return 1; if [ -f .baristore/live ] && baristore.wasm --join \"$@\"; then return 0; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; while baristore.wasm \"$@\"; [ $? -eq 75 ]; do set --; done; }
+baristore() { cd ~ || return 1; if [ \"${1:-}\" = refresh ]; then if [ -f .baristore/live ]; then if baristore.wasm --refresh-running \"$@\"; then return 0; else baristore_status=$?; fi; [ \"$baristore_status\" -eq 69 ] || return \"$baristore_status\"; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; baristore.wasm \"$@\"; return $?; fi; if [ -f .baristore/live ] && baristore.wasm --join \"$@\"; then return 0; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; while baristore.wasm \"$@\"; [ $? -eq 75 ]; do set --; done; }
 # <<< BariStore <<<
 ";
 
@@ -878,6 +879,25 @@ pub async fn install_signed(session: &Session, signed: &std::path::Path, entry: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn refresh_wrapper_keeps_the_command_exit_status() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = crate::state::scratch("refresh-wrapper");
+        let bin = home.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir(home.join(".baristore")).unwrap();
+        std::fs::write(home.join(".baristore/live"), b"store").unwrap();
+        let wasm = bin.join("baristore.wasm");
+        std::fs::write(&wasm, b"#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit 7\n").unwrap();
+        std::fs::set_permissions(&wasm, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let result = std::process::Command::new("/bin/sh").args(["-uc", &format!("{}\nbaristore refresh", super::ROOTSHELLRC)])
+            .env("HOME", &home).env("PATH", &bin).output().unwrap();
+        let _ = std::fs::remove_dir_all(&home);
+        assert_eq!(result.status.code(), Some(7));
+        assert_eq!(result.stdout, b"--refresh-running\nrefresh\n");
+    }
 
     #[test]
     fn livecontainer_url_round_trips() {

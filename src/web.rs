@@ -583,6 +583,10 @@ async fn action(app: &App, r: &Json) -> Json {
             app.spawn(&format!("Refreshing {}", s(r, "name")), Some(r.clone()), move |a| async move { a.refresh_app(&id).await });
             ok("started")
         }
+        "refresh_cli" => match app.refresh_cli().await {
+            Ok(message) => ok(&message),
+            Err(message) => fail(message),
+        },
         "refresh_all" => { app.spawn("Refreshing all apps", Some(r.clone()), |a| async move { a.refresh_all().await }); ok("started") }
         "delete" => {
             let id = s(r, "bundle_id");

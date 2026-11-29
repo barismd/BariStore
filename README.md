@@ -47,7 +47,13 @@ It shows the same list; press Return and the store opens in Safari. Pairing and 
 |---|---|
 | `baristore` | Opens the store in Safari. |
 | `baristore update` | Updates BariStore. |
+| `baristore refresh` | Renews all apps BariStore installed on this device, without opening Safari. |
 | `baristore log` | Prints the log, to share when something goes wrong. |
+
+For `refresh`, finish setup first and connect LocalDevVPN on Wi-Fi. The command prints the result and exits
+nonzero if refresh fails. If setup or a confirmation is needed, open BariStore and use **My Apps › Refresh all**.
+If you upgraded from an older version with `baristore update`, close the store, rerun the install line once to
+update the shell command, and open a new rootshell tab before relying on its exit status.
 
 BariStore runs in its rootshell tab and quits after 3 minutes without use, or with **⏻** on its page.
 

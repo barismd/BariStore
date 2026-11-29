@@ -71,22 +71,18 @@ struct Inner {
     self_update: Option<bool>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct App {
     inner: Arc<Mutex<Inner>>,
     session: Arc<AsyncMutex<Option<Arc<Session>>>>,
     apple: Arc<AsyncMutex<Option<Arc<(gsa::GrandSlam, gsa::Account)>>>>,
     busy: Arc<AsyncMutex<()>>,
+    noninteractive: bool,
 }
 
 impl App {
     pub fn new() -> App {
-        let app = App {
-            inner: Arc::new(Mutex::new(Inner::default())),
-            session: Arc::new(AsyncMutex::new(None)),
-            apple: Arc::new(AsyncMutex::new(None)),
-            busy: Arc::new(AsyncMutex::new(())),
-        };
+        let app = App::default();
         {
             let mut i = app.inner.lock().unwrap();
             i.catalog = store::cached_catalog();
@@ -172,6 +168,9 @@ impl App {
 
     /// Shows a question on the page and waits for the answer (None: cancelled).
     pub async fn ask(&self, kind: &str, title: &str, message: &str, options: &[&str]) -> Option<String> {
+        if self.noninteractive {
+            return None;
+        }
         let (tx, rx) = oneshot::channel();
         {
             let mut i = self.inner.lock().unwrap();
@@ -200,29 +199,42 @@ impl App {
         let app = self.clone();
         let title = title.to_string();
         rt::spawn(async move {
-            let Ok(_guard) = app.busy.try_lock() else {
-                logf!("task: {title} refused: another task is running");
-                return;
-            };
-            {
-                let mut i = app.inner.lock().unwrap();
-                i.task = Some(Task { title: title.clone(), ..Default::default() });
-            }
-            mark_task(Some((&title, &retry)));
-            logf!("task: start {title}");
-            let result = job(app.clone()).await;
-            mark_task(None);
-            // Before the next task can start: IPAs this one left unneeded.
-            prune_files();
-            let mut i = app.inner.lock().unwrap();
-            let t = i.task.get_or_insert_with(Task::default);
-            t.done = true;
-            t.progress = None;
-            match result {
-                Ok(msg) => { logf!("task: done {title}: {msg}"); t.step = msg; }
-                Err(e) => { logf!("task: failed {title}: {e}"); t.error = e; t.retry = retry; }
-            }
+            let _ = app.run_task(&title, retry, job).await;
         });
+    }
+
+    async fn run_task<F, Fut>(&self, title: &str, retry: Option<Json>, job: F) -> Result<String, String>
+    where F: FnOnce(App) -> Fut, Fut: std::future::Future<Output = Result<String, String>>
+    {
+        let _guard = self.busy.try_lock().map_err(|_| {
+            logf!("task: {title} refused: another task is running");
+            "Another BariStore task is running. Try again when it finishes.".to_string()
+        })?;
+        self.inner.lock().unwrap().task = Some(Task { title: title.to_string(), ..Default::default() });
+        mark_task(Some((title, &retry)));
+        logf!("task: start {title}");
+        let result = job(self.clone()).await;
+        mark_task(None);
+        // Before the next task can start: IPAs this one left unneeded.
+        prune_files();
+        let mut i = self.inner.lock().unwrap();
+        let t = i.task.get_or_insert_with(Task::default);
+        t.done = true;
+        t.progress = None;
+        match &result {
+            Ok(msg) => { logf!("task: done {title}: {msg}"); t.step = msg.clone(); }
+            Err(e) => { logf!("task: failed {title}: {e}"); t.error = e.clone(); t.retry = retry; }
+        }
+        result
+    }
+
+    /// The same Refresh all task, without answering any UI-only questions.
+    pub async fn refresh_cli(&self) -> Result<String, String> {
+        let mut app = self.clone();
+        app.noninteractive = true;
+        app.run_task("Refreshing all apps", Some(json!({"action": "refresh_all"})), |a| async move {
+            a.refresh_all().await.map_err(|e| format!("{e}\nIf setup or confirmation is needed, open BariStore and use Refresh all."))
+        }).await
     }
 
     /// Whether a task is running.
@@ -758,6 +770,9 @@ impl App {
         else { return String::new() };
         let offer = || self.offer_next(json!({"label": "Give LiveContainer the certificate", "action": "lc_certificate",
                                               "bundle_id": lc.bundle_id, "name": lc.name}));
+        if self.noninteractive {
+            return format!(" Open BariStore to give {} the certificate for its JIT-less mode.", lc.name);
+        }
         if job.first {
             offer();
             return format!(" Then give {} the certificate: it opens and stores it for its JIT-less mode.", lc.name);
@@ -793,6 +808,15 @@ impl App {
     /// profiles, nothing signed or uploaded); the others are signed and
     /// installed again, one after another, with what Apple already said.
     async fn refresh(&self, list: Vec<Installed>) -> Result<String, String> {
+        if self.noninteractive {
+            let i = self.inner.lock().unwrap();
+            if !i.setup.paired {
+                return Err("This device is not paired yet.".into());
+            }
+            if !i.setup.signed_in {
+                return Err("Sign in to Apple first (Options › Apple ID).".into());
+            }
+        }
         let single = (list.len() == 1).then(|| list[0].name.clone());
         let mut job = self.job().await?;
         let started = std::time::Instant::now();
@@ -1641,6 +1665,17 @@ fn dir_size(dir: &std::path::Path) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn noninteractive_refresh_does_not_answer_or_wait_for_questions() {
+        let app = App { noninteractive: true, ..App::default() };
+        let answer = rt::block_on(rt::time::timeout(std::time::Duration::from_millis(250),
+            app.ask("choice", "No room for a certificate", "Revoke?", &["Revoke", "Cancel"])));
+        assert_eq!(answer.unwrap(), None);
+        let inner = app.inner.lock().unwrap();
+        assert!(inner.question.is_none());
+        assert!(inner.answers.is_empty());
+    }
 
     #[test]
     fn app_id_labels() {

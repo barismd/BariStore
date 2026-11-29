@@ -28,3 +28,13 @@ One tap starts BariStore and opens it in Safari. Set it up once.
 
 Safari opens by itself only with **rootshell › Settings › Terminal › Open Links from Programs** on. Without it,
 touch and hold **Open BariStore** in the tab and tap **Open Link**.
+
+## A Shortcut to refresh apps
+
+After pairing and signing in, create a second **Local Shell** profile with **Startup Command** `baristore refresh`.
+Use that profile in **Open Connection Profile**. On Wi-Fi with LocalDevVPN connected, the command renews the apps
+BariStore installed and shows the result in rootshell, without opening Safari. It does not update the apps to
+newer versions. If the command needs setup or a confirmation, use **My Apps › Refresh all** in BariStore.
+
+This opens rootshell in a new tab. It is not a background action, and a timed automation may need the device
+unlocked and rootshell open.
