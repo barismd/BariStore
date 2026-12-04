@@ -324,7 +324,7 @@ function languagePicker() {
     `<option value="${esc(meta.code)}"${meta.code.toLowerCase() === saved.toLowerCase() ? " selected" : ""}>${esc(meta.name)}</option>`).join("");
   return `<div class="row"><label class="grow" for="language">${h("Language")}</label>
     <select class="pick language" id="language" onchange="setLanguage(this.value)" ${pendingLanguage !== null ? "disabled" : ""}>
-      <option value=""${saved ? "" : " selected"}>${h("Device language")}</option>${choices}</select></div>`;
+      <option value=""${saved ? "" : " selected"}>${h("Device Language")}</option>${choices}</select></div>`;
 }
 async function setLanguage(value) {
   if (pendingLanguage !== null || (value && !languages.has(value.toLowerCase()))) return;

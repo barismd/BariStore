@@ -44,6 +44,11 @@ class Languages(unittest.TestCase):
         for code, catalog in catalogs.items():
             with self.subTest(language=code):
                 self.assertEqual(catalog.keys(), english.keys())
+                self.assertEqual(catalog["Device Language"], "Device Language")
+                self.assertEqual(catalog["Shortcuts"], "Shortcuts")
+                for key in english:
+                    if "Picture in Picture" in key:
+                        self.assertIn("Picture in Picture", catalog[key], key)
                 for key, expected in english.items():
                     actual = catalog[key]
                     self.assertIsInstance(actual, str, key)
