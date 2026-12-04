@@ -70,3 +70,13 @@ More: [BariStore Shortcuts](docs/shortcut.md) · [How it works](docs/how-it-work
 [Pairing in a-Shell](docs/pairing.md) · [About users on Minis & rootshell](docs/switching.md)
 
 MIT licence ([LICENSE](LICENSE)). Not affiliated with Apple.
+
+### Add a language
+
+Copy `baristore/lang/en.json` to `baristore/lang/<language-tag>.json`. Set
+`meta.code` to the filename's language tag, `meta.name` to the language's
+name as its speakers write it, and translate the **values** in `strings`.
+Keep the keys and named placeholders (such as `{app}`) unchanged; move
+placeholders within the sentence if the language needs a different order.
+The store lists the new language automatically. Validate the dictionaries
+with `python3 -I tests/test_languages.py`.

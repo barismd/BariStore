@@ -7,6 +7,7 @@ should see (exports) goes to ~/Documents/BariStore."""
 
 import json
 import os
+import re
 import threading
 
 
@@ -81,13 +82,20 @@ def read_text(name, default=""):
         return default
 
 
-# What settings.json may hold, with the defaults: the page's theme, the
+# What settings.json may hold, with the defaults: the page's theme and
+# language ("" = device language), the
 # install defaults, whether setup is done, the anisette server chosen in
 # Options ("" = automatic) and the anisette servers the user added.
-DEFAULTS = {"theme": "system", "oled": False, "increased_memory": False, "remove_extensions": False,
+DEFAULTS = {"theme": "system", "language": "", "oled": False, "increased_memory": False, "remove_extensions": False,
             "setup_done": False, "anisette": "", "anisette_servers": [], "jit_scripts": {}}
 
 _settings_lock = threading.Lock()
+_language_code = re.compile(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*")
+
+
+def language_code(value):
+    """Whether a nonempty setting or catalog ID looks like a language tag."""
+    return isinstance(value, str) and len(value) <= 63 and bool(_language_code.fullmatch(value))
 
 
 def _merge(into, patch):
@@ -95,7 +103,8 @@ def _merge(into, patch):
     if isinstance(patch, dict):
         for k, v in patch.items():
             if k in into and type(into[k]) is type(v):
-                into[k] = v
+                if k != "language" or not v or language_code(v):
+                    into[k] = v
 
 
 def settings():

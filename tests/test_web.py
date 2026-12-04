@@ -14,6 +14,8 @@ import sys
 import threading
 import time
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -70,6 +72,41 @@ class Web(unittest.TestCase):
         r, data = self.request("GET", "/%s/api/ping" % KEY)
         self.assertEqual(json.loads(data)["busy"], False)
         self.assertTrue(self.web.answers())
+
+    def test_languages_are_discovered_from_bundled_metadata(self):
+        root = Path(helpers.scratch("languages"))
+        catalogs = {
+            "01-japanese.json": {"meta": {"code": "ja", "name": "日本語"}, "strings": {"hello": "こんにちは"}},
+            "02-fallback.json": {"meta": {"code": "en", "name": "English"}, "strings": {"hello": "Hello"}},
+            "03-partial.json": {"meta": {"code": "fr", "name": "Français"}, "strings": {}},
+            "04-bad-tag.json": {"meta": {"code": "../fr", "name": "French"}, "strings": {}},
+            "05-bad-string.json": {"meta": {"code": "ru", "name": "Russian"}, "strings": {"hello": None}},
+            "06-duplicate.json": {"meta": {"code": "JA", "name": "Duplicate"}, "strings": {}},
+        }
+        for name, catalog in catalogs.items():
+            (root / name).write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
+        (root / "broken.json").write_bytes(b"{")
+        (root / "broken-encoding.json").write_bytes(b"\xff")
+        with patch.object(web, "LANG_DIR", str(root)):
+            url = "/%s/api/languages" % KEY
+            r, data = self.request("GET", url)
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(data)["languages"], [catalogs[name] for name in
+                             ("02-fallback.json", "03-partial.json", "01-japanese.json")])
+            self.assertEqual(self.request("GET", "/bad/api/languages")[0].status, 404)
+
+    def test_language_setting_persists_and_can_return_to_device_language(self):
+        with patch.dict(os.environ, {"BARISTORE_HOME": helpers.scratch("locale-home")}):
+            url = "/%s/api/state" % KEY
+            self.assertEqual(json.loads(self.request("GET", url)[1])["settings"]["language"], "")
+            self.assertTrue(self.action(action="settings", settings={"theme": "dark", "language": "zh-Hans"})["ok"])
+            self.assertEqual(state.settings()["language"], "zh-Hans")
+            self.assertEqual(json.loads(self.request("GET", url)[1])["settings"]["language"], "zh-Hans")
+            self.action(action="settings", settings={"language": "../en"})
+            self.assertEqual(state.settings()["language"], "zh-Hans")
+            self.action(action="settings", settings={"language": ""})
+            self.assertEqual(state.settings()["language"], "")
+            self.assertEqual(state.settings()["theme"], "dark")
 
     def test_upload_and_share(self):
         src = os.path.join(helpers.scratch("web"), "A.ipa")

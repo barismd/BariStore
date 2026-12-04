@@ -18,9 +18,45 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import icons, install, state, store, switch
+
 from .device import session as session_mod
 from .log import line as log
 from .sign import bundle
+
+LANG_DIR = os.path.join(os.path.dirname(__file__), "lang")
+
+
+def _languages():
+    """Read bundled language dictionaries; one damaged file cannot hide the others."""
+    try:
+        files = sorted(os.listdir(LANG_DIR))
+    except OSError:
+        return []
+    by_code = {}
+    for filename in files:
+        if not filename.endswith(".json"):
+            continue
+        path = os.path.join(LANG_DIR, filename)
+        if os.path.islink(path) or not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                catalog = json.load(f)
+        except (OSError, ValueError, RecursionError):
+            continue
+        if not isinstance(catalog, dict):
+            continue
+        meta, strings = catalog.get("meta"), catalog.get("strings")
+        if not isinstance(meta, dict) or not isinstance(strings, dict):
+            continue
+        code, name = meta.get("code"), meta.get("name")
+        if not state.language_code(code) or not isinstance(name, str) or not name.strip():
+            continue
+        if any(not key or not isinstance(value, str) for key, value in strings.items()):
+            continue
+        by_code.setdefault(code.lower(), {"meta": {"code": code, "name": name}, "strings": strings})
+    return [by_code[code] for code in sorted(by_code, key=lambda code: (code != "en", code))]
+
 
 HEAD_WAIT = 15      # a request's head must come this soon (browsers open connections ahead of need)
 BODY_WAIT = 60      # an upload that sends nothing for this long has stopped
@@ -155,6 +191,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"boot": boot_id(), "busy": app.busy()})
         if route == "/api/state":
             return self._json(app.snapshot())
+        if route == "/api/languages":
+            return self._json({"languages": _languages()})
         if route == "/api/catalog":
             return self._json(app.catalog())
         self._send(404)
