@@ -265,6 +265,32 @@ alabilmeli"):
   Mach-O UUID, the grey icon, PrimaryLiveContainerTeamId, no PlugIns, SideStore
   frameworks or intents), with the installed LiveContainer's app group;
   `Options.copy` keeps it for updates and refreshes.
+- **The apps in LiveContainer** (owner, 2026-12-05, a user's comment asked
+  for them with their versions and updates however they were installed, as
+  LBox shows them; for each source browsed, the sources exported as JSON, a
+  download folder, deleting IPAs, the folder LiveContainers share): when the
+  device's apps are listed and a LiveContainer is among them (any tool's, its
+  copies too), its Documents/Applications is read through house_arrest's
+  VendDocuments and AFC (`install.livecontainer_apps`), each app as
+  LiveContainer names it (LCAppInfo.plist's LCOrignalBundleIdentifier under
+  doUseLCBundleId, or its older keys in Info.plist), hidden ones left out.
+  My Apps lists them under In LiveContainer. One is the catalog's app with
+  its identifier when that is clear (the only one, else the only one of its
+  name, else of its version: a tweak keeps the original's identifier;
+  `app.same_app`): it opens there ("In LiveContainer 1.2", VIEW), and its
+  newer stable version is Update in LiveContainer (My Apps, Updates, its
+  sheet), which is Install to LiveContainer: LiveContainer asks to replace
+  the app and keeps its data. Only for LiveContainer itself: its copies
+  answer livecontainer2:// and 3://, and an install goes to LiveContainer's.
+  Shown only while a LiveContainer is on the device: the page lists the
+  device's apps again when it comes back to the front with them shown (an
+  app updated there, LiveContainer deleted from the Home Screen: they go),
+  and a read that fails is logged, not shown.
+  Not done: the apps LiveContainer shares between its copies are in its App
+  Group, which no other team's app, nor Files or house_arrest, can reach (the
+  page says they are not seen); sources are browsed one by one since 1.3.4;
+  the JSON export left out (owner: not needed); BariStore keeps no download
+  folder, and Options' Clear stored IPAs deletes its IPAs.
 - An enterprise certificate (.p12 + .mobileprovision) can sign instead of an
   Apple ID (owner, 2026-12-01), `enterprise.py`. Apps keep BariStore's
   identifiers (under its prefix for a `TEAM.prefix.*` profile); a profile
@@ -528,6 +554,24 @@ the release.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+Changed in 1.3.5-alpha.2 (2026-12-05: a user's comment on LiveContainer,
+issue 30's user's new log), untested on device:
+
+- The apps in LiveContainer (above); checked on Linux with a fake AFC
+  folder, and in Chromium (My Apps, Updates, an app's sheet; English,
+  Turkish, Arabic).
+- Issue 30 again (pair-verify at 10.7.0.1:49152, then every tunnel port
+  times out). LocalDevVPN swaps the addresses of every IPv4 packet whatever
+  its port (its PacketTunnelProvider), so the tunnel's SYN goes the way the
+  control channel's went, and en0 or en2 does not change that path. The
+  user's ifconfig had cellular data (pdp_ip0) and Personal Hotspot
+  (bridge100) on; iOS 27's Connectivity Assist is reported to send a VPN's
+  traffic over cellular when it races Wi-Fi: a guess, no cause found, so no
+  change in the connection. The log now says whether cellular and Personal
+  Hotspot are on and which interface reaches the internet (`doctor`'s
+  cellular line). To try: Cellular Data and Personal Hotspot off, or
+  Airplane Mode with Wi-Fi on (as StikDebug advises).
 
 Changed in 1.3.5-alpha.1 (2026-12-05: issues 29-31, a user's message about
 big sources, the owner seeing one-app sources lag), untested on device:

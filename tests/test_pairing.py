@@ -400,6 +400,17 @@ class WifiInterface(unittest.TestCase):
                          ("en2", "192.168.1.7", "192.168.1.255"))
         self.assertEqual(info["v6"], "fe80::1c2d:3e4f:5a6b:7c8d")
         self.assertEqual(info["vpn"]["addr"], "10.7.1.1")
+        self.assertTrue(netinfo.has_address(info, "pdp_ip") and netinfo.has_address(info, "bridge"))
+        self.assertFalse(netinfo.has_address(info, "en0"))
+        try:        # the address this machine sends to the internet from, as en2's
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("1.1.1.1", 9))
+            here = s.getsockname()[0]
+            s.close()
+        except OSError:
+            here = None
+        info["inets"] = [("en2", here)]
+        self.assertEqual(netinfo.internet_interface(info), "en2" if here else None)
 
     def test_mobile_data_and_hotspot_are_not_wifi(self):
         text = EN2.replace("\tinet 192.168.1.7 netmask 0xffffff00 broadcast 192.168.1.255\n", "")

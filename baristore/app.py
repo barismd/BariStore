@@ -4,6 +4,7 @@ time, questions to the user, and the cached device and Apple sessions."""
 import base64
 import json
 import os
+import re
 import threading
 import time
 import traceback
@@ -86,6 +87,7 @@ class App:
         self.on_updated = None      # set by main: the store starts again into a new build
         self.hidden_at = 0.0        # when the page last went hidden (wall time): another app came in front
         self.cancelled = threading.Event()      # the page's Cancel, for the task that waits (pairing, LiveContainer)
+        self.lc_reading = threading.Lock()      # one read of LiveContainer's apps at a time
         flow.adopt_lab_pairing()
         self.i = self._fresh_inner()
         task = stopped_task()
@@ -98,7 +100,7 @@ class App:
                        "team_name": "", "free": None, "udid": "", "device_name": ""},
              "task": None, "question": None, "next_id": 0, "pairing_code": "", "pairing_waiting": False,
              "catalog": store.cached_catalog(), "sources": store.sources(), "refreshing": False,
-             "device_apps": [], "app_ids": None, "self_update": None, "updated": None}
+             "device_apps": [], "lc_apps": None, "app_ids": None, "self_update": None, "updated": None}
         record = flow.load_record()
         if record:
             i["setup"].update(paired=True, udid=record.peer.udid, device_name=record.peer.name)
@@ -133,7 +135,8 @@ class App:
                     "task": i["task"],
                     "question": i["question"], "pairing_code": i["pairing_code"],
                     "pairing_waiting": i["pairing_waiting"], "settings": state.settings(), "installed": entries,
-                    "updates": updates, "device_apps": i["device_apps"], "app_ids": i["app_ids"],
+                    "updates": updates, "device_apps": i["device_apps"],
+                    "lc_apps": lc_view(i["lc_apps"], i["catalog"]), "app_ids": i["app_ids"],
                     "self_update": i["self_update"], "updated": i["updated"],
                     "anisette_defaults": anisette.SERVERS, "log": recent_log()[-80:]}
 
@@ -1315,8 +1318,42 @@ class App:
         installed is not there yet)."""
         if not self.busy():
             self.forget_missing([d["bundle_id"] for d in listed])
+        lcs = [d for d in listed if install.is_livecontainer(d)]
         with self.lock:
             self.i["device_apps"] = listed
+            if not lcs:
+                self.i["lc_apps"] = None
+        if lcs:
+            threading.Thread(target=self.read_livecontainers, args=(lcs,), daemon=True).start()
+
+    def read_livecontainers(self, lcs):
+        """The apps in each LiveContainer on the device (`lcs`: device_list's),
+        for My Apps and the catalog: read beside what asked for the device's
+        apps, one read at a time; kept as they were when none could be read."""
+        if not self.lc_reading.acquire(blocking=False):
+            return
+        try:
+            s = self.device()
+            found, read = [], False
+            for lc in lcs:
+                name = lc["name"] or "LiveContainer"
+                try:
+                    apps = install.livecontainer_apps(s, lc["bundle_id"])
+                except Exception as e:
+                    log("livecontainer: the apps in %s cannot be read (%s)" % (name, e))
+                    continue
+                read = True
+                # Its copies answer their own URL schemes (livecontainer2://): an update goes to LiveContainer's.
+                primary = not re.match(r"com\.kdt\.livecontainer\d", lc["bundle_id"].lower())
+                found += [dict(a, container=name, primary=primary) for a in apps]
+            with self.lock:
+                # Not when the device's apps were listed again meanwhile without LiveContainer (deleted).
+                if read and any(install.is_livecontainer(d) for d in self.i["device_apps"]):
+                    self.i["lc_apps"] = found
+        except Exception as e:
+            log("livecontainer: its apps cannot be read (%s)" % e)
+        finally:
+            self.lc_reading.release()
 
     def place_pairing(self, bundle_id):
         kind = next((e.kind for e in install.installed() if e.bundle_id == bundle_id), "")
@@ -1518,6 +1555,44 @@ class App:
 
         threading.Thread(target=restart, daemon=True).start()
         return "Updated to %s. BariStore starts again; this page reloads by itself." % version
+
+
+def lc_view(apps, catalog):
+    """The apps in LiveContainer as the page gets them (None: not read), each
+    with the catalog's app it is when that is clear (`key`, `icon`;
+    `same_app`) and, in LiveContainer itself, that app's newest stable
+    version when it is newer (`update`: its index and version)."""
+    if not apps:
+        return apps
+    by_id = {}
+    for a in catalog:
+        by_id.setdefault(a["bundle_id"], []).append(a)
+    out = []
+    for x in apps:
+        a = same_app(by_id.get(x["bundle_id"], []), x)
+        d = dict(x, key=a["key"] if a else "", icon=a.get("icon", "") if a else "", update=None)
+        if a and x["primary"]:
+            stable = [(n, v) for n, v in enumerate(a["versions"]) if v["channel"] in ("", "stable")]
+            best = max(stable, key=lambda nv: store.version_key(nv[1]["version"]) or (), default=None)
+            if best and store.newer(best[1]["version"], x["version"]):
+                d["update"] = {"index": best[0], "to": best[1]["version"]}
+        out.append(d)
+    return out
+
+
+def same_app(candidates, x):
+    """The catalog's app an app in LiveContainer is (`candidates`: those with
+    its identifier): the only one, else the only one of its name, else the
+    only one offering its version; None when that is not clear (a tweaked app
+    keeps the identifier of the original, as other tweaks of it do)."""
+    if len(candidates) == 1:
+        return candidates[0]
+    for same in (lambda a: a["name"].strip().lower() == x["name"].strip().lower(),
+                 lambda a: any(v["version"] == x["version"] for v in a["versions"])):
+        found = [a for a in candidates if same(a)]
+        if len(found) == 1:
+            return found[0]
+    return None
 
 
 def device_list(apps):

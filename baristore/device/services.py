@@ -108,7 +108,7 @@ def developer_mode(session):
 # --- AFC -----------------------------------------------------------------------
 
 AFC_MAGIC = b"CFA6LPAA"
-OP_STATUS, OP_DATA, OP_REMOVE, OP_MKDIR = 0x01, 0x02, 0x08, 0x09
+OP_STATUS, OP_DATA, OP_READ_DIR, OP_REMOVE, OP_MKDIR = 0x01, 0x02, 0x03, 0x08, 0x09
 OP_OPEN, OP_OPEN_RESULT, OP_READ, OP_WRITE, OP_CLOSE = 0x0D, 0x0E, 0x0F, 0x10, 0x14
 READ, WRITE_TRUNCATE = 1, 3
 
@@ -151,6 +151,11 @@ class Afc:
 
     def mkdir(self, path):
         self._op(OP_MKDIR, self._path(path))
+
+    def list_dir(self, path):
+        """The names in a folder, without . and .."""
+        names = self._op(OP_READ_DIR, self._path(path)).split(b"\0")
+        return [n.decode("utf-8", "replace") for n in names if n and n not in (b".", b"..")]
 
     def remove(self, path):
         self._op(OP_REMOVE, self._path(path))

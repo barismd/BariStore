@@ -675,5 +675,9 @@
  "An App ID for each extension ({0} more)": "機能拡張ごとにApp ID（あと{0}個）",
  "An App ID for each extension": "機能拡張ごとにApp ID",
  "Install without extensions": "機能拡張なしでインストール",
- "Apple has no App ID left for {0} ({1}).": "Appleには{0}に使えるApp IDが残っていません（{1}）。"
+ "Apple has no App ID left for {0} ({1}).": "Appleには{0}に使えるApp IDが残っていません（{1}）。",
+ "In LiveContainer": "LiveContainer内",
+ "In LiveContainer {0}": "LiveContainer内：{0}",
+ "Update in LiveContainer": "LiveContainerでアップデート",
+ "LiveContainer's shared apps cannot be seen here.": "LiveContainerの共有Appはここに表示されません。"
 }

@@ -1056,6 +1056,8 @@ function copiesOf(a) {
   return (S.installed || []).filter((i) => i.store_key ? i.store_key === a.key : i.original_id === a.bundle_id);
 }
 function isInstalled(a) { return copiesOf(a).length > 0; }
+/** The copy of a catalog app in LiveContainer, as BariStore read it there when it connected (app.lc_view). */
+function inLc(a) { return (S.lc_apps || []).find((x) => x.key === a.key); }
 /** One or two lines about the app: its subtitle, else its description's first sentence. */
 function shortText(a) {
   if (a.subtitle) return tr(a.subtitle);
@@ -1066,7 +1068,7 @@ function shortText(a) {
 /** Screenshots come shrunk from BariStore (full-size ones would fill the page's memory). */
 function shotUrl(u, size) { return "icon?s=" + size + "&u=" + encodeURIComponent(u); }
 function getButton(a) {
-  return `<button class="pill" data-key="${esc(a.key)}" onclick="event.stopPropagation();openApp(this.dataset.key)">${isInstalled(a) ? t("VIEW") : t("GET")}</button>`;
+  return `<button class="pill" data-key="${esc(a.key)}" onclick="event.stopPropagation();openApp(this.dataset.key)">${isInstalled(a) || inLc(a) ? t("VIEW") : t("GET")}</button>`;
 }
 function tile(a) {
   const text = shortText(a);
@@ -1469,7 +1471,7 @@ function hasLiveContainer(app) {
 function detailSheet() {
   const a = detail;
   const v = a.versions[pickVersion] || a.versions[0];
-  const installed = copiesOf(a)[0];
+  const installed = copiesOf(a)[0], lc = inLc(a);
   const shots = (a.screenshots || []).map((u) => shotUrl(u, 1100)).filter((u) => !picFailed(u));
   const versions = a.versions.map((x, i) => `<div class="choice ${i === pickVersion ? "on" : ""}" data-i="${i}" onclick="pickDetailVersion(+this.dataset.i)">
       <div class="radio"></div><div class="grow"><div style="font-weight:600">${esc(channelName(a, x))}
@@ -1480,7 +1482,8 @@ function detailSheet() {
     title: "",
     head: `${iconHtml(a, true)}<div class="grow"><div style="font-size:20px;font-weight:700" class="ell" dir="auto">${esc(v?.app_name || a.name)}</div>
       <div class="muted small ell" dir="auto">${esc(a.developer)}</div>
-      ${installed ? `<div class="chips"><span class="chip good">${t("Installed {0}", esc(installed.version))}</span></div>` : ""}</div>`,
+      ${installed || lc ? `<div class="chips">${installed ? `<span class="chip good">${t("Installed {0}", esc(installed.version))}</span>` : ""}
+        ${lc ? `<span class="chip">${t("In LiveContainer {0}", esc(lc.version))}</span>` : ""}</div>` : ""}</div>`,
     body: `${a.subtitle ? `<p dir="auto">${esc(tr(a.subtitle))}</p>` : ""}
       ${shots.length ? `<div class="shots">${shots.map((u) => `<div class="pic${shownPics.has(u) ? "" : " loading"}">${pic(u, true)}</div>`).join("")}</div>` : ""}
       <h2>${a.versions.length > 1 ? t("Choose a version") : t("Version")}</h2>${versions}
@@ -1488,7 +1491,8 @@ function detailSheet() {
       ${a.description ? `<h2>${t("About")}</h2><p class="muted small" style="white-space:pre-wrap" dir="auto">${esc(tr(a.description).slice(0, 1500))}</p>` : ""}
       ${v && v.notes ? `<details><summary>${t("Release notes")}</summary><p class="small muted" style="white-space:pre-wrap" dir="auto">${esc(v.notes)}</p></details>` : ""}`,
     foot: `<button class="btn" onclick="install()">${installLabel(a, v?.version)}</button>
-      ${hasLiveContainer(a) ? `<button class="btn secondary" onclick="installToLc()">${t("Install to LiveContainer")}</button>` : ""}`,
+      ${hasLiveContainer(a) ? `<button class="btn secondary" onclick="installToLc()">${lc?.update?.index === pickVersion
+        ? t("Update in LiveContainer") : t("Install to LiveContainer")}</button>` : ""}`,
   };
 }
 /** The install button: Update or Install again when the new build goes over an installed one. */
@@ -1628,18 +1632,44 @@ function myAppsView() {
       <button class="pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">${t("Refresh")}</button>
       <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="${t("More")}">•••</button></div>`;
   }).join("");
-  const n = (S.updates || []).length + (S.self_update ? 1 : 0);
+  const n = (S.updates || []).length + (S.lc_apps || []).filter((x) => x.update).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header(t("My Apps"), `<button class="pill quiet" onclick="openSheet({kind:'updates'})">${t("Updates")}${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">${t("Refresh all")}</button>` : ""}`)}
     <div class="card">${apps || `<div class="empty">${t("Apps you install from BariStore appear here.")}<br>${freeTeam() ? t("A free Apple ID keeps them for 7 days: refresh them before that.") : t("Refresh them before they expire.")}</div>`}</div>
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">${t("A free Apple ID can have 3 of these apps at a time. BariStore itself runs in {0} and does not count.", APP)}</div>` : ""}
+    ${lcAppsHtml()}
     ${appIdsHtml()}
   </div>`;
 }
-/** My Apps › Updates: newer versions from the apps' sources (each on its own track), and a newer BariStore. */
+/** My Apps › In LiveContainer: the apps it keeps (not those it shares between its copies, in its App Group, which
+ *  only its team's apps can reach), each opening its app in the catalog; Update sends the newer one to it, which
+ *  asks whether to replace the app (its data stays). */
+function lcAppsHtml() {
+  const list = S.lc_apps;
+  if (!list) return "";
+  const note = t("LiveContainer's shared apps cannot be seen here.");
+  const rows = list.slice().sort((a, b) => a.name.localeCompare(b.name)).map((x) => `<div class="row"${x.key
+      ? ` data-k="${esc(x.key)}" onclick="openApp(this.dataset.k)" style="cursor:pointer"` : ""}>${iconHtml(x)}
+      <div class="grow"><div class="ell" style="font-weight:600" dir="auto">${esc(x.name)}</div>
+      <div class="ell muted small">${esc(x.version)}${x.container !== "LiveContainer" ? " · " + esc(x.container) : ""}</div></div>
+      ${x.update ? lcUpdateButton(x) : ""}</div>`).join("");
+  return `<h2>${t("In LiveContainer")}</h2><div class="card">${rows || `<div class="empty">${note}</div>`}</div>
+    ${rows ? `<div class="small muted" style="text-align:center;margin-bottom:6px">${note}</div>` : ""}`;
+}
+function lcUpdateButton(x) {
+  return `<button class="pill" data-k="${esc(x.key)}" data-i="${x.update.index}" data-name="${esc(x.name)}"
+    onclick="event.stopPropagation();updateInLc(this.dataset)">${t("Update")}</button>`;
+}
+async function updateInLc(d) {
+  if (sheet) closeSheet();
+  const r = await act("lc_install", { key: d.k, version: +d.i, name: d.name });
+  if (!r.ok) toast(r.message);
+}
+/** My Apps › Updates: newer versions from the apps' sources (each on its own track), the apps in LiveContainer
+ *  with a newer version, and a newer BariStore. */
 function updatesSheet() {
-  const ups = S.updates || [];
+  const ups = S.updates || [], lcUps = (S.lc_apps || []).filter((x) => x.update);
   const rows = ups.map((u) => `<div class="row">${iconHtml({ name: u.name, icon_url: u.icon_url })}
       <div class="grow"><div class="ell" style="font-weight:600">${esc(u.name)}</div>
       <div class="ell small" style="font-weight:600;color:var(--accent)">${esc(u.to)}</div>
@@ -1648,8 +1678,13 @@ function updatesSheet() {
   const self = S.self_update ? `<div class="row"><img src="logo.png" alt="" width="56" height="56" style="border-radius:14px">
       <div class="grow"><div style="font-weight:600">BariStore</div><div class="muted small">${t("A newer build is out ({0} now)", esc(S.version))}</div></div>
       <button class="pill" onclick="closeSheet();act('update')">${t("Update")}</button></div>` : "";
+  const lcRows = lcUps.map((x) => `<div class="row">${iconHtml(x)}
+      <div class="grow"><div class="ell" style="font-weight:600" dir="auto">${esc(x.name)}</div>
+      <div class="ell small" style="font-weight:600;color:var(--accent)">${esc(x.update.to)}</div>
+      <div class="ell muted small">${t("Now {0}", esc(x.version || "?"))}</div></div>${lcUpdateButton(x)}</div>`).join("");
+  const lcCard = lcRows ? `<h2>${t("In LiveContainer")}</h2><div class="card">${lcRows}</div>` : "";
   const body = sheet.checking ? `<div class="empty">${t("Checking your sources…")}<div class="bar indet"><i></i></div></div>`
-    : rows || self ? `<div class="card">${rows}${self}</div>`
+    : rows || self || lcCard ? `${rows || self ? `<div class="card">${rows}${self}</div>` : ""}${lcCard}`
     : `<div class="card"><div class="empty">${t("No updates found.")}${sheet.error ? `<div class="note">${esc(tr(sheet.error))}</div>` : ""}</div></div>`;
   return {
     title: t("Updates"),
@@ -2551,8 +2586,14 @@ async function loadCatalog() {
   const hidden = () => { try { navigator.sendBeacon(T + "/api/hidden"); } catch (e) {} };
   document.addEventListener("visibilitychange", () => { if (document.hidden) hidden(); });
   window.addEventListener("pagehide", hidden);
-  // Back from the background: ask at once instead of at the next tick, and paint the page again.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); repaint(); } });
+  // Back from the background: ask at once instead of at the next tick, and paint the page again. With LiveContainer's
+  // apps shown, the device's apps are listed again: one was updated there, or LiveContainer deleted from the Home Screen.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    poll();
+    repaint();
+    if (S?.lc_apps && !(S.task && !S.task.done)) check();
+  });
   window.addEventListener("pageshow", repaint);
   // Setup's first step moves on by itself once LocalDevVPN answers.
   setInterval(() => {

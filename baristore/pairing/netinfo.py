@@ -98,6 +98,27 @@ def route_address():
     return None
 
 
+def internet_interface(info):
+    """The interface the system would send to the internet from, for the log
+    (`discover`'s info; a UDP connect sends nothing), or None."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("1.1.1.1", 9))
+            addr = s.getsockname()[0]
+        finally:
+            s.close()
+    except OSError:
+        return None
+    return next((name for name, a in info["inets"] if a == addr), addr)
+
+
+def has_address(info, prefix):
+    """Whether an interface named so has an IPv4 address, for the log:
+    pdp_ip (cellular data), bridge (Personal Hotspot)."""
+    return any(i["inet"] for i in info["interfaces"] if i["name"].startswith(prefix))
+
+
 def _is_vpn(iface, entry):
     """LocalDevVPN's tunnel: a utun with an 10.7.x.x address (its own, or its
     peer's; the peer is 10.7.0.1 in the versions we know)."""

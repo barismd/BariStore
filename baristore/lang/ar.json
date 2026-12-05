@@ -761,5 +761,9 @@
  "An App ID for each extension ({0} more)": "App ID لكل امتداد ({0} إضافية)",
  "An App ID for each extension": "App ID لكل امتداد",
  "Install without extensions": "التثبيت بدون امتدادات",
- "Apple has no App ID left for {0} ({1}).": "لم يتبقَّ لدى Apple أي App ID لـ {0} ‏({1})."
+ "Apple has no App ID left for {0} ({1}).": "لم يتبقَّ لدى Apple أي App ID لـ {0} ‏({1}).",
+ "In LiveContainer": "في LiveContainer",
+ "In LiveContainer {0}": "في LiveContainer: {0}",
+ "Update in LiveContainer": "التحديث في LiveContainer",
+ "LiveContainer's shared apps cannot be seen here.": "لا تظهر هنا تطبيقات LiveContainer المشتركة."
 }

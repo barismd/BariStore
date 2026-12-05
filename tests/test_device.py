@@ -2,13 +2,15 @@
 against OpenSSL (both suites), and a stand-in for the device's RemotePairing
 service: pair-verify with the saved record, createListener, the TLS-PSK
 tunnel, CDTunnel, and the first packet of our TCP stack through it (a SYN to
-the RSD port). A host the device does not know is NotPaired.
+the RSD port). A host the device does not know is NotPaired. AFC against a
+folder of LiveContainer's apps as the device serves it.
 
     python3 -I tests/test_device.py"""
 
 import base64
 import json
 import os
+import plistlib
 import socket
 import ssl
 import struct
@@ -16,6 +18,7 @@ import subprocess
 import sys
 import threading
 import time
+import types
 import unittest
 import uuid
 
@@ -23,8 +26,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import helpers  # noqa: E402,F401  (a scratch BARISTORE_HOME)
 import mock_pairing_device  # noqa: E402
-from baristore import awake, crypto  # noqa: E402
-from baristore.device import jit, rppairing, session, tls_psk, xpc  # noqa: E402
+from baristore import awake, crypto, install  # noqa: E402
+from baristore.device import jit, rppairing, services, session, tls_psk, xpc  # noqa: E402
 from baristore.pairing import identity, tlv8  # noqa: E402
 
 
@@ -571,6 +574,101 @@ class Tunnel(unittest.TestCase):
         d.join(5)
         self.assertFalse(d.verified)
         self.assertIsNone(d.error)
+
+
+class AfcFolder:
+    """The device's side of AFC (as libimobiledevice's afc.c and the device speak it) over a dictionary of
+    files: a path to its bytes; a folder is every path under it."""
+
+    def __init__(self, files):
+        self.files, self.handles, self.out = files, {}, b""
+
+    def write_all(self, data):
+        magic, entire, this, packet, op = struct.unpack_from("<8sQQQQ", data)
+        assert magic == services.AFC_MAGIC and entire == len(data)
+        head, body = data[40:this], data[this:]
+        if op == services.OP_READ_DIR:
+            path = head.rstrip(b"\0").decode().rstrip("/") + "/"
+            names = sorted({p[len(path):].split("/")[0] for p in self.files if p.startswith(path)})
+            return self._reply(packet, services.OP_DATA, b"".join(n.encode() + b"\0" for n in [".", ".."] + names)) \
+                if names else self._reply(packet, services.OP_STATUS, struct.pack("<Q", 8))
+        if op == services.OP_OPEN:
+            path = head[8:].rstrip(b"\0").decode()
+            if path not in self.files:
+                return self._reply(packet, services.OP_STATUS, struct.pack("<Q", 8))
+            handle = len(self.handles) + 1
+            self.handles[handle] = [self.files[path], 0]
+            return self._reply(packet, services.OP_OPEN_RESULT, struct.pack("<Q", handle))
+        if op == services.OP_READ:
+            handle, n = struct.unpack_from("<QQ", head)
+            data, at = self.handles[handle]
+            self.handles[handle][1] = at + n
+            return self._reply(packet, services.OP_DATA, data[at:at + n])
+        assert op == services.OP_CLOSE and not body
+        return self._reply(packet, services.OP_STATUS, struct.pack("<Q", 0))
+
+    def _reply(self, packet, op, body):
+        self.out += services.AFC_MAGIC + struct.pack("<QQQQ", 40 + len(body), 40, packet, op) + body
+
+    def read_exact(self, n, timeout=None):
+        piece, self.out = self.out[:n], self.out[n:]
+        assert len(piece) == n
+        return piece
+
+
+class LiveContainerApps(unittest.TestCase):
+    """What LiveContainer keeps in its Documents/Applications (LCAppListView.swift's installIpaFile, LCAppInfo.m),
+    read as LiveContainer names its apps."""
+
+    def read(self, files):
+        opened = []
+
+        def app_container(session_, bundle_id, documents_only):
+            opened.append((bundle_id, documents_only))
+            return services.Afc(types.SimpleNamespace(conn=AfcFolder(files), close=lambda: None))
+        saved, services.app_container = services.app_container, app_container
+        try:
+            apps = install.livecontainer_apps(None, "com.kdt.livecontainer.ABCDE12345")
+        finally:
+            services.app_container = saved
+        self.assertEqual(opened, [("com.kdt.livecontainer.ABCDE12345", True)])
+        return apps
+
+    def test_apps_as_livecontainer_names_them(self):
+        info = lambda **k: plistlib.dumps(k, fmt=plistlib.FMT_BINARY)
+        files = {
+            "/Applications/com.example.delta.app/Info.plist": info(
+                CFBundleIdentifier="com.example.delta", CFBundleDisplayName="Delta", CFBundleShortVersionString="1.6"),
+            "/Applications/com.example.delta.app/LCAppInfo.plist": info(LCDataUUID="1", isJITNeeded=True),
+            # A second copy, under LiveContainer's own identifier: its own is kept in LCAppInfo.plist.
+            "/Applications/com.example.delta_786000000.app/Info.plist": info(
+                CFBundleIdentifier="com.kdt.livecontainer", CFBundleName="Delta", CFBundleVersion="160"),
+            "/Applications/com.example.delta_786000000.app/LCAppInfo.plist": info(
+                doUseLCBundleId=True, LCOrignalBundleIdentifier="com.example.delta"),
+            # Hidden in LiveContainer: left out.
+            "/Applications/com.example.secret.app/Info.plist": info(CFBundleIdentifier="com.example.secret"),
+            "/Applications/com.example.secret.app/LCAppInfo.plist": info(isHidden=True),
+            # A build before LCAppInfo.plist kept LiveContainer's keys in Info.plist.
+            "/Applications/com.example.old.app/Info.plist": info(
+                CFBundleIdentifier="com.kdt.livecontainer", CFBundleExecutable="Old", LCPatchRevision=7,
+                doUseLCBundleId=True, LCOrignalBundleIdentifier="com.example.old"),
+            # A signing that crashed left the app's identifier in LCBundleIdentifier.
+            "/Applications/com.example.crash.app/Info.plist": plistlib.dumps(dict(
+                CFBundleIdentifier="com.kdt.livecontainer.fake", LCBundleIdentifier="com.example.crash",
+                CFBundleName="Crash", CFBundleShortVersionString="2.0"), fmt=plistlib.FMT_XML),
+            "/Applications/broken.app/Info.plist": b"not a plist",
+            "/Applications/notes.txt": b"",
+            "/Data/Application/1/x": b"",
+        }
+        self.assertEqual(self.read(files), [
+            {"bundle_id": "com.example.crash", "name": "Crash", "version": "2.0"},
+            {"bundle_id": "com.example.delta", "name": "Delta", "version": "1.6"},
+            {"bundle_id": "com.example.delta", "name": "Delta", "version": "160"},
+            {"bundle_id": "com.example.old", "name": "Old", "version": ""},
+        ])
+
+    def test_none_installed_yet(self):
+        self.assertEqual(self.read({"/Data/Application/1/x": b""}), [])
 
 
 if __name__ == "__main__":

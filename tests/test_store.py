@@ -17,6 +17,7 @@ import subprocess
 import sys
 import threading
 import time
+import types
 import unittest
 import urllib.parse
 import zipfile
@@ -599,6 +600,91 @@ class Labels(unittest.TestCase):
                                 ("LiveContainer", "extension", "LiveContainer"),
                                 ("SideStore", "", ""),
                                 ("AltWidget", "under SideStore", "")])
+
+
+def _app(key, bundle_id, name, *versions):
+    return {"key": key, "bundle_id": bundle_id, "name": name, "icon": "https://i/%s.png" % key,
+            "versions": [{"version": v, "channel": c} for v, c in versions]}
+
+
+class InLiveContainer(unittest.TestCase):
+    """The apps in LiveContainer beside the catalog: which app each is, and its update."""
+
+    def test_versions(self):
+        for a, b, newer in (("1.10", "1.9", True), ("v2.0b1", "1.9.9", True), ("1.2.0", "1.2", False),
+                            ("1.2", "1.2.1", False), ("20.10.4-3.0.4", "20.10.4", False), ("nightly", "1.0", False),
+                            ("2.0", "", False)):
+            self.assertEqual(store.newer(a, b), newer, (a, b))
+
+    def test_which_app_and_its_update(self):
+        catalog = [_app("delta", "com.example.delta", "Delta", ("1.5", ""), ("1.7", ""), ("1.8b2", "nightly")),
+                   _app("ytlite", "com.google.ios.youtube", "YTLite", ("5.2", "")),
+                   _app("uyou", "com.google.ios.youtube", "uYouEnhanced", ("20.14.2", "")),
+                   _app("lc|LiveContainer2.ipa", "com.example.two", "Two", ("2.0", "stable"))]
+        lc = lambda bundle_id, name, version, primary=True: {
+            "bundle_id": bundle_id, "name": name, "version": version, "container": "LiveContainer", "primary": primary}
+        view = app_mod.lc_view([lc("com.example.delta", "Delta", "1.6"), lc("com.example.delta", "Delta", "1.7"),
+                                lc("com.google.ios.youtube", "YouTube", "20.10.4"),
+                                lc("com.google.ios.youtube", "uYouEnhanced", "20.10.4"),
+                                lc("com.google.ios.youtube", "YouTube", "5.2"),
+                                lc("com.example.two", "Two", "1.0"), lc("com.example.two", "Two", "1.0", False),
+                                lc("com.example.none", "None", "1.0")], catalog)
+        self.assertEqual([(d["key"], d["update"]) for d in view], [
+            ("delta", {"index": 1, "to": "1.7"}),     # the newest stable one, not the nightly
+            ("delta", None),
+            ("", None),                               # a tweaked YouTube: which tweak is not clear
+            ("uyou", {"index": 0, "to": "20.14.2"}),  # its name says which
+            ("ytlite", None),                         # its version says which
+            ("lc|LiveContainer2.ipa", {"index": 0, "to": "2.0"}),
+            ("lc|LiveContainer2.ipa", None),          # in a copy of LiveContainer: its own URL scheme
+            ("", None)])
+        self.assertEqual(view[0]["icon"], "https://i/delta.png")
+        self.assertIsNone(app_mod.lc_view(None, catalog))
+        self.assertEqual(app_mod.lc_view([], catalog), [])
+
+    def test_read_beside_the_device_apps(self):
+        read = []
+        me = types.SimpleNamespace(lc_reading=threading.Lock(), device=lambda: "session", lock=threading.RLock(),
+                                   i={"lc_apps": None, "device_apps": []}, busy=lambda: True)
+
+        def apps(session, lc_id):
+            read.append((session, lc_id))
+            if lc_id == "com.kdt.LiveContainer3.T":
+                raise services.ServiceError("cannot open the container")
+            return [{"bundle_id": "a.b", "name": "A", "version": "1"}]
+        saved, install.livecontainer_apps = install.livecontainer_apps, apps
+        try:
+            lcs = [{"bundle_id": "com.kdt.livecontainer.T", "name": "LiveContainer"},
+                   {"bundle_id": "com.kdt.LiveContainer2.T", "name": "LiveContainer2"},
+                   {"bundle_id": "com.kdt.LiveContainer3.T", "name": ""}]
+            me.i["device_apps"] = lcs
+            app_mod.App.read_livecontainers(me, lcs)
+            self.assertEqual(me.i["lc_apps"], [
+                {"bundle_id": "a.b", "name": "A", "version": "1", "container": "LiveContainer", "primary": True},
+                {"bundle_id": "a.b", "name": "A", "version": "1", "container": "LiveContainer2", "primary": False}])
+            self.assertEqual([i for _, i in read], [d["bundle_id"] for d in lcs])
+            # None read: what was read before stays.
+            app_mod.App.read_livecontainers(me, lcs[2:])
+            self.assertEqual(len(me.i["lc_apps"]), 2)
+            # One read at a time.
+            with me.lc_reading:
+                app_mod.App.read_livecontainers(me, lcs)
+            self.assertEqual(len(read), 4)
+            # The device's apps listed again meanwhile without LiveContainer (deleted): what was read is not kept.
+            me.i.update(device_apps=[], lc_apps=None)
+            app_mod.App.read_livecontainers(me, lcs[:1])
+            self.assertIsNone(me.i["lc_apps"])
+        finally:
+            install.livecontainer_apps = saved
+
+        # The device's apps: a LiveContainer among them is read on a thread of its own; none, nothing to show.
+        started = threading.Event()
+        me.read_livecontainers = lambda lcs: started.set()
+        app_mod.App.device_apps_seen(me, [{"bundle_id": "com.example.a", "name": "LiveContainer", "version": "",
+                                           "signer": ""}])
+        self.assertTrue(started.wait(5))
+        app_mod.App.device_apps_seen(me, [{"bundle_id": "com.example.a", "name": "A", "version": "", "signer": ""}])
+        self.assertIsNone(me.i["lc_apps"])
 
 
 OLD_MAC = "<MacBookPro13,3> <Mac OS X;10.12.6;16G29> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"

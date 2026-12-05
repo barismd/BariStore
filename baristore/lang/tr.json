@@ -729,5 +729,9 @@
  "An App ID for each extension ({0} more)": "Her uzantıya bir App ID ({0} tane daha)",
  "An App ID for each extension": "Her uzantıya bir App ID",
  "Install without extensions": "Uzantılar olmadan yükle",
- "Apple has no App ID left for {0} ({1}).": "Apple'da {0} için App ID kalmadı ({1})."
+ "Apple has no App ID left for {0} ({1}).": "Apple'da {0} için App ID kalmadı ({1}).",
+ "In LiveContainer": "LiveContainer'da",
+ "In LiveContainer {0}": "LiveContainer'da {0}",
+ "Update in LiveContainer": "LiveContainer'da güncelle",
+ "LiveContainer's shared apps cannot be seen here.": "LiveContainer'ın paylaşılan uygulamaları burada görünmez."
 }

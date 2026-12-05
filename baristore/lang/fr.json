@@ -729,5 +729,9 @@
  "An App ID for each extension ({0} more)": "Un App ID pour chaque extension ({0} de plus)",
  "An App ID for each extension": "Un App ID pour chaque extension",
  "Install without extensions": "Installer sans les extensions",
- "Apple has no App ID left for {0} ({1}).": "Apple n’a plus d’App ID pour {0} ({1})."
+ "Apple has no App ID left for {0} ({1}).": "Apple n’a plus d’App ID pour {0} ({1}).",
+ "In LiveContainer": "Dans LiveContainer",
+ "In LiveContainer {0}": "Dans LiveContainer : {0}",
+ "Update in LiveContainer": "Mettre à jour dans LiveContainer",
+ "LiveContainer's shared apps cannot be seen here.": "Les apps partagées de LiveContainer ne sont pas visibles ici."
 }

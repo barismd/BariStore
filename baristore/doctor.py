@@ -55,6 +55,12 @@ def report(app, checks):
     wifi = info.get("wifi") or {}
     add("Wi-Fi", "%s on %s" % (wifi.get("addr"), wifi.get("iface")) if wifi else "not joined")
     add("LocalDevVPN", "%s" % (info.get("vpn") or {}).get("addr", "no tunnel seen"))
+    # iOS 27's Connectivity Assist is reported to send a VPN's routed traffic over cellular when it races it beside
+    # Wi-Fi: a tunnel that times out after pair-verify went through (issue 30) can be told apart by these.
+    add("cellular", "%s%s; internet through %s" % (
+        "on" if netinfo.has_address(info, "pdp_ip") else "off",
+        ", Personal Hotspot on" if netinfo.has_address(info, "bridge") else "",
+        netinfo.internet_interface(info) or "nothing"))
     why = session.route()
     add("connection", "Wi-Fi and LocalDevVPN" if why is None else why)
     add("device port", "%s" % (session._saved_port() or "%d (none saved)" % session.PAIRING_PORT))

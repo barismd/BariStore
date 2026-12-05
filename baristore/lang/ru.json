@@ -765,5 +765,9 @@
  "An App ID for each extension ({0} more)": "Свой App ID каждому расширению (ещё {0})",
  "An App ID for each extension": "Свой App ID каждому расширению",
  "Install without extensions": "Установить без расширений",
- "Apple has no App ID left for {0} ({1}).": "У Apple не осталось App ID для {0} ({1})."
+ "Apple has no App ID left for {0} ({1}).": "У Apple не осталось App ID для {0} ({1}).",
+ "In LiveContainer": "В LiveContainer",
+ "In LiveContainer {0}": "В LiveContainer: {0}",
+ "Update in LiveContainer": "Обновить в LiveContainer",
+ "LiveContainer's shared apps cannot be seen here.": "Общие приложения LiveContainer здесь не видны."
 }

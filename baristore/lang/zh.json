@@ -675,5 +675,9 @@
  "An App ID for each extension ({0} more)": "每个扩展一个 App ID（再用 {0} 个）",
  "An App ID for each extension": "每个扩展一个 App ID",
  "Install without extensions": "不带扩展安装",
- "Apple has no App ID left for {0} ({1}).": "Apple 没有剩余的 App ID 可用于 {0}（{1}）。"
+ "Apple has no App ID left for {0} ({1}).": "Apple 没有剩余的 App ID 可用于 {0}（{1}）。",
+ "In LiveContainer": "LiveContainer 中",
+ "In LiveContainer {0}": "LiveContainer 中：{0}",
+ "Update in LiveContainer": "在 LiveContainer 中更新",
+ "LiveContainer's shared apps cannot be seen here.": "LiveContainer 的共享 App 不会显示在这里。"
 }

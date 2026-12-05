@@ -15,6 +15,7 @@ versions}."""
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -70,6 +71,26 @@ def address(url):
         if parts[2:4] == ["refs", "heads"]:
             del parts[2:4]
     return host + "/" + "/".join(parts) + ("?" + query if query else "")
+
+
+def version_key(version):
+    """A version's leading numbers, to tell which is newer (1.10 > 1.9; a v
+    before them and what follows them, as -beta or a tweak's own version,
+    left out; 1.2 and 1.2.0 are one), or None when it starts with none."""
+    m = re.match(r"\s*[vV]?(\d+(?:\.\d+)*)", version or "")
+    if not m:
+        return None
+    parts = [int(n) for n in m.group(1).split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def newer(a, b):
+    """Whether version `a` is newer than `b` by their numbers (False when
+    either has none)."""
+    ka, kb = version_key(a), version_key(b)
+    return ka is not None and kb is not None and ka > kb
 
 
 def listed_as(listed, url):

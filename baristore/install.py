@@ -791,6 +791,64 @@ def place_pairing_file(session, installed_id, kind, record):
     return True
 
 
+def is_livecontainer(app):
+    """A LiveContainer on the device (`app`: device_list's), whoever
+    installed it, LiveContainer2 and 3 too."""
+    return app["bundle_id"].lower().startswith("com.kdt.livecontainer") or app["name"] == "LiveContainer"
+
+
+def livecontainer_apps(session, lc_id):
+    """The apps a LiveContainer keeps in its Documents/Applications (read
+    through house_arrest, which gives an app's Documents when it shares them
+    in Files, as LiveContainer does), each as LiveContainer names it
+    (LCAppInfo.m): its identifier (the one it came with when it runs under
+    LiveContainer's), name and version; those hidden in LiveContainer left
+    out. Not the apps it shares between LiveContainers: they are in its App
+    Group, which only its team's apps can reach."""
+    afc = services.app_container(session, lc_id, True)
+    out = []
+    try:
+        try:
+            folders = afc.list_dir("/Applications")
+        except services.ServiceError:
+            return []           # none installed yet
+        for folder in sorted(f for f in folders if f.endswith(".app")):
+            info = _plist_at(afc, "/Applications/%s/Info.plist" % folder)
+            if info is None:
+                continue
+            # LiveContainer's own keys: LCAppInfo.plist, or Info.plist itself in its builds before that file.
+            lc = _plist_at(afc, "/Applications/%s/LCAppInfo.plist" % folder) or (
+                info if "LCPatchRevision" in info else {})
+            if lc.get("isHidden") in (True, 1):
+                continue
+            text = lambda d, k: d.get(k) if isinstance(d.get(k), str) else ""
+            # Under LiveContainer's identifier, the app's own is kept as LCOrignalBundleIdentifier; LCBundleIdentifier
+            # is the app's own kept while a signing that crashed had replaced it.
+            bundle_id = text(lc, "LCOrignalBundleIdentifier") if lc.get("doUseLCBundleId") in (True, 1) else (
+                text(info, "LCBundleIdentifier") or text(info, "CFBundleIdentifier"))
+            if bundle_id:
+                out.append({"bundle_id": bundle_id,
+                            "name": text(info, "CFBundleDisplayName") or text(info, "CFBundleName")
+                            or text(info, "CFBundleExecutable") or folder[:-4],
+                            "version": text(info, "CFBundleShortVersionString") or text(info, "CFBundleVersion")})
+    finally:
+        afc.close()
+    return out
+
+
+def _plist_at(afc, path):
+    """A dictionary plist read from the device, or None when it is not there or not one."""
+    try:
+        data = afc.read_file(path, 4 << 20)
+    except services.ServiceError:
+        return None
+    try:
+        d = plistlib.loads(data)
+    except Exception:
+        return None
+    return d if isinstance(d, dict) else None
+
+
 class _Bytes:
     def __init__(self, data):
         self.data = data
