@@ -204,6 +204,15 @@ alabilmeli"):
   şekilde olsun bu menü").
   Clash with BariStore's module works on device (owner, 2026-12-10).
   Untested on device: Karing, any other VPN.
+  Clash takes its loopback away on iOS (its Telegram channel, 2026-12-11:
+  "也将在今天内删除iOS版本内置的本地回环的功能"; TestFlight 1.0.21 (247):
+  "不再支持本机回环：配置里的回环设置会被直接忽略，不报错"; 1.0.20, the App
+  Store's then, still has it; issue 49). As Apple took LocalDevVPN off the
+  App Store, sing-box MT left it until it could "push an update limiting
+  their functionality" and rejects `tun.loopback_address` in App Store
+  builds since 1.14.9 (its changelog; StikDebug's README still sends users
+  to it). Karing and Clash Mi still have one, no removal announced (their
+  issues read 2026-12-11). The VPN to move to is the owner's choice.
 - The pairing code is made when the device sends pair-setup M1 and shown in
   Picture in Picture (a-Shell cannot post notifications) and on the page.
 - The Pairing Lab did its job and was removed (owner, 2026-11-30); it is in
@@ -242,6 +251,17 @@ alabilmeli"):
 - An empty line in the store's window does nothing (`quit` quits): a
   Shortcut's Execute Command sent one, and the store quit as it started.
   The page's address (`running`) is kept across runs.
+- A Shortcut's task (`refresh`, `openjit`) goes to the running store only
+  while its page is in front (`main.task_store`, `Web.front`: the page
+  asked for the state while shown in the last 3 s and did not go hidden
+  since); otherwise the command does it itself, as with no store running,
+  and a store busy with a task says so (owner, 1.4.1: with a-Shell mini
+  left in the app switcher, Refresh all said "İşlemin tamamlanması çok
+  uzun sürdü" with Execute Command and Execute Long Command alike, and the
+  store said it refreshed once a-Shell was opened again: the store took
+  the task, iOS stopped a-Shell behind Shortcuts, and the command waited
+  for it). A store iOS stopped answers nothing: it is asked for 1.5 s; one
+  in front that stops answering is waited for 4 times 4 s, not 10 times 8.
 - JIT as StikDebug (owner, 1.3.3-alpha.1: "tüm uygulamalar en doğru
   desteklenen şekilde açılmalı stikdebug kadar tutarlı olmalı"; StikDebug's
   Scripts, AutoScriptAssignments.swift, ProcessInfo+TXM.swift, its heartbeat
@@ -686,7 +706,14 @@ successful try; pairing without it is untested.
   when it had).
 - Shortcuts' Execute Command with "Open the app: No" runs the command in
   a-Shell's extension, stdout and stderr together as the Shortcut's result
-  (Refresh all ran so on the owner's device); a command started from a
+  (Refresh all ran so on the owner's device), or in a-Shell itself: it
+  handles the intent in the app too (AppDelegate's
+  `application(_:handlerFor:)`, INIntentsSupported; the handler keeps its
+  own session beside the terminal windows), and iOS 27's Execute Long
+  Command runs in the app (`allowedExecutionTargets [.main]`, "iOS may
+  cancel work that does not report progress"; read in holzschu/a-shell
+  2026-12-11). Either way a store in another window can be stopped by iOS
+  while the command runs (above, a Shortcut's task); a command started from a
   Shortcut begins in the App Group folder (BariStore moves to Documents).
   With "Open the app: Yes" an automation does not run while the device is
   locked; with No it does (issue 33; owner, 2026-12-06), as
@@ -805,6 +832,25 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.2-alpha.1 on the test branch (2026-12-11; the owner's screenshot:
+Refresh all from a Shortcut with a-Shell mini left in the app switcher;
+issue 48 may be the same), untested on device:
+
+- A Shortcut's task goes to the running store only while its page is in
+  front (above). Reproduced on Linux with the real server and the old
+  build, a-Shell's stop played by SIGSTOP and a Refresh all of 3 s: the
+  store took the task and stopped 1 s in, the command still waited at
+  40 s (the Shortcut's "took too long"), and the store, let go on,
+  refreshed ("Apps refreshed", as the owner saw); this build refreshes
+  in the command in 3 s. A store stopped before the command: 4.5 s, not
+  7; a store in front: its own task, as before; one left 1 s into its
+  task: "BariStore stopped answering." at 18.5 s, not 85.6
+  (tests/test_web.py: the page's front, the task's place, a stopped
+  store's 1.5 s). The page's hidden polls checked in Chromium (front
+  while shown, not once hidden, again once shown). Where a-Shell runs the
+  command on the device, and whether Execute Long Command needs progress
+  reported, are the device's.
 
 1.4.1 (2026-12-11; the owner's notes on 1.4.0's website and store, two
 users' comments; owner: "main'e pushla. 1.4.1 Yeni branch açma"), each

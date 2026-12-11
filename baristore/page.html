@@ -3948,7 +3948,8 @@ async function poll() {
   if (polling) return;
   polling = true;
   try {
-    const s = await api("/api/state");
+    // Hidden (a Picture in Picture keeps the page asking): BariStore knows it is not in front (web.py, front).
+    const s = await api("/api/state" + (document.hidden ? "?hidden" : ""));
     // A restarted server (after an update): start the page over.
     if (boot && s.boot !== boot) { location.reload(); return; }
     boot = s.boot;

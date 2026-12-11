@@ -1,7 +1,8 @@
 """The page's server on Linux, with the real App: the key and the Host it
 answers to, Add IPA's upload, a file shared with LiveContainer, a task
 refused while another runs, exports saved when the page has no share
-sheet, Install to LiveContainer without the device, the iOS version.
+sheet, Install to LiveContainer without the device, the iOS version, a
+Shortcut's task taken by the running store only while it is in front.
 
     python3 -I tests/test_web.py"""
 
@@ -444,6 +445,66 @@ class Web(unittest.TestCase):
         r, _ = self.request("POST", "/%s/api/hidden?left" % KEY, b"")
         self.assertEqual(r.status, 204)
         self.assertGreaterEqual(self.web.left_at, self.web.asked_at)
+
+    def test_front_while_the_page_is_shown(self):
+        # Shown, the page asks for the state every 0.9 s; hidden (a Picture in Picture) it says so, and the beacon
+        # on going hidden ends it at once.
+        ping = lambda: json.loads(self.request("GET", "/%s/api/ping" % KEY)[1])["front"]
+        self.request("POST", "/%s/api/hidden" % KEY, b"")
+        self.request("GET", "/%s/api/state?hidden" % KEY)
+        self.assertFalse(ping())
+        self.request("GET", "/%s/api/state" % KEY)
+        self.assertTrue(ping())
+        self.request("POST", "/%s/api/hidden" % KEY, b"")
+        self.assertFalse(ping())
+        self.request("GET", "/%s/api/state" % KEY)
+        self.web.shown_at -= 3.5            # no ask for 3.5 s: a-Shell is not in front
+        self.assertFalse(ping())
+
+    def test_a_shortcut_task_goes_to_the_store_only_in_front(self):
+        # owner, 1.4.1: a-Shell mini left in the app switcher, its store took the Refresh all Shortcut's task, iOS
+        # stopped it, and the Shortcut said "The operation took too long"; the store refreshed once opened again.
+        import contextlib
+        import io
+        from baristore import main
+        running = main.Running(self.port, KEY)
+        saved = app_mod.App.refresh_all
+        app_mod.App.refresh_all = lambda a: "Refreshed there." if a is self.app else "Refreshed here."
+
+        def refresh():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main.refresh(*main.task_store(running))
+            return code, out.getvalue().strip()
+        try:
+            self.request("POST", "/%s/api/hidden" % KEY, b"")
+            self.assertEqual(main.task_store(running), (None, False))
+            self.assertEqual(refresh(), (0, "Refreshed here."))
+            self.request("GET", "/%s/api/state" % KEY)
+            self.assertEqual(main.task_store(running), (running, False))
+            self.assertEqual(refresh(), (0, "Refreshed there."))
+            self.app.dismiss_task()
+            self.assertTrue(self.app.busy_lock.acquire(blocking=False))
+            try:
+                for shown in (True, False):
+                    if not shown:
+                        self.request("POST", "/%s/api/hidden" % KEY, b"")
+                    self.assertTrue(main.task_store(running)[1])
+                    self.assertEqual(refresh(), (1, "Couldn't refresh the apps. BariStore is busy with another task."))
+            finally:
+                self.app.busy_lock.release()
+        finally:
+            app_mod.App.refresh_all = saved
+
+    def test_a_stopped_store_is_not_waited_for(self):
+        # iOS stopped a-Shell: its listener still takes the connection (the kernel's backlog), nothing answers.
+        from baristore import main
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            s.listen(8)
+            started = time.monotonic()
+            self.assertEqual(main.task_store(main.Running(s.getsockname()[1], KEY)), (None, False))
+            self.assertLess(time.monotonic() - started, 2.5)
 
     def test_the_same_port_after_a_restart(self):
         # The page's last answers leave its port's connections in TIME_WAIT: the next build still gets the port.

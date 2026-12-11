@@ -170,8 +170,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, data, icons.kind(data), cache)
         if route == "/api/ping":
             from .app import boot_id
-            return self._json({"boot": boot_id(), "busy": app.busy()})
+            return self._json({"boot": boot_id(), "busy": app.busy(), "front": self.server.web.front()})
         if route == "/api/state":
+            if query != "hidden":
+                self.server.web.shown_at = time.time()
             return self._json(app.snapshot())
         if route == "/api/catalog":
             return self._json(app.catalog())
@@ -310,6 +312,7 @@ class Web:
     """The page's server at 127.0.0.1:`port`, under `key`."""
 
     every, late = 3, 8      # watch: seconds between checks; a check this late means a-Shell was stopped
+    shown = 3               # front: the page asks for the state every 0.9 s while it is shown
 
     def __init__(self, app, port, key, on_quit):
         self.app, self.port, self.key, self.quit = app, port, key, on_quit
@@ -317,6 +320,7 @@ class Web:
         self.stopped = threading.Event()
         self.guard = threading.Lock()       # the listener is made again (watch) or closed (stop), never both
         self.asked_at = self.left_at = 0.0      # the page's last request (not a beacon), its last leaving
+        self.shown_at = 0.0                     # the page's last ask for the state while it was shown
         Share.port = port
 
     def start(self):
@@ -338,6 +342,14 @@ class Web:
 
     def url(self):
         return "http://127.0.0.1:%d/%s/" % (self.port, self.key)
+
+    def front(self):
+        """Whether the page is shown (a-Shell in front): it asked for the
+        state while shown in the last 3 s, and did not go hidden since.
+        Behind another app, iOS stops a-Shell within seconds (main.py:
+        a Shortcut's task goes to the running store only while it is in
+        front)."""
+        return time.time() - self.shown_at < self.shown and self.shown_at > self.app.hidden_at
 
     def answers(self):
         try:
