@@ -1,0 +1,166 @@
+{
+ "name": "BariStore",
+ "identifier": "io.github.barismd.baristore",
+ "subtitle": "Apps BariStore offers itself",
+ "description": "LiveContainer, SideStore, AltStore Classic and the open-source apps that have no source of their own, from their developers' own releases, updated every hour; and BariStore's news.",
+ "iconURL": "https://barismd.github.io/BariStore/logo.png",
+ "website": "https://barismd.github.io/BariStore/",
+ "tintColor": "15337F",
+ "featuredApps": [
+  "com.kdt.livecontainer"
+ ],
+ "apps": [
+  {
+   "name": "Stremio",
+   "bundleIdentifier": "com.stremio.pal",
+   "developerName": "Stremio",
+   "subtitle": "Freedom to stream.",
+   "localizedDescription": "Stremio is a video streaming organizer for movies, series, live TV, and web channels.",
+   "iconURL": "https://i.imgur.com/ykZuH0r.png",
+   "tintColor": "#7055D9",
+   "category": "entertainment",
+   "screenshots": {
+    "iphone": [
+     "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/6a/ee/19/6aee194d-7b33-aaab-b3bf-64b9773e6120/login.png/1242x2688ss.jpg",
+     "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8a/9d/46/8a9d46c5-68f5-4396-7e97-a0fdc2e4c99b/7A634238-A47C-4B30-9373-0EDCE5E01D8C.png/1242x2688ss.jpg",
+     "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e0/3b/96/e03b96c3-e1a5-ad13-b45a-a267cf9860a5/D1DC7867-6EE9-4837-919E-81902FC3344F.png/1242x2688ss.jpg",
+     "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9d/ec/de/9decdee5-5e8c-4ac8-f213-6cd259ce7eeb/5EA57C1E-F7EC-4C2D-AC9A-771814B51ED4.png/1242x2688ss.jpg"
+    ],
+    "ipad": [
+     {
+      "imageURL": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/71/54/b9/7154b96c-b3e1-148b-0711-b5c26c6dc280/login-ipad.png/2048x2732ss.jpg",
+      "width": 2048,
+      "height": 2732
+     },
+     {
+      "imageURL": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/7d/ae/9c/7dae9cc9-d812-92df-46a3-301fc6b6ce1a/9B597930-50BE-4D8E-AEEC-EEF762C1E768.png/2048x2732ss.jpg",
+      "width": 2048,
+      "height": 2732
+     },
+     {
+      "imageURL": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/76/0d/24/760d2486-cdb1-5935-3d98-f21e695d7151/9A77F888-EADE-4EEB-9549-EDDA02E1BEE3.png/2048x2732ss.jpg",
+      "width": 2048,
+      "height": 2732
+     },
+     {
+      "imageURL": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/40/2b/cd/402bcd56-0df9-17c3-508b-b19540d6205e/D452C7D4-67E6-4AFF-BA25-3DF914C326DA.png/2048x2732ss.jpg",
+      "width": 2048,
+      "height": 2732
+     }
+    ]
+   },
+   "versions": [
+    {
+     "version": "2.1.4",
+     "buildVersion": "29",
+     "date": "2026-12-09",
+     "localizedDescription": "Features\n\n- Added subtitle Auto Sync in the player to automatically align subtitle timing with the video.\n- Added instant title suggestions and recent search history to Search.\n- Redesigned the Downloads page with updated filters, cards, progress controls, and Liquid Glass styling on supported systems.\n- Added a configurable Profile Lock timeout setting for master profiles.\n- Updated iOS add-on discovery to use the shared community add-on catalog.",
+     "downloadURL": "https://dl.strem.io/apple/2.1.4b29/ios/stremio_iOS.ipa",
+     "size": 88270094,
+     "sha256": "9112e942a4ab493586941fd6e3b5a642655e2fd762b01101b09b902cec18251c",
+     "minOSVersion": "15.0"
+    }
+   ],
+   "appPermissions": {
+    "entitlements": [],
+    "privacy": {}
+   }
+  }
+ ],
+ "news": [
+  {
+   "identifier": "baristore-refresh-shortcut-1.4.2",
+   "title": "Make the Refresh all Shortcut again",
+   "caption": "Since BariStore 1.4.2, Refresh all runs as Execute Long Command, which reports its progress and runs as long as a refresh needs. The old Shortcut's Execute Command has about 10 seconds and can stop before the refresh ends. Make it again from Options › Shortcuts › Refresh all.",
+   "date": "2026-12-11",
+   "tintColor": "15337F",
+   "url": "https://github.com/barismd/BariStore/blob/main/docs/shortcut.md",
+   "notify": false,
+   "localized": {
+    "es": {
+     "title": "Vuelve a crear el atajo Renovar todas",
+     "caption": "Desde BariStore 1.4.2, Renovar todas usa Execute Long Command, que informa de su progreso y dura lo que necesite la renovación. El Execute Command del atajo antiguo tiene unos 10 segundos y puede detenerse antes de que termine. Vuelve a crearlo desde Opciones › Atajos › Renovar todas."
+    },
+    "pt": {
+     "title": "Crie de novo o atalho Renovar todos",
+     "caption": "Desde o BariStore 1.4.2, Renovar todos usa Execute Long Command, que informa o progresso e dura o que a renovação precisar. O Execute Command do atalho antigo tem cerca de 10 segundos e pode parar antes do fim. Crie-o de novo em Opções › Atalhos › Renovar todos."
+    },
+    "fr": {
+     "title": "Recréez le raccourci Tout renouveler",
+     "caption": "Depuis BariStore 1.4.2, Tout renouveler utilise Execute Long Command, qui indique sa progression et dure le temps qu'il faut. L'Execute Command de l'ancien raccourci dispose d'environ 10 secondes et peut s'arrêter avant la fin. Recréez-le depuis Options › Raccourcis › Tout renouveler."
+    },
+    "tr": {
+     "title": "Tümünü yenile kestirmesini yeniden oluşturun",
+     "caption": "BariStore 1.4.2'den beri Tümünü yenile, ilerlemesini bildiren ve yenileme ne kadar sürerse o kadar çalışan Execute Long Command ile çalışır. Eski kestirmedeki Execute Command'in yalnızca 10 saniye kadar süresi var ve yenileme bitmeden durabilir. Seçenekler › Kestirmeler › Tümünü yenile'den yeniden oluşturun."
+    },
+    "ru": {
+     "title": "Создайте быструю команду «Продлить все» заново",
+     "caption": "С BariStore 1.4.2 «Продлить все» выполняется через Execute Long Command: она сообщает о ходе работы и длится столько, сколько нужно. У Execute Command в старой быстрой команде есть около 10 секунд, и она может остановиться раньше. Создайте её заново: Параметры › Быстрые команды › Продлить все."
+    },
+    "ar": {
+     "title": "أنشئ اختصار تجديد الكل من جديد",
+     "caption": "منذ BariStore 1.4.2 يعمل تجديد الكل عبر Execute Long Command الذي يُبلغ عن تقدّمه ويستمر ما دام التجديد يحتاج. أما Execute Command في الاختصار القديم فلديه نحو 10 ثوانٍ وقد يتوقف قبل انتهاء التجديد. أنشئه من جديد من الخيارات › الاختصارات › تجديد الكل."
+    },
+    "zh": {
+     "title": "重新创建“全部刷新”快捷指令",
+     "caption": "自 BariStore 1.4.2 起，“全部刷新”使用 Execute Long Command，它会报告进度，并持续到刷新完成。旧快捷指令中的 Execute Command 只有约 10 秒，可能在刷新完成前停止。请在“选项 › 快捷指令 › 全部刷新”中重新创建。"
+    },
+    "zh-Hant": {
+     "title": "重新建立「全部重新整理」捷徑",
+     "caption": "自 BariStore 1.4.2 起，「全部重新整理」使用 Execute Long Command，它會回報進度，並持續到重新整理完成。舊捷徑中的 Execute Command 只有約 10 秒，可能在完成前停止。請在「選項 › 捷徑 › 全部重新整理」中重新建立。"
+    },
+    "ja": {
+     "title": "「すべて更新」ショートカットを作り直してください",
+     "caption": "BariStore 1.4.2 から「すべて更新」は Execute Long Command で動きます。進捗を伝え、更新に必要なだけ動き続けます。古いショートカットの Execute Command は約10秒しかなく、更新が終わる前に止まることがあります。オプション › ショートカット › すべて更新 から作り直してください。"
+    }
+   }
+  },
+  {
+   "identifier": "baristore-new-apps-1.4.3",
+   "title": "New: Madeira, LinuxRunner, Andarium and LinPad",
+   "caption": "Windows PC games, Linux and Android on your device. The apps BariStore offers itself now come from its own source, updated every hour.",
+   "date": "2026-12-11",
+   "tintColor": "15337F",
+   "appID": "com.willfaust.madeora",
+   "notify": false,
+   "localized": {
+    "es": {
+     "title": "Nuevo: Madeira, LinuxRunner, Andarium y LinPad",
+     "caption": "Juegos de PC con Windows, Linux y Android en tu dispositivo. Las apps que ofrece BariStore ahora vienen de su propia fuente, actualizada cada hora."
+    },
+    "pt": {
+     "title": "Novo: Madeira, LinuxRunner, Andarium e LinPad",
+     "caption": "Jogos de PC com Windows, Linux e Android no seu dispositivo. Os apps que o BariStore oferece agora vêm da sua própria fonte, atualizada a cada hora."
+    },
+    "fr": {
+     "title": "Nouveau : Madeira, LinuxRunner, Andarium et LinPad",
+     "caption": "Des jeux PC Windows, Linux et Android sur votre appareil. Les apps que propose BariStore viennent désormais de sa propre source, mise à jour toutes les heures."
+    },
+    "tr": {
+     "title": "Yeni: Madeira, LinuxRunner, Andarium ve LinPad",
+     "caption": "Windows PC oyunları, Linux ve Android aygıtınızda. BariStore'un kendi sunduğu uygulamalar artık her saat güncellenen kendi kaynağından geliyor."
+    },
+    "ru": {
+     "title": "Новое: Madeira, LinuxRunner, Andarium и LinPad",
+     "caption": "Игры для Windows, Linux и Android на вашем устройстве. Приложения, которые предлагает сам BariStore, теперь приходят из его собственного источника, который обновляется каждый час."
+    },
+    "ar": {
+     "title": "جديد: Madeira وLinuxRunner وAndarium وLinPad",
+     "caption": "ألعاب Windows وLinux وAndroid على جهازك. التطبيقات التي يقدّمها BariStore بنفسه تأتي الآن من مصدره الخاص الذي يُحدَّث كل ساعة."
+    },
+    "zh": {
+     "title": "新增：Madeira、LinuxRunner、Andarium 和 LinPad",
+     "caption": "在设备上运行 Windows 电脑游戏、Linux 和 Android。BariStore 自己提供的 App 现在来自它自己的源，每小时更新。"
+    },
+    "zh-Hant": {
+     "title": "新增：Madeira、LinuxRunner、Andarium 和 LinPad",
+     "caption": "在裝置上執行 Windows 電腦遊戲、Linux 和 Android。BariStore 自己提供的 App 現在來自它自己的來源，每小時更新。"
+    },
+    "ja": {
+     "title": "新登場：Madeira、LinuxRunner、Andarium、LinPad",
+     "caption": "Windows の PC ゲーム、Linux、Android をデバイスで。BariStore が自ら提供する App は、1時間ごとに更新される BariStore 自身のソースから届くようになりました。"
+    }
+   }
+  }
+ ]
+}

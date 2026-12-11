@@ -1,0 +1,257 @@
+{
+ "source": {
+  "name": "BariStore",
+  "identifier": "io.github.barismd.baristore",
+  "subtitle": "Apps BariStore offers itself",
+  "description": "LiveContainer, SideStore, AltStore Classic and the open-source apps that have no source of their own, from their developers' own releases, updated every hour; and BariStore's news.",
+  "iconURL": "https://barismd.github.io/BariStore/logo.png",
+  "website": "https://barismd.github.io/BariStore/",
+  "tintColor": "15337F",
+  "featuredApps": [
+   "com.kdt.livecontainer"
+  ]
+ },
+ "apps": [
+  {
+   "name": "SideStore",
+   "bundleIdentifier": "com.SideStore.SideStore",
+   "developerName": "SideStore Team",
+   "subtitle": "Sideload apps and refresh them on your device",
+   "localizedDescription": "An app store that installs and refreshes apps on the device itself over a loopback VPN. BariStore gives it the pairing file and the signing certificate.",
+   "iconURL": "https://raw.githubusercontent.com/SideStore/SideStore/develop/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/180.png",
+   "category": "stores",
+   "github": {
+    "repo": "SideStore/SideStore",
+    "asset": "^SideStore\\.ipa$",
+    "nightly": true
+   },
+   "baristore": {
+    "key": "com.SideStore.SideStore|SideStore.ipa"
+   }
+  },
+  {
+   "name": "LiveContainer + SideStore",
+   "bundleIdentifier": "com.kdt.livecontainer.sidestore",
+   "developerName": "LiveContainer",
+   "subtitle": "Run apps inside one container, with SideStore built in",
+   "localizedDescription": "LiveContainer with SideStore built in. BariStore gives the built-in SideStore the pairing file and the signing certificate.",
+   "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+   "category": "stores",
+   "github": {
+    "repo": "LiveContainer/LiveContainer",
+    "asset": "^LiveContainer\\+SideStore\\.ipa$",
+    "nightly": true
+   },
+   "baristore": {
+    "key": "com.kdt.livecontainer|LiveContainer+SideStore.ipa",
+    "bundleIdentifier": "com.kdt.livecontainer"
+   }
+  },
+  {
+   "name": "LiveContainer",
+   "bundleIdentifier": "com.kdt.livecontainer",
+   "developerName": "LiveContainer",
+   "subtitle": "Run apps without installing them, beyond the 3-app limit",
+   "localizedDescription": "Runs apps inside one app, so a free Apple ID's limit of 3 apps and 10 App IDs no longer matters. My Apps › LiveContainer › Give it the certificate turns on its JIT-less mode.",
+   "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+   "category": "utilities",
+   "github": {
+    "repo": "LiveContainer/LiveContainer",
+    "asset": "^LiveContainer\\.ipa$",
+    "nightly": true
+   },
+   "baristore": {
+    "key": "com.kdt.livecontainer|LiveContainer.ipa"
+   }
+  },
+  {
+   "name": "LiveContainer2",
+   "bundleIdentifier": "com.kdt.LiveContainer2",
+   "developerName": "LiveContainer",
+   "subtitle": "A second LiveContainer, to run two apps at once",
+   "localizedDescription": "LiveContainer's own second copy, as LiveContainer makes it: it shares LiveContainer's apps and runs another one at the same time. Install LiveContainer first.",
+   "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+   "category": "utilities",
+   "github": {
+    "repo": "LiveContainer/LiveContainer",
+    "asset": "^LiveContainer\\.ipa$",
+    "nightly": true
+   },
+   "baristore": {
+    "key": "com.kdt.LiveContainer2|LiveContainer.ipa",
+    "copy": "LiveContainer2"
+   }
+  },
+  {
+   "name": "LiveContainer3",
+   "bundleIdentifier": "com.kdt.LiveContainer3",
+   "developerName": "LiveContainer",
+   "subtitle": "A third LiveContainer, to run three apps at once",
+   "localizedDescription": "LiveContainer's own third copy, as LiveContainer makes it: it shares LiveContainer's apps and runs another one at the same time. Install LiveContainer first.",
+   "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+   "category": "utilities",
+   "github": {
+    "repo": "LiveContainer/LiveContainer",
+    "asset": "^LiveContainer\\.ipa$",
+    "nightly": true
+   },
+   "baristore": {
+    "key": "com.kdt.LiveContainer3|LiveContainer.ipa",
+    "copy": "LiveContainer3"
+   }
+  },
+  {
+   "name": "AltStore Classic",
+   "bundleIdentifier": "com.rileytestut.AltStore",
+   "developerName": "Riley Testut",
+   "subtitle": "The original alternative app store",
+   "localizedDescription": "The original alternative app store. BariStore gives it the pairing file and the signing certificate.",
+   "iconURL": "https://raw.githubusercontent.com/altstoreio/AltStore/252bea18795f8beef2e1ea5aa8ea4d36427f675c/AltStore/Resources/Assets.xcassets/AppIcon.appiconset/AltStore-180.png",
+   "category": "stores",
+   "github": {
+    "repo": "altstoreio/AltStore",
+    "asset": "\\.ipa$"
+   },
+   "baristore": {
+    "key": "com.rileytestut.AltStore|.ipa"
+   }
+  },
+  {
+   "name": "Madeira",
+   "bundleIdentifier": "com.willfaust.madeora",
+   "developerName": "willfaust",
+   "subtitle": "Windows PC games on iPhone",
+   "localizedDescription": "Runs Windows PC games on iPhone as they are, inside one app: FEX-Emu translates their x86 code, Wine 11 is Windows, and DXMT and Madeira's own Direct3D 12 draw them with Metal. Steam sign-in, Steam Cloud saves, controllers, keyboard and mouse. It needs JIT: open it with JIT from My Apps. An active research project: games start and some play well, others not yet.",
+   "iconURL": "https://raw.githubusercontent.com/willfaust/Madeira/main/app/Madeira/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+   "tintColor": "1E6E5C",
+   "category": "games",
+   "minOSVersion": "26.0",
+   "github": {
+    "repo": "willfaust/Madeira",
+    "asset": "^Madeira.*\\.ipa$"
+   }
+  },
+  {
+   "name": "LinuxRunner",
+   "bundleIdentifier": "dev.linuxrunner.app",
+   "developerName": "mxhm11cr",
+   "subtitle": "ARM64 Linux and its desktops on iPhone and iPad",
+   "localizedDescription": "Runs ARM64 Linux programs and desktops on iPhone and iPad, with no virtual machine: its own interpreter and a Linux compatibility layer, Metal graphics, an external display. Debian, Arch, Alpine, Fedora, Kali and more are installed inside the app. JIT is optional and makes it faster.",
+   "iconURL": "https://raw.githubusercontent.com/mxhm11cr/LinuxRunner/main/assets/branding/linuxrunner-icon.png",
+   "tintColor": "2B2D42",
+   "category": "developer",
+   "screenshots": [
+    "https://raw.githubusercontent.com/mxhm11cr/LinuxRunner/main/assets/screenshots/v1.1.2/home-iphone.jpg",
+    "https://raw.githubusercontent.com/mxhm11cr/LinuxRunner/main/assets/screenshots/v1.1.2/distributions-iphone.jpg",
+    "https://raw.githubusercontent.com/mxhm11cr/LinuxRunner/main/assets/screenshots/v1.1.2/modes-iphone.jpg",
+    "https://raw.githubusercontent.com/mxhm11cr/LinuxRunner/main/assets/screenshots/v1.1.2/cpu-memory-iphone.jpg"
+   ],
+   "github": {
+    "repo": "mxhm11cr/LinuxRunner",
+    "asset": "^LinuxRunner.*\\.ipa$"
+   }
+  },
+  {
+   "name": "Stremio",
+   "bundleIdentifier": "com.stremio.pal",
+   "developerName": "Stremio",
+   "stremio": true
+  }
+ ],
+ "news": [
+  {
+   "identifier": "baristore-refresh-shortcut-1.4.2",
+   "title": "Make the Refresh all Shortcut again",
+   "caption": "Since BariStore 1.4.2, Refresh all runs as Execute Long Command, which reports its progress and runs as long as a refresh needs. The old Shortcut's Execute Command has about 10 seconds and can stop before the refresh ends. Make it again from Options › Shortcuts › Refresh all.",
+   "date": "2026-12-11",
+   "tintColor": "15337F",
+   "url": "https://github.com/barismd/BariStore/blob/main/docs/shortcut.md",
+   "notify": false,
+   "localized": {
+    "es": {
+     "title": "Vuelve a crear el atajo Renovar todas",
+     "caption": "Desde BariStore 1.4.2, Renovar todas usa Execute Long Command, que informa de su progreso y dura lo que necesite la renovación. El Execute Command del atajo antiguo tiene unos 10 segundos y puede detenerse antes de que termine. Vuelve a crearlo desde Opciones › Atajos › Renovar todas."
+    },
+    "pt": {
+     "title": "Crie de novo o atalho Renovar todos",
+     "caption": "Desde o BariStore 1.4.2, Renovar todos usa Execute Long Command, que informa o progresso e dura o que a renovação precisar. O Execute Command do atalho antigo tem cerca de 10 segundos e pode parar antes do fim. Crie-o de novo em Opções › Atalhos › Renovar todos."
+    },
+    "fr": {
+     "title": "Recréez le raccourci Tout renouveler",
+     "caption": "Depuis BariStore 1.4.2, Tout renouveler utilise Execute Long Command, qui indique sa progression et dure le temps qu'il faut. L'Execute Command de l'ancien raccourci dispose d'environ 10 secondes et peut s'arrêter avant la fin. Recréez-le depuis Options › Raccourcis › Tout renouveler."
+    },
+    "tr": {
+     "title": "Tümünü yenile kestirmesini yeniden oluşturun",
+     "caption": "BariStore 1.4.2'den beri Tümünü yenile, ilerlemesini bildiren ve yenileme ne kadar sürerse o kadar çalışan Execute Long Command ile çalışır. Eski kestirmedeki Execute Command'in yalnızca 10 saniye kadar süresi var ve yenileme bitmeden durabilir. Seçenekler › Kestirmeler › Tümünü yenile'den yeniden oluşturun."
+    },
+    "ru": {
+     "title": "Создайте быструю команду «Продлить все» заново",
+     "caption": "С BariStore 1.4.2 «Продлить все» выполняется через Execute Long Command: она сообщает о ходе работы и длится столько, сколько нужно. У Execute Command в старой быстрой команде есть около 10 секунд, и она может остановиться раньше. Создайте её заново: Параметры › Быстрые команды › Продлить все."
+    },
+    "ar": {
+     "title": "أنشئ اختصار تجديد الكل من جديد",
+     "caption": "منذ BariStore 1.4.2 يعمل تجديد الكل عبر Execute Long Command الذي يُبلغ عن تقدّمه ويستمر ما دام التجديد يحتاج. أما Execute Command في الاختصار القديم فلديه نحو 10 ثوانٍ وقد يتوقف قبل انتهاء التجديد. أنشئه من جديد من الخيارات › الاختصارات › تجديد الكل."
+    },
+    "zh": {
+     "title": "重新创建“全部刷新”快捷指令",
+     "caption": "自 BariStore 1.4.2 起，“全部刷新”使用 Execute Long Command，它会报告进度，并持续到刷新完成。旧快捷指令中的 Execute Command 只有约 10 秒，可能在刷新完成前停止。请在“选项 › 快捷指令 › 全部刷新”中重新创建。"
+    },
+    "zh-Hant": {
+     "title": "重新建立「全部重新整理」捷徑",
+     "caption": "自 BariStore 1.4.2 起，「全部重新整理」使用 Execute Long Command，它會回報進度，並持續到重新整理完成。舊捷徑中的 Execute Command 只有約 10 秒，可能在完成前停止。請在「選項 › 捷徑 › 全部重新整理」中重新建立。"
+    },
+    "ja": {
+     "title": "「すべて更新」ショートカットを作り直してください",
+     "caption": "BariStore 1.4.2 から「すべて更新」は Execute Long Command で動きます。進捗を伝え、更新に必要なだけ動き続けます。古いショートカットの Execute Command は約10秒しかなく、更新が終わる前に止まることがあります。オプション › ショートカット › すべて更新 から作り直してください。"
+    }
+   }
+  },
+  {
+   "identifier": "baristore-new-apps-1.4.3",
+   "title": "New: Madeira, LinuxRunner, Andarium and LinPad",
+   "caption": "Windows PC games, Linux and Android on your device. The apps BariStore offers itself now come from its own source, updated every hour.",
+   "date": "2026-12-11",
+   "tintColor": "15337F",
+   "appID": "com.willfaust.madeora",
+   "notify": false,
+   "localized": {
+    "es": {
+     "title": "Nuevo: Madeira, LinuxRunner, Andarium y LinPad",
+     "caption": "Juegos de PC con Windows, Linux y Android en tu dispositivo. Las apps que ofrece BariStore ahora vienen de su propia fuente, actualizada cada hora."
+    },
+    "pt": {
+     "title": "Novo: Madeira, LinuxRunner, Andarium e LinPad",
+     "caption": "Jogos de PC com Windows, Linux e Android no seu dispositivo. Os apps que o BariStore oferece agora vêm da sua própria fonte, atualizada a cada hora."
+    },
+    "fr": {
+     "title": "Nouveau : Madeira, LinuxRunner, Andarium et LinPad",
+     "caption": "Des jeux PC Windows, Linux et Android sur votre appareil. Les apps que propose BariStore viennent désormais de sa propre source, mise à jour toutes les heures."
+    },
+    "tr": {
+     "title": "Yeni: Madeira, LinuxRunner, Andarium ve LinPad",
+     "caption": "Windows PC oyunları, Linux ve Android aygıtınızda. BariStore'un kendi sunduğu uygulamalar artık her saat güncellenen kendi kaynağından geliyor."
+    },
+    "ru": {
+     "title": "Новое: Madeira, LinuxRunner, Andarium и LinPad",
+     "caption": "Игры для Windows, Linux и Android на вашем устройстве. Приложения, которые предлагает сам BariStore, теперь приходят из его собственного источника, который обновляется каждый час."
+    },
+    "ar": {
+     "title": "جديد: Madeira وLinuxRunner وAndarium وLinPad",
+     "caption": "ألعاب Windows وLinux وAndroid على جهازك. التطبيقات التي يقدّمها BariStore بنفسه تأتي الآن من مصدره الخاص الذي يُحدَّث كل ساعة."
+    },
+    "zh": {
+     "title": "新增：Madeira、LinuxRunner、Andarium 和 LinPad",
+     "caption": "在设备上运行 Windows 电脑游戏、Linux 和 Android。BariStore 自己提供的 App 现在来自它自己的源，每小时更新。"
+    },
+    "zh-Hant": {
+     "title": "新增：Madeira、LinuxRunner、Andarium 和 LinPad",
+     "caption": "在裝置上執行 Windows 電腦遊戲、Linux 和 Android。BariStore 自己提供的 App 現在來自它自己的來源，每小時更新。"
+    },
+    "ja": {
+     "title": "新登場：Madeira、LinuxRunner、Andarium、LinPad",
+     "caption": "Windows の PC ゲーム、Linux、Android をデバイスで。BariStore が自ら提供する App は、1時間ごとに更新される BariStore 自身のソースから届くようになりました。"
+    }
+   }
+  }
+ ]
+}
