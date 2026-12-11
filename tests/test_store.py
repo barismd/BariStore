@@ -754,12 +754,22 @@ class News(unittest.TestCase):
         out = store.parse_news(doc, "S", "https://s")
         self.assertEqual(len(out), store.NEWS_PER_SOURCE)
         self.assertEqual([n["title"] for n in out[:2]], ["New", "Old"])
-        self.assertEqual({k: out[0][k] for k in ("id", "caption", "tint", "url", "app", "source", "source_url")},
-                         {"id": "New", "caption": "Out now", "tint": "FF8800", "url": "https://n/1", "app": "com.x",
+        self.assertEqual({k: out[0][k] for k in ("id", "caption", "tint", "url", "apps", "source", "source_url")},
+                         {"id": "New", "caption": "Out now", "tint": "FF8800", "url": "https://n/1", "apps": ["com.x"],
                           "source": "S", "source_url": "https://s"})
         self.assertEqual(out[0]["localized"], {"tr": {"title": "Yeni", "caption": "Çıktı"}})
-        self.assertEqual((out[1]["id"], out[1]["url"], out[1]["localized"]), ("o", "", {}))
+        self.assertEqual((out[1]["id"], out[1]["url"], out[1]["localized"], out[1]["apps"]), ("o", "", {}, []))
         self.assertEqual(store.parse_news({"apps": []}, "S", "https://s"), [])
+
+    def test_baristores_stories_name_more_apps(self):
+        """A story of BariStore's source names every app it is about; another
+        source's `baristore` is not read."""
+        doc = {"news": [{"title": "New apps", "date": "2026-12-11", "appID": "com.a",
+                         "baristore": {"apps": ["com.b", "com.a", " ", 3, "com.c"]}}]}
+        self.assertEqual(store.parse_news(doc, "BariStore", store.OWN)[0]["apps"], ["com.a", "com.b", "com.c"])
+        self.assertEqual(store.parse_news(doc, "S", "https://s")[0]["apps"], ["com.a"])
+        doc["news"][0].update(appID="", baristore={"apps": "com.b"})
+        self.assertEqual(store.parse_news(doc, "BariStore", store.OWN)[0]["apps"], [])
 
     def test_a_source_that_does_not_answer_keeps_its_news(self):
         store.state.write_private(store.state.path("catalog.json"), "[]")

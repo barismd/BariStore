@@ -312,7 +312,8 @@ def parse_news(doc, name, url):
     (`news`: title, caption, date, tintColor, imageURL, url, appID), its
     newest first; with its title and caption in other languages where the
     source gives them (`localized`: a language's code and its {title,
-    caption}; BariStore's source does)."""
+    caption}; BariStore's source does). A story of BariStore's source can be
+    about more apps than its appID (`baristore`: {"apps": [identifiers]})."""
     out = []
     for n in _list(doc, "news"):
         title = _text(n, "title").strip()
@@ -322,10 +323,13 @@ def parse_news(doc, name, url):
         given = n.get("localized") if isinstance(n.get("localized"), dict) else {}
         localized = {k: {"title": _text(v, "title").strip(), "caption": _text(v, "caption").strip()}
                      for k, v in given.items() if isinstance(k, str) and isinstance(v, dict) and _text(v, "title").strip()}
+        ours = n.get("baristore") if is_own(url) and isinstance(n.get("baristore"), dict) else {}
+        more = [a for a in _list(ours, "apps") if isinstance(a, str)]
+        apps = list(dict.fromkeys(a.strip() for a in [_text(n, "appID")] + more if a.strip()))
         out.append({"id": _text(n, "identifier") or title, "source": name, "source_url": url, "title": title,
                     "caption": _text(n, "caption").strip(), "date": _text(n, "date")[:25],
                     "tint": _text(n, "tintColor").lstrip("#")[:8], "image": _text(n, "imageURL"),
-                    "url": link if link.startswith(("https://", "http://")) else "", "app": _text(n, "appID"),
+                    "url": link if link.startswith(("https://", "http://")) else "", "apps": apps,
                     "localized": localized})
     out.sort(key=lambda n: n["date"], reverse=True)
     return out[:NEWS_PER_SOURCE]

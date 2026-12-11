@@ -859,5 +859,6 @@
  "Use a certificate instead": "Utiliser plutôt un certificat",
  "Export to BariStore on another device": "Exporter vers BariStore sur un autre appareil",
  "{0} is ready. Its password:": "{0} est prêt. Son mot de passe :",
- "Export BariStore's certificate": "Exporter le certificat de BariStore"
+ "Export BariStore's certificate": "Exporter le certificat de BariStore",
+ "BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.": "La source de BariStore reste dans la liste : LiveContainer, SideStore et les actualités de BariStore en viennent."
 }

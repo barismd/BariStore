@@ -127,7 +127,8 @@ h2.sec .all { margin-inline-start: auto; font-size: 16px; font-weight: 500; colo
    move, and settle together (owner, 1.4.1: the swipe lagged: Delete was moved by layout at every frame, and a
    press's transition took the row's, which jumped back). */
 .swipe { position: relative; overflow: hidden; }
-.swipe + .swipe::before { content: ""; position: absolute; z-index: 2; top: 0; inset-inline-start: var(--sep, 16px); inset-inline-end: 0; height: .5px; background: var(--line); }
+/* BariStore's source, a row with no swipe, over the first that has one too. */
+.swipe + .swipe::before, .li + .swipe::before { content: ""; position: absolute; z-index: 2; top: 0; inset-inline-start: var(--sep, 16px); inset-inline-end: 0; height: .5px; background: var(--line); }
 .swipe > .li.tap { z-index: 1; background: var(--card); touch-action: pan-y; transition: translate .3s var(--ease), background-color .2s; }
 .swipe.open > .li { translate: -88px 0; }
 [dir=rtl] .swipe.open > .li { translate: 88px 0; }
@@ -368,13 +369,15 @@ img.fade.ok { opacity: 1; }
 .srcl .ell + span { flex: none; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- my apps */
-/* Its glyph, number and chevron in the columns of the rows under it (owner, 1.4.1: they were not aligned). */
+/* Its glyph and chevron in the columns of the rows under it (owner, 1.4.1: they were not aligned); no count beside its
+ *  words, which say it (owner, 1.4.3). */
 .banner { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 6px 16px 0; padding: 12px 16px; border-radius: 18px;
   background: var(--soft); color: var(--acc); font-weight: 650; text-align: start; }
 .banner > svg.i:first-child { width: 30px; }
 .banner.quiet { background: var(--card); color: var(--text); font-weight: 400; }
-.banner .n, .li .val .n { min-width: 24px; height: 24px; border-radius: 12px; background: var(--acc); color: var(--bg); font-size: 13px; display: grid;
-  place-items: center; padding: 0 7px; font-weight: 700; }
+/* A count in a circle: tabular figures, each in a cell of one width, so a 1 stands in its middle. */
+.li .val .n { min-width: 24px; height: 24px; border-radius: 12px; background: var(--acc); color: var(--bg); font-size: 13px; display: grid;
+  place-items: center; padding: 0 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* A thin row among the apps (Refresh all, In LiveContainer): its line as a settings row's. */
 .card.apps .li.thin, .card.apps .li.thin + .li { --sep: 58px; }
 .mine { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -493,7 +496,7 @@ body.deep #tabs:not(.sink), body.typing #tabs, body.typing #actbox { visibility:
   transition: transform .5s var(--spring); }
 #tabs.dragging .lens { transition: none; }
 .badge { position: absolute; top: 3px; left: 50%; margin-left: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-  background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
 #side, #edge { display: none; }
 @media (min-width: 900px) {
   #tabs { display: none; }
@@ -513,7 +516,7 @@ body.deep #tabs:not(.sink), body.typing #tabs, body.typing #actbox { visibility:
   #side .it.on { background: var(--btn); color: #fff; }
   #side .it.on svg.i { color: #fff; }
   #side .it .n { margin-inline-start: auto; min-width: 22px; height: 22px; border-radius: 11px; background: var(--bad); color: #fff; font-size: 12px;
-    display: grid; place-items: center; padding: 0 6px; }
+    display: grid; place-items: center; padding: 0 6px; font-variant-numeric: tabular-nums; }
   #side .ver { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 12px; }
   .shelf .col { width: calc((100% - 32px) / 3); }
   .hero { width: 400px; height: 230px; }
@@ -789,17 +792,17 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
   dl: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v8.5M8.4 12.6 12 16.2l3.6-3.6"/>',
   ipa: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
-  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
-  star: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/>',
+  layers: '<path d="M12 4.5l9 5-9 5-9-5z"/><path d="M3 14.5l9 5 9-5"/>',
+  star: '<path d="M12 3.85l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/>',
   news: '<rect x="3" y="4" width="14" height="16" rx="2.5"/><path d="M17 8h2a2 2 0 0 1 2 2v7.5a2.5 2.5 0 0 1-2.5 2.5H7"/><path d="M7 8.5h6M7 12h6M7 15.5h4"/>',
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  refresh: '<path d="M20 11.5A8 8 0 1 1 17.6 6"/><path d="M20 4v5h-5"/>',
+  refresh: '<path d="M20 11.78A8 8 0 1 1 17.6 6.28"/><path d="M20 4.28v5h-5"/>',
   right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 5l-7 7 7 7"/>', down: '<path d="M6 9l6 6 6-6"/>',
   bolt: '<path d="M13 2.5L4.5 14H11l-1 7.5L19.5 10H13z"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+  key: '<circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M17 7l3 3"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
@@ -812,29 +815,29 @@ const P = {
   box: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  cert: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
-  game: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 11v3M6 12.5h3"/><path d="M15.5 11.5h.01M17.5 13.5h.01"/>',
-  wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.4 5.1L3.5 17.2l3.3 3.3 5.6-5.6a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  cert: '<circle cx="12" cy="8.5" r="5"/><path d="M9 13L8 20.5l4-2 4 2-1-7.5"/>',
+  game: '<rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v3M6 12h3"/><path d="M15.5 11h.01M17.5 13h.01"/>',
+  wrench: '<path d="M15.82 5.18a4 4 0 0 0-5.4 5.1L4.82 15.88l3.3 3.3 5.6-5.6a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
   film: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/>',
   code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
-  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  bag: '<path d="M5 7.5h14l-1 12H6z"/><path d="M9 7.5a3 3 0 0 1 6 0"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
-  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  cup: '<path d="M5 9h11v4.5a5.5 5.5 0 0 1-5.5 5.5h0A5.5 5.5 0 0 1 5 13.5z"/><path d="M16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H15.6M8.5 3.5v2.5M12.5 3.5v2.5"/>',
+  chat: '<path d="M4 4.5h16v11H9l-5 4z"/>',
+  heart: '<path d="M12 18.98s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 8.98c0 5.6-7 10-7 10z"/>',
+  cup: '<path d="M4.75 9.75h11v4.5a5.5 5.5 0 0 1-5.5 5.5h0A5.5 5.5 0 0 1 4.75 14.25z"/><path d="M15.75 11.25h1.2a2.3 2.3 0 0 1 0 4.6H15.35M8.25 4.25v2.5M12.25 4.25v2.5"/>',
   dots: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18.5h2"/>',
   idc: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6 16a3 3 0 0 1 6 0M15 10h3M15 13h3"/>',
   cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.5v3.5M14.5 2.5v3.5M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>',
-  puzzle: '<path d="M10 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H18v4h-4v-1.5a2 2 0 0 0-4 0V18H6v-4h1.5a2 2 0 0 0 0-4H6V6h4z"/>',
+  puzzle: '<path d="M10 6.25a2 2 0 0 1 4 0V7.75h4v4h-1.5a2 2 0 0 0 0 4H18v4h-4v-1.5a2 2 0 0 0-4 0V19.75H6v-4h1.5a2 2 0 0 0 0-4H6V7.75h4z"/>',
   share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
-  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-  wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a5 5 0 0 1 6.4 0"/><path d="M12 19.5h.01"/>',
+  sparkle: '<path d="M10.5 3l1.8 5.2L17.5 10l-5.2 1.8L10.5 17l-1.8-5.2L3.5 10l5.2-1.8z"/><path d="M17.5 15l.8 2.2L20.5 18l-2.2.8L17.5 21l-.8-2.2L14.5 18l2.2-.8z"/>',
+  wifi: '<path d="M2.5 8.61a14 14 0 0 1 19 0M5.5 12.11a9.5 9.5 0 0 1 13 0M8.8 15.61a5 5 0 0 1 6.4 0"/><path d="M12 19.11h.01"/>',
   shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
-  warn: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+  warn: '<path d="M12 3.75l9.5 16.5h-19z"/><path d="M12 10.25v4.5M12 17.75h.01"/>',
   server: '<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',
-  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
-  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  lock: '<rect x="5" y="10.25" width="14" height="10" rx="2.5"/><path d="M8 10.25V7.75a4 4 0 0 1 8 0v2.5"/>',
+  person: '<circle cx="12" cy="7.5" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   tag: '<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.3"/>',
 };
@@ -2271,7 +2274,8 @@ function searched(q) {
 }
 /** Sources: the user's AltSources, those BariStore suggests, one added by its address. */
 VIEWS.sources = () => {
-  // BariStore's own source first, which is not removed: no Delete under it.
+  // BariStore's own source first, which is not removed (as AltStore's and SideStore's own): no Delete under it, and
+  // the list says why (owner, 1.4.3: it looked as if it could not be deleted by mistake).
   const row = (s) => `<button class="li tap" data-url="${esc(s.url)}" onclick="push({kind:'source',url:this.dataset.url})">
       ${s.own ? `<img class="sq" src="logo.png" alt="">` : sq("layers", s.error ? COLOURS.orange : COLOURS.indigo)}<div class="grow"><div class="ell" dir="auto">${esc(s.name)}</div>
       <div class="ell muted small">${esc(s.url.replace(/^https?:\/\//, ""))}</div>${s.error ? `<div class="note">${esc(tr(s.error))}</div>` : ""}</div>${chev()}</button>`;
@@ -2286,6 +2290,7 @@ VIEWS.sources = () => {
       placeholder="https://example.com/apps.json" onkeydown="if(event.key==='Enter')addSource(this.value)"></div>
     <div class="btns"><button class="btn" onclick="addSource($('#srcurl').value)">${t("Add source")}</button></div>
     ${lab(t("Your sources"))}<div class="card ics">${rows || `<div class="empty">${t("No sources.")}</div>`}</div>
+    ${C.sources.some((s) => s.own) ? foot(t("BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.")) : ""}
     ${suggested ? `${lab(t("Suggested"))}<div class="card ics">${suggested}</div>` : ""}`);
 };
 /** Sources › a source: its apps alone, each as this source gives it (its name, its version), a batch at a time. */
@@ -2310,7 +2315,7 @@ VIEWS.source = (p) => {
     ${count > 8 ? `<label class="searchbox" style="margin-top:12px">${ic("search")}<input type="search" autocomplete="off" autocorrect="off" spellcheck="false"
       placeholder="${t("Search apps")}" value="${esc(p.q || "")}" oninput="const q = cur(); q.q = this.value; q.shown = BATCH; morph($('#srcapps'), sourceRows(q))"></label>` : ""}
     ${lab(plural(count, "app"))}<div id="srcapps">${sourceRows(p)}</div>
-    ${s.own ? "" : `<div class="card" style="margin-top:22px"><button class="li tap danger" data-url="${esc(s.url)}" data-name="${esc(s.name)}"
+    ${s.own ? foot(t("BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.")) : `<div class="card" style="margin-top:22px"><button class="li tap danger" data-url="${esc(s.url)}" data-name="${esc(s.name)}"
       onclick="removeSource(this.dataset.url, this.dataset.name)"><span class="grow t center">${t("Remove source")}</span></button></div>`}`);
 };
 async function addSource(url) {
@@ -2868,18 +2873,19 @@ function markNewsSeen() {
 }
 const newsDate = (d) => { const ms = Date.parse(d); return ms ? dateText(ms / 1000, new Date(ms).getFullYear() !== new Date().getFullYear()) : ""; };
 const newsTint = (n) => /^[0-9a-f]{6}$/i.test(n.tint || "") ? "#" + n.tint : "#5B6478";
-/** The app a news item is about (its bundle identifier), when it is in the catalog. */
+/** The apps a news item is about (their bundle identifiers: an AltSource's appID, and more in BariStore's), those in
+ *  the catalog. (`app`: news kept by 1.4.3-alpha.1.) */
 let appsSeen = null, appsById = new Map();
-function newsApp(n) {
+function newsApps(n) {
   if (appsSeen !== C.apps) {
     appsSeen = C.apps;
     appsById = new Map();
     for (const a of C.apps) if (!appsById.has(a.bundle_id)) appsById.set(a.bundle_id, a);
   }
-  return n.app ? appsById.get(n.app) || null : null;
+  return (n.apps || [n.app]).map((id) => id && appsById.get(id)).filter(Boolean);
 }
 /** A news item's picture; its app's icon is not one (sources often give it): the row shows that icon anyway. */
-const newsPic = (n) => { const a = newsApp(n); return n.image && !(a && (a.icon || a.icon_url) === n.image) ? n.image : ""; };
+const newsPic = (n) => n.image && !newsApps(n).some((a) => (a.icon || a.icon_url) === n.image) ? n.image : "";
 function newsSource(n) {
   return `<div class="srcl"><i style="background:${newsTint(n)}"></i><span class="ell" dir="auto">${esc(n.source)}</span>${n.date ? `<span>· ${esc(newsDate(n.date))}</span>` : ""}</div>`;
 }
@@ -2900,13 +2906,13 @@ function storyLink(n) {
 VIEWS.story = (p) => {
   const n = storyOf(p);
   if (!n) return navBar() + `<div class="empty" style="padding-top:20vh">${C.refreshing ? t("Loading sources…") : t("This story is no longer in your sources.")}</div>`;
-  const app = newsApp(n), link = storyLink(n), picture = newsPic(n);
+  const apps = newsApps(n), link = storyLink(n), picture = newsPic(n);
   return navBar(`<span class="ell" dir="auto">${esc(n.title)}</span>`)
     + `<article class="story">${picture ? `<div class="pic loading">${pic(shotUrl(picture, 1100), true)}</div>` : ""}
       ${newsSource(n)}<h1 dir="auto">${esc(n.title)}</h1>${n.caption ? `<p dir="auto">${esc(plain(n.caption))}</p>` : ""}</article>`
-    + (app ? `<div class="card" style="margin-top:18px"><button class="lock" data-key="${esc(app.key)}" onclick="openApp(this.dataset.key)">${iconHtml(app, "i44")}
+    + (apps.length ? `<div class="card" style="margin-top:18px">${apps.map((app) => `<button class="lock" data-key="${esc(app.key)}" onclick="openApp(this.dataset.key)">${iconHtml(app, "i44")}
         <div class="grow"><div class="nm ell" dir="auto">${esc(app.name)}</div><div class="ds ell" dir="auto">${esc(app.developer || shortText(app))}</div></div>
-        <span class="get">${isInstalled(app) ? t("VIEW") : t("GET")}</span></button></div>` : "")
+        <span class="get">${isInstalled(app) ? t("VIEW") : t("GET")}</span></button>`).join("")}</div>` : "")
     + (link ? `<div class="btns"><button class="btn sec" onclick="openStoryLink()">${ic("share")}<span class="ell">${t("Open in Safari")}</span></button>
         <div class="foot center" style="padding:0" dir="ltr">${esc(link.hostname.replace(/^www\./, ""))}</div></div>` : "");
 };
@@ -2926,7 +2932,9 @@ VIEWS.news = (p) => {
   }
   const chips = sources.length > 1 ? `<div class="chiprow"><button class="${newsFilter ? "" : "on"}" onclick="newsFilter='';cur().shown=BATCH;render()">${t("All")}</button>
     ${sources.map(([url, name]) => `<button class="${newsFilter === url ? "on" : ""}" data-url="${esc(url)}" onclick="newsFilter=this.dataset.url;cur().shown=BATCH;render()" dir="auto">${esc(name)}</button>`).join("")}</div>` : "";
-  const first = list.findIndex((n) => newsPic(n));
+  // The newest story, large when it has a picture (owner, 1.4.3: the first one with a picture, an old one, stood large
+  // over the newer ones).
+  const first = list.length && newsPic(list[0]) ? 0 : -1;
   const card = first < 0 ? "" : (() => {
     const n = list[first];
     return `<div class="ncard" role="button" onclick="openNews(${first})"><div class="pic loading">${pic(shotUrl(newsPic(n), 1100), true)}</div>
@@ -2934,7 +2942,7 @@ VIEWS.news = (p) => {
   })();
   const rows = list.map((n, i) => ({ n, i })).filter(({ i }) => i !== first);
   return head + chips + card + (rows.length ? `<div class="card">${batched(rows, p, ({ n, i }) => {
-    const app = newsApp(n);
+    const app = newsApps(n)[0];
     // Its picture over its colour and its app's icon (or a page), which show when the picture fails.
     const th = `<div class="th" style="background:${newsTint(n)}">${app ? iconHtml(app, "i44") : ic("news")}${newsPic(n) ? pic(iconUrl(newsPic(n))) : ""}</div>`;
     return `<div class="nrow" role="button" onclick="openNews(${i})">${th}<div class="grow">${newsSource(n)}<h4 dir="auto">${esc(n.title)}</h4>
@@ -2983,7 +2991,7 @@ VIEWS.home_apps = (p) => {
   const n = updatesCount();
   const soon = list.filter((i) => i.expires).sort((a, b) => a.expires - b.expires)[0];
   const soonLeft = soon && appLeft(soon);
-  const banner = n ? `<button class="banner" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${plural(n, "update available", "updates available")}</span><span class="n">${n}</span>${chev()}</button>`
+  const banner = n ? `<button class="banner" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${plural(n, "update available", "updates available")}</span>${chev()}</button>`
     : `<button class="banner quiet" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${t("Updates")}</span>${chev()}</button>`;
   // Refresh all on top of the apps and In LiveContainer under them, thin rows of the same card (owner,
   // 1.4.0-alpha.4: the big Refresh all tile, and In LiveContainer stuck to App IDs).

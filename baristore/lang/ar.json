@@ -899,5 +899,6 @@
  "Use a certificate instead": "استخدام شهادة بدلًا من ذلك",
  "Export to BariStore on another device": "تصدير إلى BariStore على جهاز آخر",
  "{0} is ready. Its password:": "{0} جاهز. كلمة السر الخاصة به:",
- "Export BariStore's certificate": "تصدير شهادة BariStore"
+ "Export BariStore's certificate": "تصدير شهادة BariStore",
+ "BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.": "يبقى مصدر BariStore في القائمة: منه يأتي LiveContainer وSideStore وأخبار BariStore."
 }

@@ -859,5 +859,6 @@
  "Use a certificate instead": "Bunun yerine sertifika kullan",
  "Export to BariStore on another device": "Başka aygıttaki BariStore için dışa aktar",
  "{0} is ready. Its password:": "{0} hazır. Parolası:",
- "Export BariStore's certificate": "BariStore'un sertifikasını dışa aktar"
+ "Export BariStore's certificate": "BariStore'un sertifikasını dışa aktar",
+ "BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.": "BariStore'un kaynağı listede kalır: LiveContainer, SideStore ve BariStore'un haberleri buradan gelir."
 }

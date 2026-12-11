@@ -367,8 +367,9 @@ branches deleted, their code in the tags of their last builds.
   icon, the number of updates), App IDs a card of its own; the foot says
   only "Touch and hold an app for more." In LiveContainer's foot says only
   that shared and locked apps are not shown. The updates banner above it
-  has its glyph, number and chevron in the rows' columns (owner, 1.4.1:
-  "Simetrik değiller").
+  has its glyph and chevron in the rows' columns (owner, 1.4.1:
+  "Simetrik değiller") and no count of its own, which its words say
+  (owner, 1.4.3: "sayı solda da yazıyor zaten").
 - My Apps' row is the icon in its ring, the name, the version and the time
   left in short ("6 days left", one line; days rounded, so a fresh 7-day app
   says 7) (owner, 2026-12-02: "No extensions" there, and the time left
@@ -524,7 +525,11 @@ branches deleted, their code in the tags of their last builds.
   While the keyboard is up the floating tab bar and the task's pill hide
   (`typing`), and the page is nudged back when it goes. Setup's steps
   and its other pages are as wide (owner, alpha.3: on an iPad some were
-  wider), its language a centred button. No blur anywhere (a backdrop
+  wider), its language a centred button. Each glyph is drawn centred in
+  its 24-unit box, so it stands in the middle of its circle or square
+  (owner, 1.4.3: "nereye yuvarlak koysan ortalanmamış bir şey çıkıyor";
+  Sources' sat 1.25 px high in its circle); a count in a circle has
+  tabular figures. No blur anywhere (a backdrop
   filter is drawn again at every frame); cards and tiles have a hairline,
   no blurred shadow (WebKit painted it again at every frame of a view's
   entrance: 1.3.6, published again). The logo is `logo.png`, 512 px
@@ -630,7 +635,9 @@ branches deleted, their code in the tags of their last builds.
   IPA hashed once), every hour by `.github/workflows/altsource.yml` (GitHub
   runs a schedule from main only; a push to `altsource` runs it at once). An
   app that cannot be read keeps its last entry. Listed first in Sources
-  (`store.listed`), never removed or saved; a `baristore` beside an app
+  (`store.listed`), never removed (as AltStore's and SideStore's own; the
+  list and its page say why: owner, 1.4.3, asked why it could not be
+  deleted) or saved; a `baristore` beside an app
   (`key`, `bundleIdentifier`, `copy`) and a version (`warning`) is read from
   it alone: the keys and versions are 1.4.2's picks', so installed apps keep
   their updates and no false one shows, and an installed app whose origin
@@ -670,7 +677,11 @@ branches deleted, their code in the tags of their last builds.
 - **News** (owner, 1.4.0: as SideStore's and AltStore's News; BariStore's
   own in its source since 1.4.3): what the user's sources post (an AltSource's
   `news`: title, caption, date, tintColor, imageURL, url, appID), newest
-  first, ten a source (`store.parse_news`), kept beside the catalog
+  first, ten a source (`store.parse_news`), the newest large when it has a
+  picture (owner, 1.4.3: the first with a picture, an old SideStore story,
+  stood large over newer ones); a story of BariStore's names every app it
+  is about (`baristore`: {"apps"}; owner, 1.4.3: its new apps' story showed
+  Madeira alone), kept beside the catalog
   (`news.json`; a source that does not answer keeps its own). News is a
   page of Featured, its newspaper button at the top beside Search (owner,
   1.4.0-alpha.2: off the tab bar); the button's dot says there is news not
@@ -920,6 +931,26 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.3-alpha.2 on the test branch (2026-12-11; the owner's notes on
+alpha.1), each untested on device:
+
+- Glyphs off their circle's or square's middle (Sources' in Featured and
+  News, 1.5 units of 24 high; star, key, certificate, games, utilities,
+  stores, social, heart, cup, extensions, sparkle, person, refresh and
+  Wi-Fi, warning and lock a little): each drawing moved to its box's
+  middle, measured in Chromium (every glyph's box in the middle, but the
+  back chevron and the moon, drawn so). Text in pills was not moved: SF's
+  capitals stand in the middle of its line box (its ascent, descent and
+  cap height).
+- My Apps' updates banner without its count (above); the website's and
+  README's My Apps pictures without it too (painted over with the
+  banner's colour, the rest as it was).
+- BariStore's source: why it stays, under Sources and on its page, every
+  language; the line between it and the next source (missing in alpha.1).
+- News: the newest story large, no older one over it; BariStore's new
+  apps' story shows Madeira, LinuxRunner, Andarium and LinPad
+  (tests/test_store.py; checked in Chromium).
 
 1.4.3-alpha.1 on the test branch (2026-12-11; the owner's requests after
 1.4.2), each untested on device:
