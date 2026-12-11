@@ -1,8 +1,0 @@
-#!name=BariStore loopback
-#!desc=Hands what is sent to 10.7.0.1 back to this device, as LocalDevVPN did: for BariStore, SideStore and StikDebug. Nothing else changes.
-#!homepage=https://barismd.github.io/BariStore/
-[General]
-tun-included-routes = %INSERT% 10.7.0.1/32
-
-[IP Rewrite]
-10.7.0.1 = reflect

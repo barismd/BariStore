@@ -29,8 +29,8 @@ BODY_WAIT = 60      # an upload that sends nothing for this long has stopped
 PIECE = 4 << 20
 # The photos a report may carry (the page's limit too).
 PHOTOS = 4
-# BariStore's module for Clash (docs/loopback.sgmodule), from the branch this build updates from.
-LOOPBACK_MODULE = "https://raw.githubusercontent.com/%s/%s/docs/loopback.sgmodule" % (REPOSITORY, BRANCH)
+# BariStore's loopback profile for Clash Mi (docs/loopback.yaml), from the branch this build updates from.
+LOOPBACK_PROFILE = "https://raw.githubusercontent.com/%s/%s/docs/loopback.yaml" % (REPOSITORY, BRANCH)
 
 
 class Server(ThreadingHTTPServer):
@@ -170,9 +170,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, data, icons.kind(data), cache)
         if route == "/api/ping":
             from .app import boot_id
-            return self._json({"boot": boot_id(), "busy": app.busy()})
+            return self._json({"boot": boot_id(), "busy": app.busy(), "front": self.server.web.front(),
+                               "pid": os.getpid()})
         if route == "/api/state":
-            return self._json(app.snapshot())
+            if query != "hidden":
+                self.server.web.shown_at = time.time()
+            return self._json(dict(app.snapshot(), loopback_profile=LOOPBACK_PROFILE))
         if route == "/api/catalog":
             return self._json(app.catalog())
         self._send(404)
@@ -310,6 +313,7 @@ class Web:
     """The page's server at 127.0.0.1:`port`, under `key`."""
 
     every, late = 3, 8      # watch: seconds between checks; a check this late means a-Shell was stopped
+    shown = 3               # front: the page asks for the state every 0.9 s while it is shown
 
     def __init__(self, app, port, key, on_quit):
         self.app, self.port, self.key, self.quit = app, port, key, on_quit
@@ -317,6 +321,7 @@ class Web:
         self.stopped = threading.Event()
         self.guard = threading.Lock()       # the listener is made again (watch) or closed (stop), never both
         self.asked_at = self.left_at = 0.0      # the page's last request (not a beacon), its last leaving
+        self.shown_at = 0.0                     # the page's last ask for the state while it was shown
         Share.port = port
 
     def start(self):
@@ -338,6 +343,14 @@ class Web:
 
     def url(self):
         return "http://127.0.0.1:%d/%s/" % (self.port, self.key)
+
+    def front(self):
+        """Whether the page is shown (a-Shell in front): it asked for the
+        state while shown in the last 3 s, and did not go hidden since.
+        Behind another app, iOS stops a-Shell within seconds (main.py:
+        a Shortcut's task goes to the running store only while it is in
+        front, or runs in the command's process)."""
+        return time.time() - self.shown_at < self.shown and self.shown_at > self.app.hidden_at
 
     def answers(self):
         try:
@@ -644,9 +657,10 @@ def action(app, r, web):
             return ok("Copied." if ashell.copy(_s(r, "text")) else "")
         if name == "open_shortcuts":
             return ok("opened" if app.open_app("shortcuts://") else "")
-        if name == "clash_module":
-            # Clash's own link for a module (Clash's ModuleInstallLink): it opens its Add Module with ours.
-            return ok("opened" if app.open_app("clash://install-module?url=" + urllib.parse.quote(LOOPBACK_MODULE, safe="")) else "")
+        if name == "clashmi_profile":
+            # Clash Mi's own link for a profile (its SchemeHandler's install-config): it opens its Add Profile with ours.
+            link = "clashmi://install-config?" + urllib.parse.urlencode({"url": LOOPBACK_PROFILE, "name": "BariStore"})
+            return ok("opened" if app.open_app(link) else "")
         if name == "open_link":
             # A source's news or an app's page, in Safari: a link in a-Shell's
             # web view would replace the store's page.

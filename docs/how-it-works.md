@@ -26,7 +26,7 @@ own Python 3.13. Pairing in detail: [pairing.md](pairing.md); the Shortcuts: [sh
 | Piece | What it is | What BariStore uses it for |
 |---|---|---|
 | a-Shell or a-Shell mini | A terminal app on the App Store (holzschu/a-shell), and its smaller build | Runs BariStore's Python, shows its page in a-Shell's own browser, opens other apps' links |
-| A loopback VPN: [Clash](https://apps.apple.com/app/id6794257189) with BariStore's module, or LocalDevVPN | A VPN that hands `10.7.0.1` back to the device | Lets BariStore reach the device's own developer services |
+| A loopback VPN: [Clash Mi](https://apps.apple.com/app/id6744321968) with BariStore's profile, or LocalDevVPN | A VPN that hands `10.7.0.1` back to the device | Lets BariStore reach the device's own developer services |
 | Apple's servers | Sign-in and developer services, as Xcode uses them | Certificates, App IDs and profiles for your apps |
 | An anisette server | Device-identity data Apple's sign-in asks for | Signing in with your Apple ID |
 
@@ -125,11 +125,11 @@ A loopback VPN hands every packet for `10.7.0.1` straight back to the device wit
 So a connection to `10.7.0.1` reaches the device's own services as if from another computer on the network.
 
 LocalDevVPN did only this; it left the App Store on 2026-12-10 (who has it keeps it). Proxy apps do it with a rule
-for `10.7.0.1`: [Clash](https://apps.apple.com/app/id6794257189) (free, open source) with BariStore's module,
-[`docs/loopback.sgmodule`](loopback.sgmodule), a Surge module whose IP rewrite reflects `10.7.0.1` (Clash reads
-Surge and Loon modules; BariStore's page and website add it with Clash's `clash://install-module` link). Surge,
-Loon, Shadowrocket and Quantumult X have the same rule (reflect). sing-box and mihomo (Karing, Clash Mi) have
-`loopback-address`, which hands back TCP alone.
+for `10.7.0.1`: [Clash Mi](https://apps.apple.com/app/id6744321968) (free, open source, the mihomo core) with
+BariStore's profile, [`docs/loopback.yaml`](loopback.yaml): mihomo's `tun.loopback-address`, which hands back TCP
+for `10.7.0.1`, and no proxy (BariStore's page and website add it with Clash Mi's `clashmi://install-config` link).
+Karing and sing-box have the same `loopback-address`; Surge, Loon, Shadowrocket and Quantumult X reflect every
+packet. Clash, which BariStore used before, took its loopback out on 2026-12-11.
 
 Before each connection BariStore checks both: Wi-Fi from `ifconfig` (an `en` interface with an IPv4 address: usually
 en0, on some devices en2; a-Shell can run it at any time, so joining Wi-Fi later needs no restart), then, at once,

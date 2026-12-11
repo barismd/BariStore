@@ -1,24 +1,25 @@
 # BariStore Shortcuts (a-Shell, a-Shell mini)
 
-Made once in the **Shortcuts** app with a-Shell's **Execute Command** action. BariStore shows the same steps in
-Options › Shortcuts, with each command ready to copy.
+Made once in the **Shortcuts** app with a-Shell's **Execute Command** and **Execute Long Command** actions.
+BariStore shows the same steps in Options › Shortcuts, with each command ready to copy.
 
 - [BariStore on the Home Screen](#baristore-on-the-home-screen): one tap opens the store.
 - [Refresh all](#refresh-all): renews every app, in the background too.
 - [Refresh by itself](#refresh-by-itself): an automation runs Refresh all for you.
 - [Open an app with JIT](#open-an-app-with-jit): one tap starts an app with JIT.
 
-Execute Command's **Show More** has **Open the app to execute the commands?**: **Yes** opens a-Shell, **No** runs
-the command in the background and gives its output to the Shortcut.
+Execute Command's **Show More** has **Open the app to execute the commands?**: **Yes** opens a-Shell. **Execute Long
+Command** (iOS 27) runs the command in the background for as long as it takes, BariStore telling it how far it got,
+and gives its output to the Shortcut. Execute Command with **No** gives up after 10 seconds ("The operation took too
+long").
 
-The first step connects your loopback VPN with its app's own action: in Clash, **Start Clash** (it runs in the
-background); in LocalDevVPN, **Connect LocalDevVPN**.
+The first step connects your loopback VPN with iOS's own **Set VPN**: **Connect**, and the VPN as Settings › VPN
+names it (**Clash Mi**, or LocalDevVPN). BariStore waits a few seconds for it to connect.
 
 ## BariStore on the Home Screen
 
-1. **Connect the loopback VPN** (Start Clash). Optional: then it needs no tap.
-2. **Wait**: 1 second (with step 1).
-3. **Execute Command** (a-Shell): `baristore`, Open the app: **Yes**.
+1. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi). Optional: then it needs no tap.
+2. **Execute Command** (a-Shell): `baristore`, Open the app: **Yes**.
 
 Name it **BariStore**, then ⓘ › **Add to Home Screen**. While BariStore runs, it shows the running store.
 
@@ -29,17 +30,16 @@ in **Add to Home Screen**.
 
 Free Apple ID apps last 7 days. This renews them all in one tap and keeps their data.
 
-1. **Connect the loopback VPN** (Start Clash)
-2. **Wait**: 3 seconds
-3. **Execute Command** (a-Shell): `baristore refresh`, Open the app: **No**
-4. **Show Notification**: the result of Execute Command.
+1. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi)
+2. **Execute Long Command** (a-Shell): `baristore refresh`
+3. **Show Notification**: the result of Execute Long Command.
 
 It answers in one line, in BariStore's language: "All apps are refreshed for 7 more days.", or why not ("Couldn't
 refresh the apps. Not on Wi-Fi. Join Wi-Fi and try again.").
 
 - Refresh needs Wi-Fi with the loopback VPN connected, as installing does. Off Wi-Fi it says so at once.
 - It takes seconds: only the profiles are renewed. An app signed with another certificate is signed and installed
-  again, keeping its data; Open the app: Yes suits that better, as the background has less memory and time.
+  again, keeping its data, which takes longer.
 - When Apple asks something only you can answer (a certificate to revoke, an App ID to reuse), the refresh stops
   and says so. Open BariStore and tap **Refresh all** in My Apps.
 
@@ -54,9 +54,8 @@ Once a day keeps 7-day apps going. Off Wi-Fi it does not refresh: Refresh all's 
 
 ## Open an app with JIT
 
-1. **Connect the loopback VPN** (Start Clash)
-2. **Wait**: 3 seconds
-3. **Execute Command** (a-Shell): `baristore openjit` and the app's identifier, Open the app: **Yes**. For example
+1. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi)
+2. **Execute Command** (a-Shell): `baristore openjit` and the app's identifier, Open the app: **Yes**. For example
    `baristore openjit com.kdt.livecontainer.ABCDE12345`; Options › Shortcuts › Open with JIT gives it for
    each app. An app inside LiveContainer: `baristore openjit lc` and its identifier, as My Apps › In
    LiveContainer shows it (`baristore openjit lc com.example.app`): LiveContainer opens it with JIT at once.

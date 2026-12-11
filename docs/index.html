@@ -164,7 +164,7 @@ details.feat p { padding-inline-start: 62px; margin-top: -4px; }
 .cmd code { flex: 1; min-width: 0; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .cmd code::before { content: "$ "; color: #6F7DA6; }
 .cmd.link code::before { content: none; }
-/* Clash's module by hand, and the other loopback VPNs: under Add manually › (owner, 1.4.1), as in the store. */
+/* Clash Mi's profile by hand, and the other loopback VPNs: under Add manually › (owner, 1.4.1), as in the store. */
 .manual summary { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 4px 0; color: var(--acc); font-size: 15px; }
 .manual summary::after { position: static; width: 7px; height: 7px; margin: 0; border-color: currentColor; transform: rotate(-45deg); }
 [dir="rtl"] .manual summary::after { transform: rotate(135deg); }
@@ -398,14 +398,14 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
           <span class="or" data-t>or</span>
           <a href="https://apps.apple.com/app/id1543537943"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 4 4-4 4M12 17h7"/></svg>a-Shell mini</a>
           <span class="or" data-t>and</span>
-          <a href="https://apps.apple.com/app/id6794257189"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/></svg>Clash</a>
+          <a href="https://apps.apple.com/app/id6744321968"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/></svg>Clash Mi</a>
         </div></li>
-      <li id="loopback"><h3 data-t>Make Clash a loopback VPN</h3>
-        <p data-t>Tap Add to Clash, then Add, and connect Clash.</p>
-        <div class="apps"><a href="clash://install-module?url=https%3A%2F%2Fbarismd.github.io%2FBariStore%2Floopback.sgmodule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-t>Add to Clash</span></a></div>
+      <li id="loopback"><h3 data-t>Make Clash Mi a loopback VPN</h3>
+        <p data-t>Tap Add to Clash Mi, then Add, choose it and connect.</p>
+        <div class="apps"><a href="clashmi://install-config?url=https%3A%2F%2Fbarismd.github.io%2FBariStore%2Floopback.yaml&amp;name=BariStore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-t>Add to Clash Mi</span></a></div>
         <details class="manual"><summary data-t>Add manually</summary>
-          <p data-t>In Clash, Profiles › Modules › Add Module › Link:</p>
-          <div class="cmd link"><code id="module" dir="ltr">https://barismd.github.io/<wbr>BariStore/<wbr>loopback.sgmodule</code><button class="copy" type="button" data-copy="module">Copy</button></div>
+          <p data-t>In Clash Mi, Add Profile Link:</p>
+          <div class="cmd link"><code id="profile" dir="ltr">https://barismd.github.io/<wbr>BariStore/<wbr>loopback.yaml</code><button class="copy" type="button" data-copy="profile">Copy</button></div>
           <p data-t>LocalDevVPN, or another loopback VPN you already have, works too.</p></details></li>
       <li><h3 data-t>Paste this line into a-Shell</h3>
         <div class="cmd"><code id="cmd" dir="ltr">curl -fsSL https://barismd.github.io/<wbr>BariStore/<wbr>install.sh | sh</code><button class="copy" type="button" data-copy="cmd">Copy</button></div></li>
@@ -418,7 +418,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
   <section id="shortcuts">
     <div class="head reveal">
       <h2 data-t>One tap from the Home Screen</h2>
-      <p data-t>Made once in the Shortcuts app, with a-Shell's Execute Command.</p>
+      <p data-t>Made once in the Shortcuts app, with a-Shell's Execute Command and Execute Long Command.</p>
     </div>
     <div class="sctabs reveal" role="tablist" aria-label="Shortcuts" data-ta="aria-label">
       <button type="button" role="tab" aria-selected="true" aria-controls="sc-home" data-sc="home" data-t>Home Screen</button>
@@ -431,8 +431,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
         <h3 data-t>BariStore on the Home Screen</h3>
         <p data-t>Opens the store.</p>
         <ol class="actions">
-        <li class="opt" data-t>Connect the loopback VPN: Start Clash <span class="muted">(optional)</span></li>
-        <li class="opt" data-t>Wait 1 second <span class="muted">(with step 1)</span></li>
+        <li class="opt" data-t>Connect the loopback VPN: Set VPN, Connect, Clash Mi <span class="muted">(optional)</span></li>
         <li data-t>Execute Command: <code>baristore</code>, Open the app: Yes</li>
         </ol>
         <p data-t>Name it BariStore, then ⓘ › Add to Home Screen.</p>
@@ -444,10 +443,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
         <h3 data-t>Refresh all</h3>
         <p data-t>Renews every app for 7 more days, in the background.</p>
         <ol class="actions">
-        <li data-t>Connect the loopback VPN: Start Clash</li>
-        <li data-t>Wait 3 seconds</li>
-        <li data-t>Execute Command: <code>baristore refresh</code>, Open the app: No</li>
-        <li data-t>Show Notification: the result of Execute Command</li>
+        <li data-t>Connect the loopback VPN: Set VPN, Connect, Clash Mi</li>
+        <li data-t>Execute Long Command: <code>baristore refresh</code></li>
+        <li data-t>Show Notification: the result of Execute Long Command</li>
         </ol>
         <div class="links"><a class="btn small" href="shortcuts://" data-t>Open Shortcuts</a>
           <a class="btn small quiet" href="https://github.com/barismd/BariStore/blob/main/docs/shortcut.md#refresh-all" data-t>Full guide</a></div>
@@ -466,8 +464,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
         <h3 data-t>Open an app with JIT</h3>
         <p data-t>Starts an app with JIT. Options › Shortcuts in BariStore gives the command for each app.</p>
         <ol class="actions">
-        <li data-t>Connect the loopback VPN: Start Clash</li>
-        <li data-t>Wait 3 seconds</li>
+        <li data-t>Connect the loopback VPN: Set VPN, Connect, Clash Mi</li>
         <li data-t>Execute Command: <code>baristore openjit</code> and the app's identifier, Open the app: Yes</li>
         </ol>
         <p data-t>An app inside LiveContainer: <code>baristore openjit lc</code> and its identifier, as My Apps › In LiveContainer shows it.</p>

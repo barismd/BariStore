@@ -14,7 +14,10 @@ while it runs: `quit` quits, `log` prints the log. An empty line does
 nothing: a Shortcut's Execute Command can send one after the command
 (owner, 1.2.4-alpha.1: the store quit the moment it started). A `baristore`
 run again (another window, a Shortcut) finds the running store and shows its
-page there; `baristore refresh` asks it to refresh. As Open Minis's
+page there; `baristore refresh` asks it to refresh while its page is in
+front or it runs in the command's own process, else refreshes itself (main
+below), and reports its progress to Shortcuts' Execute Long Command
+(Progress). As Open Minis's
 supervisor did, the store makes its page's listener again when iOS took it
 (web.py), and starts again into a new build after an update, at the same
 address (the page reloads by itself)."""
@@ -216,17 +219,48 @@ def show_page(url):
 def leave_group_folder():
     """A command a Shortcut runs starts in a-Shell's shared App Group folder:
     the window then stays there after BariStore. Documents instead, where the
-    terminal starts."""
+    terminal starts. Whether a Shortcut ran it."""
     try:
         if "/Shared/AppGroup/" in os.getcwd():
             os.chdir(os.path.dirname(state.home()))
+            return True
     except OSError:
         pass
+    return False
+
+
+class Progress:
+    """What Shortcuts' Execute Long Command shows of a task, and how iOS knows
+    the command still works: iOS may end a long command that reports no
+    progress (a-Shell's ExecuteLongCommandIntent, read 2026-12-11; owner,
+    1.4.1: Refresh all took too long there too). Reported from the command's
+    own thread (a-Shell's `progress` finds the command by it) at most once a
+    second: the task's step, and a count that only grows, on time's curve
+    (half at 30 s), as a task cannot say how much of it is left. Only for a
+    command a Shortcut ran, and only while a-Shell takes it."""
+    TOTAL = 100000
+
+    def __init__(self, on):
+        self.on, self.done, self.started, self.at = on, 0, time.monotonic(), 0.0
+
+    def __call__(self, task=None):
+        now = time.monotonic()
+        if not self.on or now - self.at < 1:
+            return
+        t = now - self.started
+        self.done = min(max(self.done + 1, int(self.TOTAL * t / (t + 30))), self.TOTAL - 1)
+        self.at = now
+        step = (task or {}).get("step") or (task or {}).get("title") or ""
+        self.on = ashell.progress(self.done, self.TOTAL, one_line(texts.tr(step)) if step else "")
+
+
+progress = Progress(False)
 
 
 def main(argv, restarted=False, kept=None):
+    global progress
     os.makedirs(state.home(), exist_ok=True)
-    leave_group_folder()
+    shortcut = leave_group_folder()
     command = argv[0] if argv else None
     if command in ("--version", "-V"):
         say("baristore %s" % VERSION)
@@ -240,13 +274,16 @@ def main(argv, restarted=False, kept=None):
         say(USAGE)
         return 0
     running = Running.load()
-    there = running if running and running.ask("api/ping") else None
-    if command == "refresh":
-        return refresh_there(there) if there else refresh()
-    if command == "openjit":
+    if command in ("refresh", "openjit"):
+        progress = Progress(shortcut)
+        progress()
+        there, busy = task_store(running)
+        if command == "refresh":
+            return refresh(there, busy)
         if argv[1] == "lc":
-            return open_jit_lc(argv[2], argv[3] if len(argv) > 3 else None, there)
-        return open_jit(argv[1], argv[2] if len(argv) > 2 else None, there)
+            return open_jit_lc(argv[2], argv[3] if len(argv) > 3 else None, there, busy)
+        return open_jit(argv[1], argv[2] if len(argv) > 2 else None, there, busy)
+    there = running if running and running.ask("api/ping") else None
     if command == "update":
         if there:
             say(style(BOLD, "BariStore is running:"))
@@ -262,7 +299,33 @@ def main(argv, restarted=False, kept=None):
     return serve(running, restarted, {} if kept is None else kept)
 
 
-def open_jit(name, script, there):
+def task_store(running):
+    """(the store a command's task goes to, or None: the command does it
+    itself; whether a running store is busy with a task). A store takes it
+    whose page is in front, or that runs in this very process (a Shortcut's
+    command run in a-Shell itself, not in its extension: it runs as long as
+    the command does). Behind another app, iOS stops a-Shell within seconds,
+    the task with it, and the Shortcut waited until it gave up ("The
+    operation took too long"), the task going on only once a-Shell came back
+    (owner, 1.4.1: a-Shell mini left in the app switcher). A store iOS
+    stopped answers nothing: it is asked for 1.5 s, not 4, of the Shortcut's
+    time."""
+    answer = running.ask("api/ping", timeout=1.5) if running else None
+    if answer is None:
+        return None, False
+    if answer.get("front") is not True and answer.get("pid") != os.getpid():
+        log("baristore: the running store is not in front: the task runs here")
+        return None, answer.get("busy") is True
+    return running, answer.get("busy") is True
+
+
+def busy_there(busy, failing):
+    if busy:
+        say(texts.sentences(failing, "BariStore is busy with another task."))
+    return busy
+
+
+def open_jit(name, script, there, busy):
     """`baristore openjit APP [script]`: a Shortcut on the Home Screen opens
     an app with JIT, through the running store or here. Here, a served app is
     served until it detaches or quits before the command ends (a Shortcut's
@@ -277,13 +340,15 @@ def open_jit(name, script, there):
     if script is not None and not jit.known(script):
         say(USAGE)
         return 1
+    if busy_there(busy, failing):
+        return 1
     if there:
         return follow_there(there, {"action": "jit", "bundle_id": e.bundle_id, "name": e.name, "script": script or ""},
                             failing)
     return jit_here("JIT for %s" % e.name, lambda a: a.enable_jit(e.bundle_id, script), failing)
 
 
-def open_jit_lc(bundle_id, script, there):
+def open_jit_lc(bundle_id, script, there, busy):
     """`baristore openjit lc APP [script]`: an app inside LiveContainer, by its
     identifier, opened with JIT at once (no page, no LiveContainer screen)."""
     from . import app as app_mod, lcapps
@@ -294,6 +359,8 @@ def open_jit_lc(bundle_id, script, there):
     failing = app_mod.ended("JIT for %s" % name, False)
     if script is not None and not jit.known(script):
         say(USAGE)
+        return 1
+    if busy_there(busy, failing):
         return 1
     if there:
         return follow_there(there, {"action": "jit", "lc": True, "bundle_id": bundle_id, "name": name,
@@ -311,7 +378,9 @@ def jit_here(title, job, failing):
     store.spawn(title, None, job)
     code = follow_here(store, failing)
     for t in jit.serving():
-        t.join()
+        while t.is_alive():     # served for as long as the app runs: a report every 10 s is enough
+            progress(store.snapshot().get("task"))
+            t.join(10)
     return code
 
 
@@ -357,6 +426,7 @@ def follow_here(store, failing):
     while True:
         time.sleep(0.3)
         snapshot = store.snapshot()
+        progress(snapshot.get("task"))
         q = snapshot.get("question")
         if q:
             asked = q.get("title") or "A question"
@@ -367,25 +437,24 @@ def follow_here(store, failing):
 
 
 def follow_there(r, request, failing):
-    """A task of the running store: started there, its answer here; its page
-    shows a question it asks."""
-    if (r.ask("api/ping") or {}).get("busy"):
-        say(texts.sentences(failing, "BariStore is busy with another task."))
-        return 1
+    """A task of the running store (in front, or in this process): started
+    there, its answer here; its page shows a question it asks. A store that
+    stops answering (a-Shell left meanwhile) is waited for 20 s, not 85."""
     if (r.ask("api/action", request, timeout=8) or {}).get("ok") is not True:
         say(texts.sentences(failing, "BariStore did not answer."))
         return 1
     lost, asked = 0, False
     while True:
         time.sleep(0.5)
-        snapshot = r.ask("api/state", timeout=8)
+        snapshot = r.ask("api/state?hidden", timeout=4)
         if snapshot is None:
             lost += 1
-            if lost == 10:
+            if lost == 4:
                 say(texts.sentences(failing, "BariStore stopped answering."))
                 return 1
             continue
         lost = 0
+        progress(snapshot.get("task"))
         if snapshot.get("question") and not asked:
             asked = True
             show_page(r.url())
@@ -394,22 +463,21 @@ def follow_there(r, request, failing):
             return 0 if ended(task, failing) else 1
 
 
-def refresh():
-    """`baristore refresh` with no store running: Refresh all, without the
-    page (the Refresh all Shortcut, docs/shortcut.md; in the background too,
-    where a-Shell gives the output to Shortcuts)."""
+def refresh(there, busy):
+    """`baristore refresh`: Refresh all, by the running store (`there`), else
+    here without the page (the Refresh all Shortcut, docs/shortcut.md; in the
+    background too, where a-Shell gives the output to Shortcuts)."""
     from . import app
+    failing = app.ended("Refreshing all apps", False)
+    if busy_there(busy, failing):
+        return 1
+    if there:
+        return follow_there(there, {"action": "refresh_all"}, failing)
     log("baristore %s refreshing all apps, without the page" % VERSION)
     held.start()
     store = app.App()
     store.spawn("Refreshing all apps", None, lambda a: a.refresh_all())
-    return follow_here(store, app.ended("Refreshing all apps", False))
-
-
-def refresh_there(r):
-    """`baristore refresh` while a store runs: that store refreshes."""
-    from . import app
-    return follow_there(r, {"action": "refresh_all"}, app.ended("Refreshing all apps", False))
+    return follow_here(store, failing)
 
 
 def read_lines(lines):

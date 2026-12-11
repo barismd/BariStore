@@ -179,30 +179,58 @@ alabilmeli"):
   phone.
 - The page's Options › Shortcuts is the website's (owner,
   2026-12-02): buttons side by side above cards that scroll sideways.
-- Shortcuts that start at once wait for the loopback VPN (owner,
-  2026-12-01): Refresh all and Open an app with JIT are Connect the
-  loopback VPN (Clash's Start Clash), Wait 3 seconds, then Execute Command
-  (docs/shortcut.md, the website, the page's Options › Shortcuts); the Home
-  Screen one keeps its optional 1 second.
+- The Shortcuts (docs/shortcut.md, the website, the page's Options ›
+  Shortcuts) begin with Connect the loopback VPN, iOS's own **Set VPN**:
+  Connect, Clash Mi (the name Clash Mi gives its VPN in Settings › VPN,
+  its AppUtils.getName), each language's iOS name for it (owner, 1.4.2:
+  Clash Mi's ON/OFF "çalışmıyor. set vpn'e geç"). No Wait after it (owner,
+  1.4.2-alpha.2: "Wait 3 seconds'a gerek yok"): Set VPN asks for the
+  connection and goes on, and a task asks the loopback again for up to
+  5 s (`session.VPN_WAIT`; it was two tries, about 2 s). Refresh all is then Execute Long Command
+  `baristore refresh` and Show Notification; Open an app with JIT and the
+  Home Screen one Execute Command with Open the app: Yes (the Home Screen
+  one's VPN step optional).
 - **A loopback VPN**, not LocalDevVPN (owner, 1.4.0-alpha.5: LocalDevVPN is
   no longer in the App Store; Karing's loopback did not connect; "her
   yerde" loopback VPN): any VPN that hands what is sent to 10.7.0.1 back to
-  the device will do (§ a-Shell). The website offers Clash (Clash - Rule
-  Based Proxy, App Store id6794257189, open source; owner: "en güzel arayüz
-  onda", not Clash Mi) with `docs/loopback.sgmodule` (`[IP Rewrite]
-  10.7.0.1 = reflect`, its route in `tun-included-routes`) added in one tap
-  (`clash://install-module?url=`); setup's VPN step (No loopback VPN? Set
-  one up) and Options › Loopback VPN (under Install options; owner, 1.4.0)
-  show the same. That LocalDevVPN, or another loopback VPN the user
-  already has, works too is one sentence there, on the website and in
-  README; no other app is named (owner, 1.4.0: "uzun bir açıklama yapmak
-  yerine ... onların da çalışacağını söylememiz yeterli"). Clash asks for
-  no profile (owner, 1.4.1: "Profil istemiyor"; nowhere says it does). The
-  module's link to paste in Clash (Profiles › Modules › Add Module › Link,
-  with Copy) and that sentence are under **Add manually ›**, closed, on the
-  website, the page's Loopback VPN and README (owner, 1.4.1: "Her yerde bu
-  şekilde olsun bu menü").
-  Untested on device: Clash, Karing, any VPN but LocalDevVPN.
+  the device will do (§ a-Shell). The website offers **Clash Mi** (KaringX,
+  App Store id6744321968, open source, the mihomo core; owner, 1.4.2-alpha.2:
+  "clash mi kullanalım. eğer url sheme ile tek tıkla ekleme varsa") with
+  BariStore's profile, `docs/loopback.yaml` (mihomo's `tun.loopback-address:
+  [10.7.0.1]`, which hands back TCP alone, and no proxy: `MATCH,DIRECT`,
+  `proxies: []`, as Clash Mi refuses a profile whose text has neither
+  `proxies` nor `proxy-providers` (its ProfileManager.validFileContentFormat,
+  a search of the text; owner, alpha.2: "Invalid Clash Yaml file: proxies
+  and proxy-providers not found"); no `route-address`, as Clash Mi answers DNS with fake IPs from its own tunnel's
+  range, which must be routed into it too), added in one tap with Clash Mi's
+  own link (`clashmi://install-config?url=…&name=BariStore`, its
+  SchemeHandler: its Add Profile with ours, chosen when it is the first
+  profile); setup's VPN step (No loopback VPN? Set one up) and Options ›
+  Loopback VPN (under Install options; owner, 1.4.0) show the same, the
+  store's link from the branch it updates from. That LocalDevVPN, or another
+  loopback VPN the user already has, works too is one sentence there, on the
+  website and in README; no other app is named (owner, 1.4.0: "uzun bir
+  açıklama yapmak yerine ... onların da çalışacağını söylememiz yeterli").
+  The profile's link to paste in Clash Mi (Add Profile Link, with Copy) and
+  that sentence are under **Add manually ›**, closed, on the website, the
+  page's Loopback VPN and README (owner, 1.4.1: "Her yerde bu şekilde olsun
+  bu menü"); the page's is the store's own link, the one its Add sends. mihomo (its Alpha branch, 2026-12-11) passes the profile's test
+  (`-t`) and refuses a wrong loopback address; users ran Clash Mi so for
+  SideStore (a profile or Clash Mi's Overwrite with that line: LiveContainer
+  issue 1478, tom-snow/Sidestore-ClashMi); a Poki user's Clash Mi did not
+  reach the device after a restart until LocalDevVPN had once (Poki issue
+  528). Clash Mi with this profile reaches the device (owner, 1.4.2-alpha.3:
+  "Her şey tamam"). Untested on device: Karing, any other VPN.
+  Clash (Clash - Rule Based Proxy), BariStore's VPN in 1.4.0 and 1.4.1 with
+  a Surge module (`[IP Rewrite] 10.7.0.1 = reflect`; on device, owner,
+  2026-12-10), took its loopback away on iOS (its Telegram channel,
+  2026-12-11: "也将在今天内删除iOS版本内置的本地回环的功能"; TestFlight
+  1.0.21 (247): "不再支持本机回环：配置里的回环设置会被直接忽略，不报错";
+  issue 49). As Apple took LocalDevVPN off the App Store, sing-box MT left
+  it until it could "push an update limiting their functionality" and
+  rejects `tun.loopback_address` in App Store builds since 1.14.9 (its
+  changelog). Karing and Clash Mi still have one, no removal announced
+  (their issues read 2026-12-11).
 - The pairing code is made when the device sends pair-setup M1 and shown in
   Picture in Picture (a-Shell cannot post notifications) and on the page.
 - The Pairing Lab did its job and was removed (owner, 2026-11-30); it is in
@@ -241,6 +269,22 @@ alabilmeli"):
 - An empty line in the store's window does nothing (`quit` quits): a
   Shortcut's Execute Command sent one, and the store quit as it started.
   The page's address (`running`) is kept across runs.
+- A Shortcut's task (`refresh`, `openjit`) goes to the running store only
+  while its page is in front (`main.task_store`, `Web.front`: the page
+  asked for the state while shown in the last 3 s and did not go hidden
+  since) or it runs in the command's own process (a-Shell itself runs the
+  command, as Execute Long Command does: the store runs while the command
+  does); otherwise the command does it itself, as with no store running,
+  and a store busy with a task says so (owner, 1.4.1: with a-Shell mini
+  left in the app switcher, Refresh all said "İşlemin tamamlanması çok
+  uzun sürdü" with Execute Command and Execute Long Command alike, and the
+  store said it refreshed once a-Shell was opened again: the store took
+  the task, iOS stopped a-Shell behind Shortcuts, and the command waited
+  for it). A store iOS stopped answers nothing: it is asked for 1.5 s; one
+  in front that stops answering is waited for 4 times 4 s, not 10 times 8.
+  A command a Shortcut ran reports its progress to Execute Long Command
+  (`main.Progress`, a-Shell's `progress`) once a second from its own
+  thread: the task's step and a count that only grows.
 - JIT as StikDebug (owner, 1.3.3-alpha.1: "tüm uygulamalar en doğru
   desteklenen şekilde açılmalı stikdebug kadar tutarlı olmalı"; StikDebug's
   Scripts, AutoScriptAssignments.swift, ProcessInfo+TXM.swift, its heartbeat
@@ -527,10 +571,11 @@ alabilmeli"):
   `data-ta`), chosen in its menu or the browser's. Each language uses iOS's
   own words (TR aygıt, eşle, Kestirmeler, araç takımı; RU «Быстрые
   команды»; JA App, デバイス; ZH App, 拷贝, 还原); names (BariStore, a-Shell,
-  Clash, "loopback VPN", LiveContainer, App ID, the JIT scripts, a source's tracks as
+  Clash Mi, "loopback VPN", LiveContainer, App ID, the JIT scripts, a source's tracks as
   it names them, "Nightly" too: owner, 1.3.4-alpha.2, "gecelik"), commands
   and what other apps show in English (Execute Command, Open the app,
-  Start Clash, Buy me a coffee, GitHub Sponsors, the old builds' Switch to a-Shell) stay English.
+  Execute Long Command, Clash Mi's Add Profile Link, Buy me a coffee, GitHub Sponsors, the old
+  builds' Switch to a-Shell) stay English.
   Arabic right to left; a tag or an identifier there takes its own
   direction, and chevrons point the other way. Anisette: Automatic or Manual.
   What goes to the device or into BariStore is "Sending", never "Uploading"
@@ -685,7 +730,14 @@ successful try; pairing without it is untested.
   when it had).
 - Shortcuts' Execute Command with "Open the app: No" runs the command in
   a-Shell's extension, stdout and stderr together as the Shortcut's result
-  (Refresh all ran so on the owner's device); a command started from a
+  (Refresh all ran so on the owner's device), or in a-Shell itself: it
+  handles the intent in the app too (AppDelegate's
+  `application(_:handlerFor:)`, INIntentsSupported; the handler keeps its
+  own session beside the terminal windows), and iOS 27's Execute Long
+  Command runs in the app (`allowedExecutionTargets [.main]`, "iOS may
+  cancel work that does not report progress"; read in holzschu/a-shell
+  2026-12-11). Either way a store in another window can be stopped by iOS
+  while the command runs (above, a Shortcut's task); a command started from a
   Shortcut begins in the App Group folder (BariStore moves to Documents).
   With "Open the app: Yes" an automation does not run while the device is
   locked; with No it does (issue 33; owner, 2026-12-06), as
@@ -703,6 +755,21 @@ successful try; pairing without it is untested.
 - Shortcuts' Execute Command with "Open the app: Yes" opens a-Shell. That
   a-Shell opens another window when a command already runs is wrong (owner,
   2026-12-02): nothing says so.
+- Execute Command with "Open the app: No" is a SiriKit intent
+  (ExecuteCommandIntentHandler, in a-Shell's extension or in a-Shell itself,
+  both list it): its handler has 10 seconds, launch included (Apple, WWDC20
+  "Empower your intents"), then Shortcuts says "The operation took too long".
+  A refresh that asks Apple and the device can take longer. Execute Long
+  Command (iOS 27, a-Shell-LongCommands, read 2026-12-11) runs in a-Shell
+  itself (`allowedExecutionTargets [.main]`, `performBackgroundTask`) for as
+  long as it takes, if it reports progress: "iOS may cancel work that does
+  not report progress" (App Intents: about 30 s without). a-Shell's
+  `progress N/M text` reports it, found by the ios_system session it runs
+  in (outside Execute Long Command it does nothing); a cancel takes effect
+  only between commands. Clash Mi's ON/OFF (its control's
+  StartVPNServiceIntent) is a Shortcuts action too, but did not work in a
+  Shortcut on the owner's device (1.4.2); iOS's Set VPN connects any VPN
+  Settings › VPN lists, and goes on before it is connected.
 - Python 3.13 with every socket option, threads, `http.server`, `ssl`,
   `ctypes`; `cryptography` 3.4.8 built without Rust (only its OpenSSL
   bindings: no API newer than 3.4) and Pillow. Two Python interpreters can run
@@ -773,7 +840,7 @@ page's languages); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/` (Linux
 `tests/peers/` (the Rust peers). `docs/`: the website (`index.html`, `logo.png`,
 `icon.png`, `screens/`, `readme/` (README's pictures),
 `lang/` its languages, `install.sh` the install line's script,
-`loopback.sgmodule` Clash's loopback module) and the guides.
+`loopback.yaml` Clash Mi's loopback profile) and the guides.
 `.github/workflows/release.yml`: tests, then the release; `.github/FUNDING.yml`
 GitHub's Sponsor button.
 
@@ -804,6 +871,72 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.2 (1.4.2-alpha.1 to alpha.3 on the test branch) was tried by the
+owner on their device and released to main (2026-12-11: "Her şey tamam.
+Main'e pushla."): Refresh all from the Shortcut as Execute Long Command,
+Clash Mi with BariStore's profile. Clash Mi's ON/OFF did not work in the
+Shortcut ("clash shortcuts on/off çalışmıyor. set vpn'e geç"), so 1.4.2
+has, untested on device:
+
+- The Shortcuts' first step is iOS's Set VPN: Connect, Clash Mi (above),
+  in Options › Shortcuts, docs/shortcut.md and the website, every
+  language. Set VPN goes on before the VPN is connected: a task asks the
+  loopback again for up to 5 s (tests/test_device.py: a VPN up a second
+  later is waited for). That Set VPN connects Clash Mi in time is the
+  device's.
+
+1.4.2-alpha.3 on the test branch (2026-12-11; the owner on alpha.2:
+Refresh all works, "refresh düzeldi"; Clash Mi refused the profile,
+"Invalid yaml: proxies and proxy-providers not found"), untested on
+device:
+
+- The profile has `proxies: []` (above): Clash Mi's check reads the
+  text for those words alone. mihomo passes it (`-t`). The page's Add
+  manually showed the website's link, which main does not have yet: the
+  store's own now, from its branch. That Clash Mi takes the profile and
+  reaches the device are the device's.
+
+1.4.2-alpha.2 on the test branch (2026-12-11; the owner on alpha.1: the
+Shortcut still failed, with a-Shell closed from the app switcher too;
+Clash Mi chosen, its ON/OFF in Shortcuts, no Wait), untested on device:
+
+- Execute Command has 10 seconds (§ a-Shell): with a-Shell closed the
+  command refreshed in its extension and a refresh longer than that took
+  too long all the same. Refresh all is Execute Long Command now, and the
+  command reports its progress there (above); a store running in a-Shell
+  takes the task when the command runs in a-Shell itself. Checked on
+  Linux (tests/test_web.py): the count grows once a second with the
+  task's step, a-Shell's refusal stops the reports, a typed command makes
+  none, the words reach `progress` with no quote; a hidden store takes the
+  task only from its own process. Refresh all from the Shortcut works on
+  the owner's device (alpha.2); whether Execute Long Command runs while
+  the device is locked (Refresh by itself) is the device's.
+- Clash Mi with `docs/loopback.yaml` (above) in setup, Options › Loopback
+  VPN, the website, README and the guides, every language; the page
+  checked in Chromium (Loopback VPN with Add manually, Options › Shortcuts)
+  in English, Turkish, Arabic and Russian, the website in English, Turkish
+  and Japanese. That Clash Mi takes the link and reaches the device are
+  the device's.
+
+1.4.2-alpha.1 on the test branch (2026-12-11; the owner's screenshot:
+Refresh all from a Shortcut with a-Shell mini left in the app switcher;
+issue 48 may be the same), untested on device:
+
+- A Shortcut's task goes to the running store only while its page is in
+  front (above). Reproduced on Linux with the real server and the old
+  build, a-Shell's stop played by SIGSTOP and a Refresh all of 3 s: the
+  store took the task and stopped 1 s in, the command still waited at
+  40 s (the Shortcut's "took too long"), and the store, let go on,
+  refreshed ("Apps refreshed", as the owner saw); this build refreshes
+  in the command in 3 s. A store stopped before the command: 4.5 s, not
+  7; a store in front: its own task, as before; one left 1 s into its
+  task: "BariStore stopped answering." at 18.5 s, not 85.6
+  (tests/test_web.py: the page's front, the task's place, a stopped
+  store's 1.5 s). The page's hidden polls checked in Chromium (front
+  while shown, not once hidden, again once shown). Where a-Shell runs the
+  command on the device, and whether Execute Long Command needs progress
+  reported, are the device's.
 
 1.4.1 (2026-12-11; the owner's notes on 1.4.0's website and store, two
 users' comments; owner: "main'e pushla. 1.4.1 Yeni branch açma"), each
@@ -882,7 +1015,8 @@ untested on device:
   language; Clash with BariStore's module on the website, in setup and in
   Options. Checked: the TCP echo against a local listener, a Clash tunnel's
   198.18.0.1 found as a VPN (tests/test_device.py, test_pairing.py).
-  Clash's module and Karing are the device's.
+  Clash's module seen working by the owner (2026-12-10); Karing is the
+  device's.
 - The certificates could not be seen off Wi-Fi: the list Apple gave last
   is kept (`certificates.json`, forgotten at sign-out) and shown at once,
   "As Apple listed them on …", while Apple is asked again. A kept

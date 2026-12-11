@@ -2020,30 +2020,31 @@ async function useEnterprise() {
 
 // ---------------------------------------------------------------- the loopback VPN
 // BariStore reaches the device's services at 10.7.0.1, which a loopback VPN hands back to the device. LocalDevVPN did
-// (out of the App Store since 2026-12-10). Clash does with BariStore's module (docs/loopback.sgmodule): a Surge module
-// whose IP rewrite hands back every packet for 10.7.0.1, which Clash takes from its own install-module link (Clash's
-// module parser and its kernel's ip_rewrite.go, read 2026-12-10). Other VPNs with such a rule work as well.
-const CLASH_APP = "https://apps.apple.com/app/id6794257189", CLASH_MODULE = "https://barismd.github.io/BariStore/loopback.sgmodule";
-/** Clash asks for no profile (owner, 1.4.1): the module, the way to add it by hand and the other loopback VPNs are
- *  under Add manually, as on the website and in README. */
+// (out of the App Store since 2026-12-10), then Clash, which took it out (2026-12-11). Clash Mi (KaringX, open source,
+// mihomo) does with BariStore's profile (docs/loopback.yaml): mihomo's tun.loopback-address, which hands back TCP for
+// 10.7.0.1, and no proxy. Clash Mi takes it from its own install-config link (its SchemeHandler, read 2026-12-11);
+// a Shortcut connects it with iOS's Set VPN (its name in Settings › VPN is Clash Mi). Other VPNs with such a rule
+// work as well.
+const CLASHMI_APP = "https://apps.apple.com/app/id6744321968";
+/** The way to add it by hand and the other loopback VPNs are under Add manually, as on the website and in README. */
 VIEWS.loopback = (p) => {
   const step = (what, button = "") => `<li class="row"><div class="grow">${what}</div>${button}</li>`;
-  return pageHtml(t("Loopback VPN"), `<p class="foot" style="padding-top:0">${t("BariStore reaches the device through a VPN that hands back to it what BariStore sends. Clash does it with BariStore's module.")}</p>
+  return pageHtml(t("Loopback VPN"), `<p class="foot" style="padding-top:0">${t("BariStore reaches the device through a VPN that hands back to it what BariStore sends. Clash Mi does it with BariStore's profile.")}</p>
     <div class="card" style="padding:10px"><ol class="actions" style="margin:0">
-      ${step(t("Get Clash from the App Store."), `<button class="get" onclick="openOut(CLASH_APP)">${t("GET")}</button>`)}
-      ${step(t("Add BariStore's module in Clash: Add, then turn it on."), `<button class="get" onclick="addClashModule()">${t("Add")}</button>`)}
-      ${step(t("Connect Clash."))}
+      ${step(t("Get Clash Mi from the App Store."), `<button class="get" onclick="openOut(CLASHMI_APP)">${t("GET")}</button>`)}
+      ${step(t("Add BariStore's profile to Clash Mi."), `<button class="get" onclick="addClashMiProfile()">${t("Add")}</button>`)}
+      ${step(t("Choose it in Clash Mi and connect."))}
     </ol></div>
     <div class="card manual"><button class="li tap" aria-expanded="${!!p.manual}" onclick="cur().manual = !cur().manual; render()">
       <span class="grow t">${t("Add manually")}</span>${ic("right", "chev turn" + (p.manual ? " on" : ""))}</button>
-      ${p.manual ? `<div class="open"><p>${t("In Clash, Profiles › Modules › Add Module › Link:")}</p>
-        <div class="cmd"><code dir="ltr">${CLASH_MODULE.replace(/([^/])\/(?=[^/])/g, "$1/<wbr>")}</code><button class="get" onclick="copyText(CLASH_MODULE)">${t("Copy")}</button></div>
+      ${p.manual ? `<div class="open"><p>${t("In Clash Mi, Add Profile Link:")}</p>
+        <div class="cmd"><code dir="ltr">${esc(S.loopback_profile).replace(/([^/])\/(?=[^/])/g, "$1/<wbr>")}</code><button class="get" onclick="copyText(S.loopback_profile)">${t("Copy")}</button></div>
         <p class="muted">${t("LocalDevVPN, or another loopback VPN you already have, works too.")}</p></div>` : ""}</div>
-    ${foot(t("Clash does nothing else with this module: what is not for 10.7.0.1 goes as before."))}`);
+    ${foot(t("This profile uses no proxy: what is not for 10.7.0.1 goes straight out."))}`);
 };
 function openOut(url) { act("open_link", { url }).then((r) => { if (!r.ok || !r.message) toast(r.message || "Safari did not open.", true); }); }
-function addClashModule() {
-  act("clash_module").then((r) => { if (!r.ok || !r.message) toast(r.message || "Clash did not open. Get it from the App Store first.", true); });
+function addClashMiProfile() {
+  act("clashmi_profile").then((r) => { if (!r.ok || !r.message) toast(r.message || "Clash Mi did not open. Get it from the App Store first.", true); });
 }
 
 // ---------------------------------------------------------------- switching from Open Minis or rootshell
@@ -3393,11 +3394,15 @@ function removeScript(id, name) {
 const SHORTCUTS = [["home", "Home Screen"], ["refresh", "Refresh all"], ["auto", "Refresh by itself"], ["jit", "Open with JIT"]];
 VIEWS.shortcuts = (p) => {
   const step = (what, more) => `<li><div>${what}</div>${more ? `<div class="muted small">${more}</div>` : ""}</li>`;
-  // The VPN's own action (Clash's Start Clash runs in the background: Clash's ClashAppIntents).
-  const vpn = (more = t("In Clash: Start Clash.")) => step(t("Connect the loopback VPN"), more);
+  // iOS's own Set VPN (owner, 1.4.2: Clash Mi's ON/OFF did not work). It asks for the connection and goes on; no
+  // Wait after it: a task waits for the VPN itself (session.VPN_WAIT).
+  const vpn = (more = t("Set VPN: Connect, Clash Mi.")) => step(t("Connect the loopback VPN"), more);
   const cmd = (text) => `<div class="cmd"><code>${esc(text)}</code><button class="get" data-t="${esc(text)}" onclick="copyText(this.dataset.t)">${t("Copy")}</button></div>`;
   // a-Shell's action and its setting are in English (a-Shell is); Show More is iOS's.
-  const run = (command, open) => step(`<b>Execute Command</b> (${APP})`, `${cmd(command)}${t("Show More")} › Open the app: <b>${open}</b>`);
+  const run = (command, open) => step(`<b>Execute Command</b> <span style="white-space:nowrap">(${APP})</span>`, `${cmd(command)}${t("Show More")} › Open the app: <b>${open}</b>`);
+  // In the background as long as it takes (iOS 27; BariStore reports its progress): Execute Command there gives up
+  // after 10 s (owner, 1.4.1: "The operation took too long").
+  const runLong = (command) => step(`<b>Execute Long Command</b> <span style="white-space:nowrap">(${APP})</span>`, cmd(command));
   const card = (k, title, about, steps, after = "", more = "") => `<div class="shortcut" data-sc="${k}"><h3>${title}</h3>
     <p class="muted small">${about}</p><ol class="actions">${steps}</ol>${after ? `<p class="muted small">${after}</p>` : ""}${more}</div>`;
   // BariStore's apps, then LiveContainer's ("lc " before their identifier: `baristore openjit lc APP`).
@@ -3407,18 +3412,18 @@ VIEWS.shortcuts = (p) => {
   const opts = (list) => list.map((a) => `<option value="${esc(a.id)}"${a === pick ? " selected" : ""}>${esc(a.name)}</option>`).join("");
   const jit = pick ? `<li class="plain"><select class="pick" onchange="cur().app=this.value;render()" aria-label="${t("App")}">${opts(apps)}
       ${inLc.length ? `<optgroup label="${t("In LiveContainer")}">${opts(inLc)}</optgroup>` : ""}</select></li>
-      ${vpn()}${step(t("Wait: 3 seconds"))}${run("baristore openjit " + pick.id, "Yes")}`
+      ${vpn()}${run("baristore openjit " + pick.id, "Yes")}`
     : `<li class="plain"><div class="muted small">${t("Install an app first.")}</div></li>`;
-  return pageHtml(t("Shortcuts"), `<p class="foot" style="padding-top:0">${t("Made once in the Shortcuts app, with {0}'s Execute Command.", APP)}</p>
+  return pageHtml(t("Shortcuts"), `<p class="foot" style="padding-top:0">${t("Made once in the Shortcuts app, with {0}'s Execute Command and Execute Long Command.", APP)}</p>
     <div class="sctabs" role="tablist" aria-label="${t("Shortcuts")}">${SHORTCUTS.map(([k, label]) =>
       `<button role="tab" data-sc="${k}" aria-selected="${(p.card || "home") === k}" onclick="scShow(this.dataset.sc, true)">${t(label)}</button>`).join("")}</div>
     <div class="sccards" onscroll="scScrolled(this)">
     ${card("home", t("BariStore on the Home Screen"), t("Opens the store; while it runs, the running one."),
-      `${vpn(t("Optional: then it needs no tap. In Clash: Start Clash."))}${step(t("Wait: 1 second"), t("With step 1."))}${run("baristore", "Yes")}`,
+      `${vpn(t("Optional: then it needs no tap. Set VPN: Connect, Clash Mi."))}${run("baristore", "Yes")}`,
       t("Name it BariStore, then ⓘ › Add to Home Screen."),
       `<div class="scicon"><img src="icon.png" alt="BariStore" width="60" height="60"><span class="muted small">${t("Its icon: touch and hold it, Save to Photos, then choose it in Add to Home Screen.")}</span></div>`)}
     ${card("refresh", t("Refresh all"), t("Renews every app for 7 more days, in the background."),
-      `${vpn()}${step(t("Wait: 3 seconds"))}${run("baristore refresh", "No")}${step(t("Show Notification"), t("With the result of Execute Command: BariStore's answer."))}`,
+      `${vpn()}${runLong("baristore refresh")}${step(t("Show Notification"), t("With the result of Execute Long Command: BariStore's answer."))}`,
       t("A question only you can answer waits for BariStore's page."))}
     ${card("auto", t("Refresh by itself"), t("Runs Refresh all every day. Make Refresh all first."),
       `${step(t("Automation › New Automation"), t("Time of Day, Daily (or When Charger Is Connected), Run Immediately."))}
@@ -3948,7 +3953,8 @@ async function poll() {
   if (polling) return;
   polling = true;
   try {
-    const s = await api("/api/state");
+    // Hidden (a Picture in Picture keeps the page asking): BariStore knows it is not in front (web.py, front).
+    const s = await api("/api/state" + (document.hidden ? "?hidden" : ""));
     // A restarted server (after an update): start the page over.
     if (boot && s.boot !== boot) { location.reload(); return; }
     boot = s.boot;
