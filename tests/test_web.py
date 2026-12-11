@@ -353,6 +353,26 @@ class Web(unittest.TestCase):
             self.assertEqual(f.read(), b"<plist/>")
         self.assertFalse(self.action(action="save_export", name="../evil.txt", base64="AA==")["ok"])
 
+    def test_certificate_for_another_baristore(self):
+        # Export to BariStore on another device: the same .p12 named .bscert, which AirDrop does not hand to
+        # Settings as a profile (owner, 1.4.3); saved where Files shows it when the page has no share sheet.
+        import base64
+        from baristore.apple import portal as portal_mod
+        from baristore.sign import p12
+        ident, _, _ = helpers.identity()
+        self.app.signing_cert = lambda serial="": portal_mod.DevCert(ident.leaf, ident.key, "1A2B", "")
+        try:
+            f = self.app.export_certificate(True)
+            plain = self.app.export_certificate()
+        finally:
+            del self.app.signing_cert
+        self.assertEqual((f["name"], f["type"]), ("BariStore-Certificate.bscert", "application/octet-stream"))
+        self.assertEqual((plain["name"], plain["type"]), ("BariStore-Certificate.p12", "application/x-pkcs12"))
+        self.assertEqual(p12.open_p12(base64.b64decode(f["base64"]), f["password"])[0], ident.leaf)
+        got = self.action(action="save_export", name=f["name"], base64=f["base64"])
+        self.assertTrue(got["ok"])
+        self.assertIn("BariStore-Certificate.bscert", got["message"])
+
     def test_watch_makes_a_hung_listener_again(self):
         # A listener that takes connections but never answers (each check hangs until its timeout).
         w = web.Web(self.app, free_port(), KEY, lambda: None)

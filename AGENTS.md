@@ -13,20 +13,22 @@ How it works: `docs/how-it-works.md`; pairing: `docs/pairing.md`; Shortcuts:
 
 The other platforms (owner, 2026-12-01: "rootshell ve open minis artık
 indirilemesin, ancak hala bu platformlardan birini kullanan güncelleme
-alabilmeli"):
+alabilmeli"; since 1.4.3, owner, 2026-12-11: "Minis ve rootshell için sürüm
+yayınlamayı bırakalım. Desteği keselim. Kullanan kullanmaya devam etsin,
+branchları siliyorum ikisi için de"): no releases for them any more, their
+branches deleted, their code in the tags of their last builds.
 
-- **rootshell**: branch `rootshell` (main's history up to 1.2.3, then
-  **1.2.4**, its last build). Rust, wasm32-wasip1; its design notes are its
-  AGENTS.md (`git show rootshell:AGENTS.md`: behaviour ported, not code to
-  run here). Its builds update from the newest release with a
-  `baristore.wasm` (v1.2.4).
-- **Open Minis**: branch `minis` (1.0.0–1.1.2, then **1.1.3**, its last
+- **rootshell**: tag `v1.2.4` (main's history up to 1.2.3, then **1.2.4**,
+  its last build). Rust, wasm32-wasip1; its design notes are its AGENTS.md
+  (`git show v1.2.4:AGENTS.md`: behaviour ported, not code to run here). Its
+  builds update from the newest release with a `baristore.wasm` (v1.2.4).
+- **Open Minis**: tag `v1.1.3` (1.0.0–1.1.2, then **1.1.3**, its last
   build). Its builds update from `releases/latest/download/baristore-aarch64`,
-  so every release made after v1.1.3 carries 1.1.3's `baristore-aarch64` and
-  `.sha256` (main's and rootshell's CI copy them from v1.1.3).
+  which releases up to v1.4.2 carried (1.1.3's); since 1.4.3 they do not, and
+  its builds stay as they are.
 - Neither can be installed any more: the website's install line installs in
   a-Shell only and says where BariStore went anywhere else
-  (`docs/install.sh`); their branches' own install scripts say the same.
+  (`docs/install.sh`); their own install scripts said the same.
 - 1.1.3 and 1.2.4 change nothing else on their platforms: at every start their
   page says **BariStore works better in a-Shell** (it keeps working; updates,
   fixes, new features and support only in a-Shell, already the best BariStore;
@@ -255,10 +257,9 @@ alabilmeli"):
   changes: with the same one, the install line puts a new build in.
 - Releases (CI, `.github/workflows/release.yml`): a push to main that
   changes `baristore/` publishes `v<VERSION>` (a stable one as the latest
-  release) with 1.1.3's `baristore-aarch64` and `.sha256` from v1.1.3, for
-  Open Minis's updates; no `baristore.wasm`, so rootshell's builds stay on
-  v1.2.4. a-Shell's builds do not need the releases (they update from the
-  branch).
+  release), with no file (since 1.4.3: no `baristore-aarch64` for Open Minis,
+  no `baristore.wasm` for rootshell, above). a-Shell's builds do not need the
+  releases (they update from the branch).
 - The page and messages say "device", never "iPhone" (main's rule).
 - Device tests come in batches the owner runs; keep their effort low.
 - Messages short and plain (owner, 2026-12-01: "kısa ve öz olmalı. Lazımda
@@ -351,7 +352,16 @@ alabilmeli"):
   `lcapps.give_container` makes one first as LiveContainer's runApp does
   (`Data/Application/<UUID>/LCContainerInfo.plist`, `LCContainers` and
   `LCDataUUID` in its LCAppInfo.plist). Open opens it without JIT
-  (`livecontainer://livecontainer-launch?bundle-name=`).
+  (`livecontainer://livecontainer-launch?bundle-name=`). While it is read,
+  the list says so with a spinner, in a row over the apps last read or in
+  its empty card, and nowhere else (owner, 1.4.3: it said so above the list
+  too). An app with an update shows the new version, "Now …" under it, and
+  a circular arrow beside JIT that updates it (owner, 1.4.3: "Update" in
+  words left "Update: 3…" of the version); the versions wrap, never cut. An
+  app's page has the head of an app's page in Featured (owner, 1.4.3: its
+  buttons were not under its name, nor centred): the icon beside its name
+  and version, Open with JIT wide under them, Open small with
+  LiveContainer's icon, Update in words in its card below.
 - My Apps (owner, 1.4.0-alpha.5): its apps' card begins with a thin
   Refresh all row and ends with a thin In LiveContainer row (LiveContainer's
   icon, the number of updates), App IDs a card of its own; the foot says
@@ -393,8 +403,13 @@ alabilmeli"):
   WebKit's swipe off the page, and the page under it is drawn beside; the
   swipe from the screen's edge is WebKit's and cannot be held. The pane's
   own edge, beside the sidebar, starts it at once as iPadOS's split views
-  do (`#edge`, 22 px under the bar; owner, 1.4.0: a swipe from there did
-  nothing on the device). A page's bar (‹ and the page it goes back to, its
+  do (`#edge`, 30 px under the bar and the 30 px beside the sidebar; owner,
+  1.4.0: a swipe from there did nothing on the device). Its touches are
+  heard on the document, as the sources' rows' are, which work on the
+  device (owner, 1.4.3: still nothing from beside the sidebar): anywhere in
+  the pane, its bar and the margins beside the page too; a page under that
+  cannot be drawn leaves the background, the swipe goes on; `#edge` is
+  hidden while the page moves (Chromium painted the sidebar into it). A page's bar (‹ and the page it goes back to, its
   title once scrolled) is drawn over the page, not in it (`#bar`): in the
   page, WebKit stopped painting it once the page had slid in, though it
   could still be tapped (owner, alpha.1). Its title is centred between ‹
@@ -445,7 +460,10 @@ alabilmeli"):
   frameworks or intents), with the installed LiveContainer's app group;
   `Options.copy` keeps it for updates and refreshes.
 - Enterprise certificates (.p12 + .mobileprovision) sign instead of an Apple
-  ID (owner, 2026-12-01), or beside it, several of them (owner, 1.4.0, issue
+  ID (owner, 2026-12-01), named "certificates" on the page, the website and
+  README (owner, 1.4.3: "Enterprise certificate yerine certificate diyelim
+  (başka türlü sertifikalar da var)"; setup's Use a certificate instead,
+  Options › Certificates, Add a certificate), or beside it, several of them (owner, 1.4.0, issue
   41), `enterprise.py`: each in `enterprise/<serial>/` (1.3.x's one is moved
   there). With more than one way to sign, Install asks every time: the Apple
   ID on top (its App IDs left, how many reusable, its apps on the device),
@@ -599,11 +617,39 @@ alabilmeli"):
   than one) and the issue's text says where to paste it; the report is then
   not copied too (the clipboard holds one thing). Where the page cannot
   copy a picture, it says to add them with GitHub's own button.
+- **BariStore's source** (owner, 1.4.3: GitHub's API answered 403 now and
+  then, its rate limit, for the apps the store read from it; no unofficial
+  sources, "Nuvio Enhanced sayılmaz" as its own source is its own;
+  popular open-source apps not in the store yet, a project's own source as a
+  default where it has one; BariStore's announcements as its news):
+  `store.OWN`, the `altsource` branch's `apps.json` (raw.githubusercontent,
+  no API), made by its `build.py` from `config.json` and the projects'
+  releases (the API with Actions' token, as 1.4.2's picks read them: the
+  newest stable release with a stable tag and its asset, the `nightly` tag
+  as a track, the same warnings; Stremio from dl.strem.io's own source, its
+  IPA hashed once), every hour by `.github/workflows/altsource.yml` (GitHub
+  runs a schedule from main only; a push to `altsource` runs it at once). An
+  app that cannot be read keeps its last entry. Listed first in Sources
+  (`store.listed`), never removed or saved; a `baristore` beside an app
+  (`key`, `bundleIdentifier`, `copy`) and a version (`warning`) is read from
+  it alone: the keys and versions are 1.4.2's picks', so installed apps keep
+  their updates and no false one shows, and an installed app whose origin
+  was a pick or a retired source is BariStore's (`install.installed`). Its
+  `featuredApps` are the recommended ones. Its news has `localized` (a
+  language's title and caption, `told` on the page). In it: LiveContainer
+  (+ SideStore), LiveContainer2 and 3, SideStore, AltStore Classic, and
+  apps with no source of their own: Madeira, LinuxRunner, Stremio (its own
+  source is for AltStore PAL, Apple's encrypted packages). Andarium
+  (imxieyi/Kernarium's `sideload/source.json`) and LinPad
+  (fspecii/LinPad's `release/source.json`, owner: "linpad de ekler
+  misin?") joined the defaults; gorlev's Stremio source (unofficial) is
+  taken out once where it was a default (`store.RETIRED`), kept where added
+  again. Install to LiveContainer of its apps sends their IPA's address
+  (`livecontainer://install`), as the picks did.
 - **Sources** (owner, 2026-12-04): a source is tapped to see its own apps.
   ARMSX2, Nuvio, Nuvio Enhanced and Stremio joined the defaults (the
-  addresses their READMEs and site give; Stremio's own source is for AltStore
-  PAL, Apple's encrypted packages, so gorlev's, which serves Stremio's IPA
-  from dl.strem.io). One source is never listed twice: addresses are
+  addresses their READMEs and site give; Stremio's from BariStore's source
+  since 1.4.3, above). One source is never listed twice: addresses are
   compared as files (`store.address`: http or https, www., the case of a host
   or of a GitHub owner and repository, GitHub's raw, blob and refs/heads
   forms), one AltSource `identifier` is one source (a second address is kept
@@ -621,8 +667,8 @@ alabilmeli"):
   a time as it is scrolled, as Featured's (1.3.5-alpha.1, a user: a big
   source lagged and crashed the store; 795 rows drawn at once took 1.26 s
   and 300 ms a frame).
-- **News** (owner, 1.4.0: as SideStore's and AltStore's News; BariStore
-  posts none of its own): what the user's sources post (an AltSource's
+- **News** (owner, 1.4.0: as SideStore's and AltStore's News; BariStore's
+  own in its source since 1.4.3): what the user's sources post (an AltSource's
   `news`: title, caption, date, tintColor, imageURL, url, appID), newest
   first, ten a source (`store.parse_news`), kept beside the catalog
   (`news.json`; a source that does not answer keeps its own). News is a
@@ -653,7 +699,10 @@ meanwhile; Local Network asked before the first pairing; Wi-Fi checked at
 every pairing and every task with the device (1.2.0 kept the start's
 answer; JIT goes in Airplane Mode too since 1.4.0-alpha.2, § a-Shell); no knocking on every port on mobile data
 or with LocalDevVPN off (1.2.0/1.2.1); certificate export/import
-(.p12) and the certificate list; LiveContainer's certificate, its sources and
+(.p12; since 1.4.3 also as .bscert for BariStore on another device, as iOS
+takes a .p12 sent by AirDrop for a profile to install: Options › Apple ID ›
+Certificates, the same file under another name, imported as one) and the
+certificate list; LiveContainer's certificate, its sources and
 Install to LiveContainer (from a source, and of an added IPA); custom App IDs
 and reusing one; app icons the user picks; Increased Memory Limit; beta tracks
 and updates; one task at a time (here a busy store says so).
@@ -850,7 +899,7 @@ GitHub's Sponsor button.
   `for t in tests/test_*.py; do python3 -I "$t"; done`. With `ORACLE=<binary>`
   SRP, SipHash and OPACK are checked against the Rust build's code: copy them, then
   build `tests/peers/oracle`:
-  `mkdir -p tests/peers/oracle/main-src && for f in srp.rs siphash.rs pairing/opack.rs; do git show rootshell:src/$f > tests/peers/oracle/main-src/$(basename $f); done && (cd tests/peers/oracle && cargo build --release)`.
+  `mkdir -p tests/peers/oracle/main-src && for f in srp.rs siphash.rs pairing/opack.rs; do git show v1.2.4:src/$f > tests/peers/oracle/main-src/$(basename $f); done && (cd tests/peers/oracle && cargo build --release)`.
   `SMOLPEER=<binary>` (`tests/peers/smolpeer`, `cargo build --release`) runs
   the TCP stack against smoltcp; `BARISTORE_RUST=<rootshell's baristore, native>`
   compares signatures page for page. `SWITCH_FILE=<a file 1.2.4 or 1.1.3
@@ -871,6 +920,40 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.3-alpha.1 on the test branch (2026-12-11; the owner's requests after
+1.4.2), each untested on device:
+
+- BariStore's source (above): its apps no longer come from GitHub's API on
+  the device. Checked on Linux (tests/test_store.py): 1.4.2's catalog and
+  installed apps read with the source in the picks' place (the same keys,
+  no false update, the origin moved to it), a source that does not answer
+  keeping its apps, gorlev's taken out once, the extension read from it
+  alone, its news in the page's language; `build.py` run here for Stremio
+  (dl.strem.io); the projects' releases are read by the Action (GitHub's
+  API cannot be reached from here). The schedule runs once main has
+  `.github/workflows/altsource.yml`.
+- No releases for Open Minis and rootshell (above): `release.yml` attaches
+  no file, `docs/switching.md` and the guides point to their tags, the
+  install line says their stores keep working.
+- An iPad's swipe from beside the sidebar (above). Checked in Chromium at
+  1180×820 with touches: back from the strip, from the page, from its bar
+  and after a slow drag let go half-way; nothing from the sidebar, a move
+  up or down at the strip, or a short one; Arabic's strip on the right; the
+  bar's back still tapped. The device's own swipe is the device's.
+- In LiveContainer: the update's circular arrow and versions, reading in
+  the list alone, an app's page (above). Checked in Chromium at 320, 375,
+  390 and 1180 px with long versions (whole at 390, wrapping at 320) and in
+  WebKit (55-56 frames in 0.9 s, as before).
+- "Certificate" for "enterprise certificate", and the .bscert export
+  (above), every language; checked through the page's route
+  (tests/test_web.py: both names, the file read back as a PKCS#12).
+- Refresh's speed (owner: "Bir şey bulamazsan değiştirme"): compared with
+  SideStore, AltStore and AltServer, nothing found to change: what can be
+  asked at once is asked so, the quick refresh asks only for profiles, the
+  anisette headers and the device's connection are reused, LiveContainer's
+  icons are kept by version. Its time is the anisette server's, Apple's and
+  the device's.
 
 1.4.2 (1.4.2-alpha.1 to alpha.3 on the test branch) was tried by the
 owner on their device and released to main (2026-12-11: "Her şey tamam.

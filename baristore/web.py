@@ -627,10 +627,12 @@ def action(app, r, web):
             serial = _s(r, "serial")
             return started("Revoking a certificate", lambda a: a.revoke_certificate(serial))
         if name == "export_certificate":
+            bscert = r.get("bscert") is True
+
             def export(a):
-                f = a.export_certificate()
+                f = a.export_certificate(bscert)
                 a.offer_next({"label": "Share the file", "share": f})
-                return "BariStore-Certificate.p12 is ready. Its password:"
+                return "%s is ready. Its password:" % f["name"]
             return started("Exporting the certificate", export)
         if name == "import_certificate":
             data, password = _s(r, "base64"), _s(r, "password")

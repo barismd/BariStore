@@ -37,7 +37,7 @@
  "Help from the store": "Ajuda dentro da loja",
  "A few minutes, once.": "Alguns minutos, uma vez só.",
  "iPhone or iPad, iOS 27 or newer": "iPhone ou iPad com iOS 27 ou posterior",
- "A free Apple ID or an enterprise certificate": "Um ID Apple gratuito ou um certificado corporativo",
+ "A free Apple ID or a certificate": "Um ID Apple gratuito ou um certificado",
  "Open this page on your iPhone or iPad: BariStore is installed there.": "Abra esta página no seu iPhone ou iPad: o BariStore é instalado lá.",
  "Get the apps": "Obtenha os apps",
  "From the App Store.": "Na App Store.",
@@ -121,7 +121,7 @@
  "Drawn anew, as iOS draws its apps.": "Redesenhado no estilo dos apps do iOS.",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "Seus apps e as atualizações deles. Um toque, ou um atalho, abre um com JIT.",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "Cada app recebe o script de que precisa. Importe seu próprio .js, como no StikDebug.",
- "Install asks which to sign with: your Apple ID or an enterprise certificate.": "Instalar pergunta com qual assinar: seu ID Apple ou um certificado corporativo.",
+ "Install asks which to sign with: your Apple ID or a certificate.": "Instalar pergunta com qual assinar: seu ID Apple ou um certificado.",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "Relate um problema ou sugira algo em Opções › Ajuda: abre no GitHub, com o registro e fotos se você quiser.",
  "Tap Add to Clash Mi, then Add, choose it and connect.": "Toque em Adicionar ao Clash Mi, depois em Add; escolha-o e conecte."
 }

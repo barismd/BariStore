@@ -19,7 +19,7 @@ os.environ["BARISTORE_HOME"] = tempfile.mkdtemp(prefix="baristore-test-home-")
 from baristore import crypto  # noqa: E402
 from baristore.sign import codesign  # noqa: E402
 
-# rootshell's Rust build (debug: `cargo build` on branch rootshell) for the
+# rootshell's Rust build (debug: `cargo build` at tag v1.2.4) for the
 # differential tests; they skip without it.
 RUST = os.environ.get("BARISTORE_RUST")
 

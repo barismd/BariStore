@@ -1,0 +1,39 @@
+name: BariStore source
+
+# apps.json on the altsource branch: BariStore's AltSource, made by build.py
+# from each project's releases. The same file is on main, where GitHub runs
+# its schedule (every hour), and on the altsource branch, where a push runs
+# it at once (config.json or build.py changed). Its own pushes start no run.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [altsource]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: altsource
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: altsource
+      - name: Make apps.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 build.py
+      - name: Publish it
+        run: |
+          if git diff --quiet -- apps.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "apps.json: new releases" -- apps.json
+          git push -q origin HEAD:altsource

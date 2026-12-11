@@ -181,10 +181,12 @@ A session stays open while BariStore runs and is checked before it is used again
   certificate (the key is made on the device and never leaves it), registers App IDs and app groups, and gets
   provisioning profiles.
 - A free Apple ID has room for one development certificate. To use BariStore on a second device with the same
-  Apple ID, export the certificate there and import it here (Options › Apple ID › Certificates).
-- **An enterprise certificate instead** (setup's last link): a .p12 and its .mobileprovision. BariStore checks they
-  belong together, are not expired and cover this device, then signs every app with that profile and its
-  entitlements, asking Apple nothing (`enterprise.py`). Apps keep BariStore's identifiers (under its prefix for a
+  Apple ID, export the certificate there and import it here (Options › Apple ID › Certificates). **Export to
+  BariStore on another device** makes it a `.bscert`, the same file: sent by AirDrop, a `.p12` opens in Settings as
+  a profile to install, a `.bscert` stays in Files.
+- **A certificate instead** (setup's last link): a .p12 and its .mobileprovision, an enterprise one or another.
+  BariStore checks they belong together, are not expired and cover this device, then signs every app with that
+  profile and its entitlements, asking Apple nothing (`enterprise.py`). Apps keep BariStore's identifiers (under its prefix for a
   `TEAM.prefix.*` profile); a profile for a single App ID signs every app and its extensions with that App ID, as
   Feather does. Apps last as long as the profile; Refresh all only signs again apps that an Apple ID's
   certificate signed before: they are installed anew beside their old copy, which you delete.
@@ -223,8 +225,10 @@ A free Apple ID's profiles last 7 days. **Refresh all** (My Apps, `baristore ref
 
 ## Sources, updates and other apps
 
-- **Sources** are AltStore-format JSON files, beta tracks included. BariStore's own picks (AltStore, SideStore,
-  LiveContainer) come from their GitHub releases. Icons and screenshots are made small (Pillow) and kept.
+- **Sources** are AltStore-format JSON files, beta tracks included. BariStore's own source (the `altsource`
+  branch's `apps.json`, made again every hour by GitHub Actions from the projects' GitHub releases, so the store
+  never asks GitHub's API) has LiveContainer and its copies, SideStore, AltStore, the apps without a source of
+  their own, and BariStore's news. Icons and screenshots are made small (Pillow) and kept.
 - **Updates** compare each installed app with its source and its track.
 - **The update's own check** compares resolved paths: on iOS `/var` is a link to `/private/var`, and 1.2.4-alpha.1
   and alpha.2 refused to update themselves because the command and `$HOME` spelt the same folder each their way.
@@ -325,9 +329,9 @@ for t in tests/test_*.py; do python3 -I "$t"; done
 
 Three independent implementations take part when they are built; without them those tests skip:
 
-- `ORACLE`: the Rust build's own SRP, SipHash and OPACK (branch `rootshell`) (`tests/peers/oracle`; AGENTS.md says how to build it).
+- `ORACLE`: the Rust build's own SRP, SipHash and OPACK (tag `v1.2.4`) (`tests/peers/oracle`; AGENTS.md says how to build it).
 - `SMOLPEER`: smoltcp as the device's TCP (`tests/peers/smolpeer`, `cargo build --release`).
-- `BARISTORE_RUST`: the Rust build's `baristore` (branch `rootshell`) built natively, to compare signatures page for page.
+- `BARISTORE_RUST`: the Rust build's `baristore` (tag `v1.2.4`) built natively, to compare signatures page for page.
 
 OpenSSL checks the TLS-PSK client, the PKCS#12 files, the CSR and the CMS signatures. A stand-in for the device's
 RemotePairing service runs pair-verify, the tunnel and the first packet of a connection through it; a stand-in for

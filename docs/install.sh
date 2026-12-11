@@ -14,16 +14,16 @@
 #
 # Open Minis's old line (wget -qO- <this address> | sh) and rootshell's
 # (sh -c "$(curl -fsSL <this address>)") reach this script too: BariStore is
-# no longer installed there (owner, 2026-12-01). An install there keeps
-# working and updating (1.1.3, 1.2.4, from the releases), and its Options ›
-# Switch to a-Shell brings everything here. a-Shell names itself in
+# no longer installed there (owner, 2026-12-01), nor supported (1.4.3). An
+# install there keeps working, and its Options › Switch to a-Shell (1.1.3,
+# 1.2.4) brings everything here. a-Shell names itself in
 # TERM_PROGRAM, as BariStore reads it (baristore/ashell.py); a-Shell mini too.
 
 if [ "$TERM_PROGRAM" != "a-Shell" ]; then
   echo "BariStore now runs in a-Shell or a-Shell mini (free on the App Store)."
   echo "Open one of them and run this line there:"
   echo "  curl -fsSL https://barismd.github.io/BariStore/install.sh | sh"
-  echo "BariStore already on Open Minis or rootshell? It keeps working and updating."
+  echo "BariStore already on Open Minis or rootshell? It keeps working."
   echo "Its Options > Switch to a-Shell takes everything along: no setup again."
   exit 0
 fi
