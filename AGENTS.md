@@ -180,11 +180,13 @@ alabilmeli"):
 - The page's Options › Shortcuts is the website's (owner,
   2026-12-02): buttons side by side above cards that scroll sideways.
 - The Shortcuts (docs/shortcut.md, the website, the page's Options ›
-  Shortcuts) begin with Connect the loopback VPN, Clash Mi's ON/OFF set to
-  ON, which goes on only once Clash Mi is connected: no Wait after it
-  (owner, 1.4.2-alpha.2: "Wait 3 seconds'a gerek yok. Clash açılmadan
-  execute'a geçmeyecek zaten"; its StartVPNServiceIntent waits for the
-  connection, up to 30 s). Refresh all is then Execute Long Command
+  Shortcuts) begin with Connect the loopback VPN, iOS's own **Set VPN**:
+  Connect, Clash Mi (the name Clash Mi gives its VPN in Settings › VPN,
+  its AppUtils.getName), each language's iOS name for it (owner, 1.4.2:
+  Clash Mi's ON/OFF "çalışmıyor. set vpn'e geç"). No Wait after it (owner,
+  1.4.2-alpha.2: "Wait 3 seconds'a gerek yok"): Set VPN asks for the
+  connection and goes on, and a task asks the loopback again for up to
+  5 s (`session.VPN_WAIT`; it was two tries, about 2 s). Refresh all is then Execute Long Command
   `baristore refresh` and Show Notification; Open an app with JIT and the
   Home Screen one Execute Command with Open the app: Yes (the Home Screen
   one's VPN step optional).
@@ -217,7 +219,8 @@ alabilmeli"):
   SideStore (a profile or Clash Mi's Overwrite with that line: LiveContainer
   issue 1478, tom-snow/Sidestore-ClashMi); a Poki user's Clash Mi did not
   reach the device after a restart until LocalDevVPN had once (Poki issue
-  528). Untested on device: Clash Mi, Karing, any other VPN.
+  528). Clash Mi with this profile reaches the device (owner, 1.4.2-alpha.3:
+  "Her şey tamam"). Untested on device: Karing, any other VPN.
   Clash (Clash - Rule Based Proxy), BariStore's VPN in 1.4.0 and 1.4.1 with
   a Surge module (`[IP Rewrite] 10.7.0.1 = reflect`; on device, owner,
   2026-12-10), took its loopback away on iOS (its Telegram channel,
@@ -571,7 +574,7 @@ alabilmeli"):
   Clash Mi, "loopback VPN", LiveContainer, App ID, the JIT scripts, a source's tracks as
   it names them, "Nightly" too: owner, 1.3.4-alpha.2, "gecelik"), commands
   and what other apps show in English (Execute Command, Open the app,
-  Execute Long Command, Clash Mi's ON/OFF and Add Profile Link, Buy me a coffee, GitHub Sponsors, the old
+  Execute Long Command, Clash Mi's Add Profile Link, Buy me a coffee, GitHub Sponsors, the old
   builds' Switch to a-Shell) stay English.
   Arabic right to left; a tag or an identifier there takes its own
   direction, and chevrons point the other way. Anisette: Automatic or Manual.
@@ -764,7 +767,9 @@ successful try; pairing without it is untested.
   `progress N/M text` reports it, found by the ios_system session it runs
   in (outside Execute Long Command it does nothing); a cancel takes effect
   only between commands. Clash Mi's ON/OFF (its control's
-  StartVPNServiceIntent) is a Shortcuts action too.
+  StartVPNServiceIntent) is a Shortcuts action too, but did not work in a
+  Shortcut on the owner's device (1.4.2); iOS's Set VPN connects any VPN
+  Settings › VPN lists, and goes on before it is connected.
 - Python 3.13 with every socket option, threads, `http.server`, `ssl`,
   `ctypes`; `cryptography` 3.4.8 built without Rust (only its OpenSSL
   bindings: no API newer than 3.4) and Pillow. Two Python interpreters can run
@@ -866,6 +871,20 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.2 (1.4.2-alpha.1 to alpha.3 on the test branch) was tried by the
+owner on their device and released to main (2026-12-11: "Her şey tamam.
+Main'e pushla."): Refresh all from the Shortcut as Execute Long Command,
+Clash Mi with BariStore's profile. Clash Mi's ON/OFF did not work in the
+Shortcut ("clash shortcuts on/off çalışmıyor. set vpn'e geç"), so 1.4.2
+has, untested on device:
+
+- The Shortcuts' first step is iOS's Set VPN: Connect, Clash Mi (above),
+  in Options › Shortcuts, docs/shortcut.md and the website, every
+  language. Set VPN goes on before the VPN is connected: a task asks the
+  loopback again for up to 5 s (tests/test_device.py: a VPN up a second
+  later is waited for). That Set VPN connects Clash Mi in time is the
+  device's.
 
 1.4.2-alpha.3 on the test branch (2026-12-11; the owner on alpha.2:
 Refresh all works, "refresh düzeldi"; Clash Mi refused the profile,

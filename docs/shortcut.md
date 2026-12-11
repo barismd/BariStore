@@ -13,13 +13,12 @@ Command** (iOS 27) runs the command in the background for as long as it takes, B
 and gives its output to the Shortcut. Execute Command with **No** gives up after 10 seconds ("The operation took too
 long").
 
-The first step connects your loopback VPN with its app's own action: in Clash Mi, **ON/OFF** set to **ON** (it
-connects the profile chosen in Clash Mi, and the Shortcut goes on once it is connected); in LocalDevVPN, **Connect
-LocalDevVPN**.
+The first step connects your loopback VPN with iOS's own **Set VPN**: **Connect**, and the VPN as Settings › VPN
+names it (**Clash Mi**, or LocalDevVPN). BariStore waits a few seconds for it to connect.
 
 ## BariStore on the Home Screen
 
-1. **Connect the loopback VPN** (Clash Mi's ON/OFF: ON). Optional: then it needs no tap.
+1. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi). Optional: then it needs no tap.
 2. **Execute Command** (a-Shell): `baristore`, Open the app: **Yes**.
 
 Name it **BariStore**, then ⓘ › **Add to Home Screen**. While BariStore runs, it shows the running store.
@@ -31,7 +30,7 @@ in **Add to Home Screen**.
 
 Free Apple ID apps last 7 days. This renews them all in one tap and keeps their data.
 
-1. **Connect the loopback VPN** (Clash Mi's ON/OFF: ON)
+1. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi)
 2. **Execute Long Command** (a-Shell): `baristore refresh`
 3. **Show Notification**: the result of Execute Long Command.
 
@@ -55,7 +54,7 @@ Once a day keeps 7-day apps going. Off Wi-Fi it does not refresh: Refresh all's 
 
 ## Open an app with JIT
 
-1. **Connect the loopback VPN** (Clash Mi's ON/OFF: ON)
+1. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi)
 2. **Execute Command** (a-Shell): `baristore openjit` and the app's identifier, Open the app: **Yes**. For example
    `baristore openjit com.kdt.livecontainer.ABCDE12345`; Options › Shortcuts › Open with JIT gives it for
    each app. An app inside LiveContainer: `baristore openjit lc` and its identifier, as My Apps › In

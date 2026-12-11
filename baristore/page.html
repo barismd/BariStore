@@ -2023,7 +2023,8 @@ async function useEnterprise() {
 // (out of the App Store since 2026-12-10), then Clash, which took it out (2026-12-11). Clash Mi (KaringX, open source,
 // mihomo) does with BariStore's profile (docs/loopback.yaml): mihomo's tun.loopback-address, which hands back TCP for
 // 10.7.0.1, and no proxy. Clash Mi takes it from its own install-config link (its SchemeHandler, read 2026-12-11);
-// a Shortcut connects it with its ON/OFF action. Other VPNs with such a rule work as well.
+// a Shortcut connects it with iOS's Set VPN (its name in Settings › VPN is Clash Mi). Other VPNs with such a rule
+// work as well.
 const CLASHMI_APP = "https://apps.apple.com/app/id6744321968";
 /** The way to add it by hand and the other loopback VPNs are under Add manually, as on the website and in README. */
 VIEWS.loopback = (p) => {
@@ -3393,9 +3394,9 @@ function removeScript(id, name) {
 const SHORTCUTS = [["home", "Home Screen"], ["refresh", "Refresh all"], ["auto", "Refresh by itself"], ["jit", "Open with JIT"]];
 VIEWS.shortcuts = (p) => {
   const step = (what, more) => `<li><div>${what}</div>${more ? `<div class="muted small">${more}</div>` : ""}</li>`;
-  // The VPN's own action (Clash Mi's ON/OFF, its control's intent, connects the profile chosen there and goes on only
-  // once it is connected: no Wait after it; owner, 1.4.2-alpha.2).
-  const vpn = (more = t("In Clash Mi: ON/OFF, ON.")) => step(t("Connect the loopback VPN"), more);
+  // iOS's own Set VPN (owner, 1.4.2: Clash Mi's ON/OFF did not work). It asks for the connection and goes on; no
+  // Wait after it: a task waits for the VPN itself (session.VPN_WAIT).
+  const vpn = (more = t("Set VPN: Connect, Clash Mi.")) => step(t("Connect the loopback VPN"), more);
   const cmd = (text) => `<div class="cmd"><code>${esc(text)}</code><button class="get" data-t="${esc(text)}" onclick="copyText(this.dataset.t)">${t("Copy")}</button></div>`;
   // a-Shell's action and its setting are in English (a-Shell is); Show More is iOS's.
   const run = (command, open) => step(`<b>Execute Command</b> <span style="white-space:nowrap">(${APP})</span>`, `${cmd(command)}${t("Show More")} › Open the app: <b>${open}</b>`);
@@ -3418,7 +3419,7 @@ VIEWS.shortcuts = (p) => {
       `<button role="tab" data-sc="${k}" aria-selected="${(p.card || "home") === k}" onclick="scShow(this.dataset.sc, true)">${t(label)}</button>`).join("")}</div>
     <div class="sccards" onscroll="scScrolled(this)">
     ${card("home", t("BariStore on the Home Screen"), t("Opens the store; while it runs, the running one."),
-      `${vpn(t("Optional: then it needs no tap. In Clash Mi: ON/OFF, ON."))}${run("baristore", "Yes")}`,
+      `${vpn(t("Optional: then it needs no tap. Set VPN: Connect, Clash Mi."))}${run("baristore", "Yes")}`,
       t("Name it BariStore, then ⓘ › Add to Home Screen."),
       `<div class="scicon"><img src="icon.png" alt="BariStore" width="60" height="60"><span class="muted small">${t("Its icon: touch and hold it, Save to Photos, then choose it in Add to Home Screen.")}</span></div>`)}
     ${card("refresh", t("Refresh all"), t("Renews every app for 7 more days, in the background."),

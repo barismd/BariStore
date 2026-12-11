@@ -31,6 +31,8 @@ from . import rppairing, tls_psk, xpc
 from .tcp import Reassembler, Stack, TcpError
 
 LOOPBACK = "10.7.0.1"
+# How long a task waits for the loopback VPN to hand back what it sends (route).
+VPN_WAIT = 5
 PAIRING_PORT = 49152
 
 NO_WIFI = "Not on Wi-Fi. Join Wi-Fi and try again."
@@ -208,14 +210,16 @@ def route(airplane=False):
     if netinfo.wifi_joined() is False and not (airplane and netinfo.cellular_up() is False):
         log("device: not on Wi-Fi (no en interface has an IPv4 address)%s" % (", and mobile data is on" if airplane else ""))
         return NO_WIFI_JIT if airplane else NO_WIFI
-    # Two tries: back in the foreground, the first can go nowhere while
-    # the VPN comes back (the owner's log, 1.1.0).
-    for _ in range(2):
-        if looped(0.6):
-            return None
-        log("device: nothing came back from %s" % LOOPBACK)
+    # Asked again for VPN_WAIT seconds: back in the foreground the first try
+    # can go nowhere while the VPN comes back (the owner's log, 1.1.0), and a
+    # Shortcut's Set VPN asks for the connection and goes on at once.
+    end = time.monotonic() + VPN_WAIT
+    while not looped(0.6):
+        if time.monotonic() >= end:
+            log("device: nothing came back from %s in %d s" % (LOOPBACK, VPN_WAIT))
+            return NO_VPN
         time.sleep(0.3)
-    return NO_VPN
+    return None
 
 
 ANSWERED, CLOSED, SILENT = "answered", "closed", "silent"

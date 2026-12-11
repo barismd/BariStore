@@ -762,6 +762,22 @@ class Finding(unittest.TestCase):
         session.udp_echo = lambda host, data, wait: True
         self.assertTrue(session.looped(0.2), "every packet reflected, as LocalDevVPN does")
 
+    def test_a_vpn_still_connecting_is_waited_for(self):
+        # A Shortcut's Set VPN asks for the connection and goes on (1.4.2): the task asks again for VPN_WAIT seconds.
+        os.environ.pop("BARISTORE_DEVICE", None)
+        real = session.netinfo.wifi_joined, session.looped, session.VPN_WAIT
+        self.addCleanup(lambda: (setattr(session.netinfo, "wifi_joined", real[0]), setattr(session, "looped", real[1]),
+                                 setattr(session, "VPN_WAIT", real[2])))
+        session.netinfo.wifi_joined = lambda: True
+        up = time.monotonic() + 1.0
+        session.looped = lambda wait: time.monotonic() >= up
+        self.assertIsNone(session.route(), "connected a second later")
+        session.looped = lambda wait: False
+        session.VPN_WAIT = 0.5
+        started = time.monotonic()
+        self.assertEqual(session.route(), session.NO_VPN)
+        self.assertLess(time.monotonic() - started, 1.5)
+
     def test_one_search_for_everyone(self):
         os.environ.pop("BARISTORE_DEVICE", None)
         calls, release = [], threading.Event()
