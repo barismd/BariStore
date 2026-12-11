@@ -117,12 +117,13 @@
  "What's new": "新機能",
  "Add to Clash": "Clashに追加",
  "Make Clash a loopback VPN": "Clashをloopback VPNにする",
- "Or in Clash, Profiles › Modules › Add Module › Link:": "またはClashで Profiles › Modules › Add Module › Link：",
+ "Add manually": "手動で追加",
+ "In Clash, Profiles › Modules › Add Module › Link:": "Clashで Profiles › Modules › Add Module › Link：",
  "LocalDevVPN, or another loopback VPN you already have, works too.": "LocalDevVPNや、すでにお持ちの他のloopback VPNでも動作します。",
  "Drawn anew, as iOS draws its apps.": "iOS純正のAppと同じスタイルで描き直しました。",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "そのAppとアップデート。ワンタップかショートカットで、JITで開きます。",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "各Appに必要なスクリプトが使われます。StikDebugと同じく、独自の.jsも読み込めます。",
  "Install asks which to sign with: your Apple ID or an enterprise certificate.": "インストール時に署名の方法を選べます：Apple IDかエンタープライズ証明書。",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "オプション › ヘルプで問題を報告したり提案したりできます：GitHubで開き、必要ならログと写真も添えられます。",
- "Tap Add to Clash, then Add, and connect Clash. If it asks for a profile, add a blank one.": "「Clashに追加」、続けてAddをタップし、Clashを接続します。プロファイルを求められたら、空のものを追加してください。"
+ "Tap Add to Clash, then Add, and connect Clash.": "「Clashに追加」、続けてAddをタップし、Clashを接続します。"
 }

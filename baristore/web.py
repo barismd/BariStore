@@ -27,9 +27,9 @@ from .sign import bundle
 HEAD_WAIT = 15      # a request's head must come this soon (browsers open connections ahead of need)
 BODY_WAIT = 60      # an upload that sends nothing for this long has stopped
 PIECE = 4 << 20
-# BariStore's module for Clash (docs/loopback.sgmodule), from the branch this build updates from.
 # The photos a report may carry (the page's limit too).
 PHOTOS = 4
+# BariStore's module for Clash (docs/loopback.sgmodule), from the branch this build updates from.
 LOOPBACK_MODULE = "https://raw.githubusercontent.com/%s/%s/docs/loopback.sgmodule" % (REPOSITORY, BRANCH)
 
 

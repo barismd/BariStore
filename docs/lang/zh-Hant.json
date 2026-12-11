@@ -117,12 +117,13 @@
  "What's new": "新功能",
  "Add to Clash": "加入到 Clash",
  "Make Clash a loopback VPN": "把 Clash 設為 loopback VPN",
- "Or in Clash, Profiles › Modules › Add Module › Link:": "或者在 Clash 中：Profiles › Modules › Add Module › Link：",
+ "Add manually": "手動加入",
+ "In Clash, Profiles › Modules › Add Module › Link:": "在 Clash 中：Profiles › Modules › Add Module › Link：",
  "LocalDevVPN, or another loopback VPN you already have, works too.": "LocalDevVPN 或你已有的其他 loopback VPN 同樣可用。",
  "Drawn anew, as iOS draws its apps.": "按 iOS 內建 App 的樣子重新繪製。",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "它的 App 及其更新。點一下或一個捷徑，即可用 JIT 打開。",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "每個 App 都會用上它需要的腳本。匯入你自己的 .js，與 StikDebug 相同。",
  "Install asks which to sign with: your Apple ID or an enterprise certificate.": "安裝時會詢問用哪個簽署：你的 Apple ID 或企業憑證。",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "在「選項 › 幫助」中報告問題或提出建議：將在 GitHub 上打開，可附帶日誌和照片。",
- "Tap Add to Clash, then Add, and connect Clash. If it asks for a profile, add a blank one.": "點一下「加入到 Clash」，再點一下 Add，然後連接 Clash。如果要求設定檔，請加入一個空白設定檔。"
+ "Tap Add to Clash, then Add, and connect Clash.": "點一下「加入到 Clash」，再點一下 Add，然後連接 Clash。"
 }

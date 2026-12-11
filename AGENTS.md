@@ -196,7 +196,12 @@ alabilmeli"):
   show the same. That LocalDevVPN, or another loopback VPN the user
   already has, works too is one sentence there, on the website and in
   README; no other app is named (owner, 1.4.0: "uzun bir açıklama yapmak
-  yerine ... onların da çalışacağını söylememiz yeterli").
+  yerine ... onların da çalışacağını söylememiz yeterli"). Clash asks for
+  no profile (owner, 1.4.1: "Profil istemiyor"; nowhere says it does). The
+  module's link to paste in Clash (Profiles › Modules › Add Module › Link,
+  with Copy) and that sentence are under **Add manually ›**, closed, on the
+  website, the page's Loopback VPN and README (owner, 1.4.1: "Her yerde bu
+  şekilde olsun bu menü").
   Clash with BariStore's module works on device (owner, 2026-12-10).
   Untested on device: Karing, any other VPN.
 - The pairing code is made when the device sends pair-setup M1 and shown in
@@ -308,7 +313,9 @@ alabilmeli"):
   Refresh all row and ends with a thin In LiveContainer row (LiveContainer's
   icon, the number of updates), App IDs a card of its own; the foot says
   only "Touch and hold an app for more." In LiveContainer's foot says only
-  that shared and locked apps are not shown.
+  that shared and locked apps are not shown. The updates banner above it
+  has its glyph, number and chevron in the rows' columns (owner, 1.4.1:
+  "Simetrik değiller").
 - My Apps' row is the icon in its ring, the name, the version and the time
   left in short ("6 days left", one line; days rounded, so a fresh 7-day app
   says 7) (owner, 2026-12-02: "No extensions" there, and the time left
@@ -347,7 +354,9 @@ alabilmeli"):
   nothing on the device). A page's bar (‹ and the page it goes back to, its
   title once scrolled) is drawn over the page, not in it (`#bar`): in the
   page, WebKit stopped painting it once the page had slid in, though it
-  could still be tapped (owner, alpha.1). Lists that grow (My Apps, a
+  could still be tapped (owner, alpha.1). Its title is centred between ‹
+  and what is on the other side and cut before it reaches either (`fitBar`;
+  owner, 1.4.1: a source's long name ran over ‹ Sources). Lists that grow (My Apps, a
   source's apps, Featured's, search, news, Updates, App IDs, Reuse, an
   app's versions) show 30 rows, then 30 more as they are scrolled
   (`batched`; owner, alpha.2: "kaydırdıkça yüklenilsin"); pictures load as
@@ -498,7 +507,12 @@ alabilmeli"):
   `bundle._drop_missing_sinf_paths`). A bundle keeps the keychain access
   groups it came signed with, under this team, those its profile allows,
   as AltStore and SideStore sign it (1.3.6-alpha.2, issue 36:
-  LiveContainer's 128).
+  LiveContainer's 128). An app that came signed with app groups gets the
+  first of them under this team (`group.x` as `group.x.TEAM`, assigned to
+  its App IDs, in its profile and ALTAppGroups), as AltStore and SideStore
+  give them (1.4.1; a user: LinPad, iSH's code, failed at its file system
+  with BariStore and not with Feather: its AppGroup.m reads the group from
+  its own signature, and without one it has no container for its Linux).
 - **Languages** (owner, 2026-12-04: English, Spanish, Portuguese, Turkish,
   Chinese, Arabic, Japanese, Russian, French, "hem sitede hem uygulamada",
   right, in place and consistent, nothing translated that need not be): the
@@ -555,7 +569,11 @@ alabilmeli"):
   (owner, 1.4.0-alpha.5: a source could only be removed at the end of its
   apps). The row follows the finger from where the swipe began, Delete
   riding its trailing edge, and a row held is lit, not faded (owner, 1.4.0:
-  the swipe was not smooth; a press's fade showed the red through it). A source's apps come 30 at
+  the swipe was not smooth; a press's fade showed the red through it). The
+  row and Delete move by `translate` alone and settle together (owner,
+  1.4.1: still laggy, low fps: Delete moved by layout at every frame, the
+  row's width was read at every move, and a press's transition took the
+  row's, which jumped back when let go). A source's apps come 30 at
   a time as it is scrolled, as Featured's (1.3.5-alpha.1, a user: a big
   source lagged and crashed the store; 795 rows drawn at once took 1.26 s
   and 300 ms a frame).
@@ -787,6 +805,50 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.1 (2026-12-11; the owner's notes on 1.4.0's website and store, two
+users' comments; owner: "main'e pushla. 1.4.1 Yeni branch açma"), each
+from its cause, untested on device:
+
+- My Apps' updates banner: its number and chevron sat 4 and 2 px right of
+  In LiveContainer's, its glyph and text 2 and 12 px left of the rows'.
+  The same columns now (measured in Chromium and WebKit); the website's
+  and README's My Apps pictures have the new banner (the old picture with
+  the banner rendered again pasted in, the rest as it was).
+- A source's long name ran over ‹ Sources once scrolled: the title is
+  measured between the bar's sides (`fitBar`). Checked at 375, 390 and
+  1180 px, Arabic too, and on an app's page (its Install on the right).
+- The source rows' swipe lagged (the owner's recording: about 30 frames a
+  second while dragged, the row jumping back when let go): above. In
+  Chromium with touches no layout during a drag (0.87 a move before) and
+  the row and Delete together as they settle; in WebKit 29 frames in the
+  0.45 s of the settle. A full swipe still asks, a tap still closes.
+- Clash's profile sentence is gone and Add manually holds the rest
+  (above), every language; the website's code boxes start where their
+  step's text does (they were 44 px to its left on a phone) and break a
+  long link where a 320 px screen needs it.
+- The website's screens tabs ran over each other in Turkish and Russian at
+  375 and 390 px: where one row does not hold the names they take two,
+  three and two (`fitSeg`); checked in all ten languages from 320 to 1280
+  px, with a scan for anything else running out of its box (Russian's
+  title at 320 px, smaller now).
+- Sign-in's anisette servers: new.ani.sidestore.io did not answer a user's
+  signing (they chose another server in Options) nor here; the list is now
+  the servers that answered every check here on 2026-12-10 first
+  (ani3.stikstore.app, ani2.stikstore.app, ani2.iloader.app,
+  anisette.lillq.me: four sign-in checks of each claim from a fresh
+  identity, Apple answering for a made-up account), then ani.iloader.app,
+  ani.jkcoxson.com and mac-ani.jkcoxson.com (timeouts, 502 or up to 26 s);
+  anisette.lillq.me is SideStore's list's and SideInstaller's, ani2.iloader
+  iloader's. A store signed in through new.ani keeps it for its saved
+  session (its tokens belong to that identity); signing in again tries it
+  first, then the list.
+- LinPad (a user, iPadOS 27.0.1: it failed at its file system with
+  BariStore, not with Feather): its group, as above. Checked by signing
+  its IPA (LinPad 1.0, `iSH ARM64`, group.com.valentinneagu.ish.arm64)
+  here against a fake portal: the app's App ID gets
+  group.com.valentinneagu.ish.arm64.TEAM, its signature and ALTAppGroups
+  carry it. Apple's answer and LinPad's start are the device's.
 
 1.4.0 (1.4.0-alpha.1 to alpha.5 on the test branch) was released to main
 by the owner (2026-12-10: "Bittiğinde 1.4.0 main'e pushla yeni branch

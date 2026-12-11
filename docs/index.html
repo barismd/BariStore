@@ -108,6 +108,9 @@ section { padding: 72px 0 0; }
 .seg button { flex: 1 1 auto; min-width: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.15;
   color: var(--text); padding: 7px 10px; border-radius: 8px; cursor: pointer; transition: background .2s; }
 :lang(ru) .seg button, :lang(tr) .seg button, :lang(fr) .seg button, :lang(es) .seg button, :lang(pt) .seg button { font-size: 12px; padding-inline: 5px; }
+/* In two rows where one does not hold the names (owner, 1.4.1: Turkish and Russian ran over each other). */
+.seg.wrapped { flex-wrap: wrap; }
+.seg.wrapped button { flex-basis: 30%; min-width: auto; }
 .seg button[aria-selected="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 .caption { font-size: 15px; color: var(--muted); min-height: 1.5em; text-align: center; }
 
@@ -158,9 +161,15 @@ details.feat p { padding-inline-start: 62px; margin-top: -4px; }
 .apps .or { align-self: center; color: var(--muted); font-size: 14px; }
 .cmd { display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--term); color: #E4EAFF;
   border-radius: 16px; padding: 10px; padding-inline-start: 16px; }
-.cmd code { flex: 1; min-width: 0; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.cmd code { flex: 1; min-width: 0; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .cmd code::before { content: "$ "; color: #6F7DA6; }
 .cmd.link code::before { content: none; }
+/* Clash's module by hand, and the other loopback VPNs: under Add manually › (owner, 1.4.1), as in the store. */
+.manual summary { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 4px 0; color: var(--acc); font-size: 15px; }
+.manual summary::after { position: static; width: 7px; height: 7px; margin: 0; border-color: currentColor; transform: rotate(-45deg); }
+[dir="rtl"] .manual summary::after { transform: rotate(135deg); }
+.manual[open] summary::after { transform: rotate(45deg); margin: 0; }
+.manual p { padding: 0; }
 .copy { flex: none; min-width: 76px; height: 36px; border: 0; border-radius: 999px; background: #2B54C4; color: #fff;
   font: 600 15px system-ui, -apple-system, sans-serif; cursor: pointer; transition: background .2s; }
 .copy.done { background: var(--good); }
@@ -260,14 +269,14 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
   .steps > li { padding: 18px 16px; padding-inline-start: 60px; }
   .steps > li + li::before { inset-inline-start: 60px; }
   .steps > li::after { inset-inline-start: 16px; top: 16px; }
-  .cmd { flex-direction: column; align-items: stretch; padding: 14px; margin-inline-start: -44px; }
+  .cmd { flex-direction: column; align-items: stretch; padding: 14px; }
   .cmd code { font-size: 13.5px; }
   .seg button { padding: 7px 6px; }
 }
 @media (max-width: 374px) {
   .brand span { display: none; }
-  .seg { flex-wrap: wrap; justify-content: center; }
   .hero h1 { font-size: 38px; }
+  :lang(ru) .hero h1 { font-size: 34px; }
 }
 </style>
 </head>
@@ -392,11 +401,12 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: s
           <a href="https://apps.apple.com/app/id6794257189"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/></svg>Clash</a>
         </div></li>
       <li id="loopback"><h3 data-t>Make Clash a loopback VPN</h3>
-        <p data-t>Tap Add to Clash, then Add, and connect Clash. If it asks for a profile, add a blank one.</p>
+        <p data-t>Tap Add to Clash, then Add, and connect Clash.</p>
         <div class="apps"><a href="clash://install-module?url=https%3A%2F%2Fbarismd.github.io%2FBariStore%2Floopback.sgmodule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-t>Add to Clash</span></a></div>
-        <p data-t>Or in Clash, Profiles › Modules › Add Module › Link:</p>
-        <div class="cmd link"><code id="module" dir="ltr">https://barismd.github.io/<wbr>BariStore/<wbr>loopback.sgmodule</code><button class="copy" type="button" data-copy="module">Copy</button></div>
-        <p class="muted" data-t>LocalDevVPN, or another loopback VPN you already have, works too.</p></li>
+        <details class="manual"><summary data-t>Add manually</summary>
+          <p data-t>In Clash, Profiles › Modules › Add Module › Link:</p>
+          <div class="cmd link"><code id="module" dir="ltr">https://barismd.github.io/<wbr>BariStore/<wbr>loopback.sgmodule</code><button class="copy" type="button" data-copy="module">Copy</button></div>
+          <p data-t>LocalDevVPN, or another loopback VPN you already have, works too.</p></details></li>
       <li><h3 data-t>Paste this line into a-Shell</h3>
         <div class="cmd"><code id="cmd" dir="ltr">curl -fsSL https://barismd.github.io/<wbr>BariStore/<wbr>install.sh | sh</code><button class="copy" type="button" data-copy="cmd">Copy</button></div></li>
       <li><h3 data-t>Type <code>baristore</code></h3>
@@ -548,6 +558,7 @@ async function useLanguage(code) {
   document.getElementById("langname").textContent = LANGUAGES.find(([c]) => c === code)[1];
   copyButtons.forEach((b) => { b.textContent = t("Copy"); });
   showShot(shot);
+  fitSeg();
 }
 const langSelect = document.getElementById("lang");
 langSelect.innerHTML = LANGUAGES.map(([c, name]) => `<option value="${c}">${name}</option>`).join("");
@@ -577,6 +588,13 @@ function showShot(i) {
   document.getElementById("caption").textContent = t(captions[shot]);
 }
 segs.forEach((b, k) => b.addEventListener("click", () => { picked = true; showShot(k); }));
+const seg = document.querySelector(".seg");
+function fitSeg() {
+  seg.classList.remove("wrapped");
+  if (seg.scrollWidth > seg.clientWidth + 1 || segs.some((b) => b.scrollWidth > b.clientWidth + 1)) seg.classList.add("wrapped");
+}
+addEventListener("resize", fitSeg);
+document.fonts?.ready.then(fitSeg);
 const phone = document.getElementById("phone");
 let x0 = null;
 phone.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
@@ -634,7 +652,7 @@ copyButtons.forEach((b) => b.addEventListener("click", async () => {
 let wanted = "";
 try { wanted = localStorage.getItem("lang") || ""; } catch (e) {}
 const first = LANGUAGES.some(([c]) => c === wanted) ? wanted : languageOf(navigator.languages || [navigator.language]);
-if (first === "en") langSelect.value = "en"; else useLanguage(first);
+if (first === "en") { langSelect.value = "en"; fitSeg(); } else useLanguage(first);
 </script>
 </body>
 </html>

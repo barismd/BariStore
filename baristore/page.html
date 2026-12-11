@@ -122,23 +122,24 @@ h2.sec .all { margin-inline-start: auto; font-size: 16px; font-weight: 500; colo
 .photos .ph button svg.i { width: 14px; height: 14px; stroke-width: 2.6; }
 .photos .addph { display: grid; place-items: center; color: var(--acc); background: var(--soft); }
 .photos .addph input { position: absolute; inset: 0; opacity: 0; font-size: 0; }
-/* A row swiped toward its start shows Delete behind it (Sources), as iOS's lists do; the row moves with `translate`,
-   which a press's scale leaves alone. */
+/* A row swiped toward its start shows Delete behind it (Sources), as iOS's lists do. The row, and Delete riding its
+   trailing edge, move by `translate` alone (a press's scale leaves it alone), each a layer of its own while they
+   move, and settle together (owner, 1.4.1: the swipe lagged: Delete was moved by layout at every frame, and a
+   press's transition took the row's, which jumped back). */
 .swipe { position: relative; overflow: hidden; }
 .swipe + .swipe::before { content: ""; position: absolute; z-index: 2; top: 0; inset-inline-start: var(--sep, 16px); inset-inline-end: 0; height: .5px; background: var(--line); }
-.swipe > .li { z-index: 1; background: var(--card); touch-action: pan-y; transition: translate .35s var(--ease), transform .25s var(--ease), opacity .25s; }
-.swipe > .li.dragging { transition: none; }
+.swipe > .li.tap { z-index: 1; background: var(--card); touch-action: pan-y; transition: translate .3s var(--ease), background-color .2s; }
 .swipe.open > .li { translate: -88px 0; }
 [dir=rtl] .swipe.open > .li { translate: 88px 0; }
-.swipe { --sx: 0px; }
-.swipe.open { --sx: -88px; }
 .swipe .del { position: absolute; inset: 0; background: var(--bad); color: #fff; font-size: 16px; font-weight: 600; visibility: hidden;
-  transition: visibility 0s .35s; }
+  transition: visibility 0s .3s; }
 .swipe.open .del, .swipe.drag .del { visibility: visible; transition: none; }
-/* Delete rides the row's trailing edge, as iOS's does (it showed clipped from its start). */
-.swipe .del span { position: absolute; top: 0; bottom: 0; width: 88px; inset-inline-start: calc(100% + var(--sx)); display: grid; place-items: center;
-  transition: inset-inline-start .35s var(--ease); }
-.swipe.drag .del span { transition: none; }
+.swipe .del span { position: absolute; top: 0; bottom: 0; width: 88px; inset-inline-start: 100%; display: grid; place-items: center;
+  transition: translate .3s var(--ease); }
+.swipe.open .del span { translate: -88px 0; }
+[dir=rtl] .swipe.open .del span { translate: 88px 0; }
+.swipe.drag > .li.tap, .swipe.drag .del span { transition: none; }
+.swipe.drag > .li.tap, .swipe.drag .del span, .swipe.settle > .li.tap, .swipe.settle .del span { will-change: translate; }
 /* Held, a row is lit as iOS's lists light it: a press's fade showed Delete's red through it (owner, 1.4.0). */
 .swipe > .li.tap.press { transform: none; opacity: 1; background: var(--chip); }
 .li .t { font-size: 17px; }
@@ -360,8 +361,10 @@ img.fade.ok { opacity: 1; }
 .srcl .ell + span { flex: none; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- my apps */
-.banner { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 6px 16px 0; padding: 12px 14px; border-radius: 18px;
+/* Its glyph, number and chevron in the columns of the rows under it (owner, 1.4.1: they were not aligned). */
+.banner { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 6px 16px 0; padding: 12px 16px; border-radius: 18px;
   background: var(--soft); color: var(--acc); font-weight: 650; text-align: start; }
+.banner > svg.i:first-child { width: 30px; }
 .banner.quiet { background: var(--card); color: var(--text); font-weight: 400; }
 .banner .n, .li .val .n { min-width: 24px; height: 24px; border-radius: 12px; background: var(--acc); color: var(--bg); font-size: 13px; display: grid;
   place-items: center; padding: 0 7px; font-weight: 700; }
@@ -395,6 +398,14 @@ img.fade.ok { opacity: 1; }
 .actions li.row { display: flex; align-items: center; gap: 10px; min-height: 30px; }
 .actions li.row::before { top: 50%; transform: translateY(-50%); }
 .actions .cmd { background: var(--card); }
+/* Loopback VPN › Add manually: a › that turns down as it opens. */
+.manual > .li, .manual > .li .chev { color: var(--acc); }
+.turn { transition: rotate .3s var(--spring); }
+.turn.on { rotate: 90deg; }
+[dir="rtl"] .turn.on { rotate: -90deg; }
+.manual .open { padding: 0 16px 14px; font-size: 15px; line-height: 1.4; }
+.manual .open p { margin: 0; }
+.manual .open .cmd { margin: 8px 0 10px; }
 /* BariStore's icon for the Shortcut, to be kept with a long press (owner, 1.4.0-alpha.2). */
 .scicon { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .scicon img { flex: none; width: 60px; height: 60px; border-radius: 14px; -webkit-touch-callout: default; }
@@ -1313,6 +1324,17 @@ function navBar(mid = "", end = "") {
     <div class="mid">${mid}</div>${end ? `<div class="end">${end}</div>` : ""}</div>`;
   return '<div class="navgap"></div>';
 }
+/** The bar's title centred between ‹ and what is on the other side, cut before it reaches either (owner, 1.4.1: a
+ *  source's long name ran over ‹ Sources). Measured without transforms: its buttons scale in once scrolled. */
+function fitBar() {
+  const nav = $("#bar .nav"), mid = nav?.querySelector(".mid");
+  if (!mid) return;
+  const w = nav.clientWidth;
+  let side = 0;
+  for (const el of nav.querySelectorAll(":scope > .back, :scope > .end"))
+    side = Math.max(side, Math.min(el.offsetLeft + el.offsetWidth, w - el.offsetLeft));
+  mid.style.width = Math.max(0, w - 2 * (Math.max(side, 8) + 8)) + "px";
+}
 /** A page's name, for the ‹ of the page over it. */
 function pageTitle(p) {
   if (p.kind === "home") return needsSetup() ? "BariStore" : tabName(tab);
@@ -2001,17 +2023,23 @@ async function useEnterprise() {
 // (out of the App Store since 2026-12-10). Clash does with BariStore's module (docs/loopback.sgmodule): a Surge module
 // whose IP rewrite hands back every packet for 10.7.0.1, which Clash takes from its own install-module link (Clash's
 // module parser and its kernel's ip_rewrite.go, read 2026-12-10). Other VPNs with such a rule work as well.
-const CLASH_APP = "https://apps.apple.com/app/id6794257189";
-VIEWS.loopback = () => {
+const CLASH_APP = "https://apps.apple.com/app/id6794257189", CLASH_MODULE = "https://barismd.github.io/BariStore/loopback.sgmodule";
+/** Clash asks for no profile (owner, 1.4.1): the module, the way to add it by hand and the other loopback VPNs are
+ *  under Add manually, as on the website and in README. */
+VIEWS.loopback = (p) => {
   const step = (what, button = "") => `<li class="row"><div class="grow">${what}</div>${button}</li>`;
-  return pageHtml(t("Loopback VPN"), `<p class="foot" style="padding-top:0">${t("BariStore reaches the device through a VPN that hands back to it what BariStore sends. Clash does it with BariStore's module.")}
-    ${t("LocalDevVPN, or another loopback VPN you already have, works too.")}</p>
+  return pageHtml(t("Loopback VPN"), `<p class="foot" style="padding-top:0">${t("BariStore reaches the device through a VPN that hands back to it what BariStore sends. Clash does it with BariStore's module.")}</p>
     <div class="card" style="padding:10px"><ol class="actions" style="margin:0">
       ${step(t("Get Clash from the App Store."), `<button class="get" onclick="openOut(CLASH_APP)">${t("GET")}</button>`)}
       ${step(t("Add BariStore's module in Clash: Add, then turn it on."), `<button class="get" onclick="addClashModule()">${t("Add")}</button>`)}
       ${step(t("Connect Clash."))}
     </ol></div>
-    ${foot(t("If Clash asks for a profile, add a blank one. Clash does nothing else with this module: what is not for 10.7.0.1 goes as before."))}`);
+    <div class="card manual"><button class="li tap" aria-expanded="${!!p.manual}" onclick="cur().manual = !cur().manual; render()">
+      <span class="grow t">${t("Add manually")}</span>${ic("right", "chev turn" + (p.manual ? " on" : ""))}</button>
+      ${p.manual ? `<div class="open"><p>${t("In Clash, Profiles › Modules › Add Module › Link:")}</p>
+        <div class="cmd"><code dir="ltr">${CLASH_MODULE.replace(/([^/])\/(?=[^/])/g, "$1/<wbr>")}</code><button class="get" onclick="copyText(CLASH_MODULE)">${t("Copy")}</button></div>
+        <p class="muted">${t("LocalDevVPN, or another loopback VPN you already have, works too.")}</p></div>` : ""}</div>
+    ${foot(t("Clash does nothing else with this module: what is not for 10.7.0.1 goes as before."))}`);
 };
 function openOut(url) { act("open_link", { url }).then((r) => { if (!r.ok || !r.message) toast(r.message || "Safari did not open.", true); }); }
 function addClashModule() {
@@ -2307,30 +2335,33 @@ document.addEventListener("touchmove", (e) => {
   if (!d.on) {
     if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { rowSwipe = null; return; }
     if (Math.abs(dx) < 8) return;
-    // From where it turned into a swipe: the row does not jump by the slop.
+    // From where it turned into a swipe: the row does not jump by the slop. Its width is read once: a read at
+    // every move made the page lay itself out again.
     d.on = true;
     d.x0 = e.touches[0].clientX;
-    d.row.classList.add("dragging");
+    d.w = d.row.offsetWidth;
+    d.label = d.row.parentNode.querySelector(".del span");
     d.row.classList.remove("press");
+    clearTimeout(d.row.parentNode.settled);
+    d.row.parentNode.classList.remove("settle");
     d.row.parentNode.classList.add("drag");
   }
   e.preventDefault();
-  const w = d.row.offsetWidth, x = Math.min(0, d.base + (e.touches[0].clientX - d.x0) * sign), full = -x > w * 0.6;
+  const x = Math.min(0, d.base + (e.touches[0].clientX - d.x0) * sign), full = -x > d.w * 0.6;
   if (full !== d.full) { d.full = full; if (full) haptic(); }
   d.x = x;
-  d.row.style.translate = `${sign * x}px 0`;
-  d.row.parentNode.style.setProperty("--sx", x + "px");
+  d.row.style.translate = d.label.style.translate = `${sign * x}px 0`;
 }, { passive: false });
 const endRowSwipe = () => {
   const d = rowSwipe;
   rowSwipe = null;
   if (!d?.on) return;
-  d.row.classList.remove("dragging");
-  d.row.parentNode.classList.remove("drag");
-  d.row.parentNode.style.removeProperty("--sx");
-  d.row.style.translate = "";
-  d.row.dataset.swiped = Date.now();
   const wrap = d.row.parentNode;
+  wrap.classList.remove("drag");
+  wrap.classList.add("settle");
+  wrap.settled = setTimeout(() => wrap.classList.remove("settle"), 350);
+  d.row.style.translate = d.label.style.translate = "";
+  d.row.dataset.swiped = Date.now();
   if (d.full) { openSwipe = wrap.dataset.k; wrap.classList.add("open"); wrap.querySelector(".del").click(); }
   else if (-d.x > 44) { openSwipe = wrap.dataset.k; wrap.classList.add("open"); }
   else if (wrap.classList.contains("open")) closeSwipe();
@@ -3677,7 +3708,7 @@ function render() {
     barHtml = "";
     const html = view ? view(p) : "";
     if (drawn.get(page) !== html) { morph(page, html); fitText(); }
-    if (drawn.get(bar) !== barHtml) morph(bar, barHtml);
+    if (drawn.get(bar) !== barHtml) { morph(bar, barHtml); bar.hidden = !barHtml; fitBar(); }
     bar.hidden = !barHtml;
     // The tab bar is the tabs' homes' only (owner, 1.4.0-alpha.1); it comes back with the page slid in, at once after
     // a swipe (the picture swiped showed it).
@@ -3764,7 +3795,7 @@ function placeLens() {
   if (lensX === null) { void lens.offsetWidth; lens.style.transition = ""; }
   lensX = x;
 }
-addEventListener("resize", () => { lensX = null; placeLens(); fitText(); });
+addEventListener("resize", () => { lensX = null; placeLens(); fitText(); fitBar(); });
 document.fonts?.ready.then(() => { placeLens(); fitText(); });
 // The lens can be held and slid to another tab; a tap still taps its button. Where the bar and its tabs are is
 // measured once, when the slide starts; each frame it closes on the finger by a part of the way (by time, at any

@@ -217,14 +217,24 @@ def livecontainer_group(team):
 
 
 def group_for(original_main, team, ipa):
-    """Apps whose own code needs an app group (and reads ALTAppGroups), with
-    the group id each looks up (behaviour as documented by nab138/isideload)."""
+    """The app group an app is given: for apps whose own code reads
+    ALTAppGroups, the group id each looks up (behaviour as documented by
+    nab138/isideload); for any other app that came signed with app groups,
+    the first of them under this team, as AltStore and SideStore give an
+    app its groups (FetchProvisioningProfilesOperation: the group's
+    identifier, a dot, the team's). An app that finds its group in its own
+    entitlements has no container without one: iSH's AppGroup.m, and LinPad
+    after it, whose Linux system lives there (a user, on 1.4.0: LinPad
+    failed at its file system, Feather's copy did not)."""
     base = original_main.removesuffix(".Beta")
     if base == "com.kdt.livecontainer" and has_sidestore_framework(ipa):
         return "group.com.SideStore.SideStore.%s" % team
     if base in ("com.SideStore.SideStore", "com.rileytestut.AltStore", "com.kdt.livecontainer"):
         return "group.%s.%s" % (original_main, team)
-    return None
+    own = ipa.signed_app_groups()
+    if not own:
+        return None
+    return own[0] if own[0].endswith("." + team) else "%s.%s" % (own[0], team)
 
 
 def new_identifier(original, team):
@@ -547,6 +557,8 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
         sh.on_device.append(ids[main.dir])
     group = livecontainer_group(team) if opts.copy else group_for(main.id, team, ipa)
     group_id = portal.group_id(team, group) if group else None
+    if group:
+        log("install: app group %s%s" % (group, "" if group_id else " refused"))
     status("Profile%s for %s" % ("" if len(own) == 1 else "s", main.name))
 
     def profile_for(b):

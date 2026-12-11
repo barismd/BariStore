@@ -40,6 +40,7 @@ class Entry:
 
 
 APP, EXTENSION, FRAMEWORK = "app", "extension", "framework"
+APP_GROUPS = "com.apple.security.application-groups"
 
 
 def bundle_kind(name):
@@ -315,6 +316,7 @@ class Ipa:
         self.files = {}
         self.order = []
         self.left_out = 0
+        self._entitlements = {}
         z = archive(path)
         try:
             infos = []
@@ -454,8 +456,32 @@ class Ipa:
         """The entitlements the Mach-O at `path` came signed with (a fat
         one's first 64-bit slice), {} when none can be read; asked before it
         is signed again. A thin one's signature is read from `reader`, the
-        archive, at the end of the file."""
+        archive, at the end of the file (a compressed one is read through:
+        kept for the entry, which an app's groups and its signing both ask)."""
         entry = self.files[path]
+        kept = self._entitlements.get(path)
+        if kept and kept[0] is entry:
+            return kept[1]
+        found = self._read_entitlements(entry, reader)
+        self._entitlements[path] = (entry, found)
+        return found
+
+    def signed_app_groups(self):
+        """The app groups (`com.apple.security.application-groups`) the app
+        came signed with, else the first extension that has some: their own
+        identifiers, in their order."""
+        bundles = sorted((b for b in self.bundles() if b.kind != FRAMEWORK), key=lambda b: b.depth())
+        with zipfile.ZipFile(self.path) as reader:
+            for b in bundles:
+                groups = self.signed_entitlements(b.dir + "/" + b.executable, reader).get(APP_GROUPS)
+                found = [g for g in groups if isinstance(g, str) and g.startswith("group.") and len(g) > 6] \
+                    if isinstance(groups, list) else []
+                if found:
+                    return found
+        return []
+
+    @staticmethod
+    def _read_entitlements(entry, reader):
         try:
             if entry.streamed is None:
                 data = entry.data

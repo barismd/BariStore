@@ -117,12 +117,13 @@
  "What's new": "Что нового",
  "Add to Clash": "Добавить в Clash",
  "Make Clash a loopback VPN": "Сделайте Clash loopback VPN",
- "Or in Clash, Profiles › Modules › Add Module › Link:": "Или в Clash: Profiles › Modules › Add Module › Link:",
+ "Add manually": "Добавить вручную",
+ "In Clash, Profiles › Modules › Add Module › Link:": "В Clash: Profiles › Modules › Add Module › Link:",
  "LocalDevVPN, or another loopback VPN you already have, works too.": "LocalDevVPN или другой loopback VPN, который у вас уже есть, тоже подойдёт.",
  "Drawn anew, as iOS draws its apps.": "Перерисован в стиле приложений iOS.",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "Его приложения и их обновления. Одно касание или быстрая команда открывает приложение с JIT.",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "Каждое приложение получает нужный ему скрипт. Импортируйте свой .js, как в StikDebug.",
  "Install asks which to sign with: your Apple ID or an enterprise certificate.": "При установке выбирается, чем подписать: вашим Apple ID или корпоративным сертификатом.",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "Сообщите о проблеме или предложите идею в «Параметры › Справка»: откроется GitHub, с журналом и фото, если хотите.",
- "Tap Add to Clash, then Add, and connect Clash. If it asks for a profile, add a blank one.": "Коснитесь «Добавить в Clash», затем Add, и подключите Clash. Если он попросит профиль, добавьте пустой."
+ "Tap Add to Clash, then Add, and connect Clash.": "Коснитесь «Добавить в Clash», затем Add, и подключите Clash."
 }

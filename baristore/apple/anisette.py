@@ -22,16 +22,22 @@ import uuid
 from .. import http, state
 from ..log import line as log
 
-# macOS-library servers in siboot's (SideInstaller Auto's) order, then the
-# Windows-library ones (win.ani.sidestore.io left out in 1.4.0: HTTP 502 since
-# 2026-11-30, issue 40; SideStore's live list still brings it if it is back).
+# Servers on Apple's macOS or Windows library from SideStore's live list,
+# iloader's and SideInstaller's, in the order they answered on 2026-12-10
+# (four sign-in checks of each claim from a fresh identity: the first four
+# every time in about 4 s; ani.iloader.app and mac-ani.jkcoxson.com timed out
+# or answered 502 twice, ani.jkcoxson.com took up to 26 s). Left out:
+# new.ani.sidestore.io (it did not answer a user's signing on 1.4.0, nor
+# here on 2026-12-10) and win.ani.sidestore.io (HTTP 502 since 2026-11-30,
+# issue 40); SideStore's live list still brings them if they are back.
 SERVERS = [
-    "https://new.ani.sidestore.io",
-    "https://mac-ani.jkcoxson.com",
-    "https://ani.iloader.app",
     "https://ani3.stikstore.app",
-    "https://ani.jkcoxson.com",
     "https://ani2.stikstore.app",
+    "https://ani2.iloader.app",
+    "https://anisette.lillq.me",
+    "https://ani.iloader.app",
+    "https://ani.jkcoxson.com",
+    "https://mac-ani.jkcoxson.com",
 ]
 
 AKD_USER_AGENT = "akd/1.0 CFNetwork/808.1.4"

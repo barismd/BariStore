@@ -27,7 +27,7 @@ import helpers  # noqa: E402
 from baristore import app as app_mod, crypto, http, install, log, store  # noqa: E402
 from baristore.apple import anisette, gsa, portal  # noqa: E402
 from baristore.device import services  # noqa: E402
-from baristore.sign import bundle, p12  # noqa: E402
+from baristore.sign import bundle, codesign, p12  # noqa: E402
 
 SRC = {"url": "https://s", "name": "S", "error": ""}
 
@@ -409,7 +409,14 @@ class FakePortal:
     each one's profile, with Increased Memory Limit once asked for."""
 
     def __init__(self, cert):
-        self.cert, self.added, self.profiles, self.memory = cert, [], [], set()
+        self.cert, self.added, self.profiles, self.memory, self.groups = cert, [], [], set(), {}
+
+    def group_id(self, team, group):
+        return "grp-" + group
+
+    def assign_group(self, team, app, group_id):
+        self.groups[app.identifier] = group_id[4:]
+        return True
 
     def add_app_id(self, team, identifier, name):
         self.added.append(identifier)
@@ -424,6 +431,8 @@ class FakePortal:
                 "get-task-allow": True, "com.apple.developer.team-identifier": team}
         if app.identifier in self.memory:
             ents[install.INCREASED_MEMORY] = True
+        if app.identifier in self.groups:
+            ents[bundle.APP_GROUPS] = [self.groups[app.identifier]]
         d = {"AppIDName": app.name, "Entitlements": ents, "DeveloperCertificates": [self.cert],
              "ExpirationDate": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7)}
         return b"\x30\x80" + plistlib.dumps(d) + b"\x00\x00"
@@ -464,6 +473,36 @@ class MainProfile(unittest.TestCase):
         ctx = install.Context(None, None, team, "UDID", "Device", None, lambda *a: "Cancel", reuse, previous)
         holder = [install.Shared(self.cert, list(existing), list(on_device))]
         return install.prepare_and_sign(ctx, holder, self.ipa, opts, lambda s: None, lambda s, p: None)
+
+    def test_an_app_keeps_its_own_group(self):
+        """An app that came signed with app groups gets the first under this
+        team, as AltStore and SideStore give it: iSH and LinPad find their
+        container by the group in their own entitlements."""
+        ident = helpers.identity()[0]
+        came = lambda groups: codesign.sign_macho(helpers.macho(0x8000), codesign.Target(
+            "x", {bundle.APP_GROUPS: groups}), ident)
+        info = lambda id_, exe: plistlib.dumps({"CFBundleIdentifier": id_, "CFBundleExecutable": exe,
+                                                "CFBundleShortVersionString": "1.0"})
+        for groups, wanted in ((["group.com.valentinneagu.ish.arm64", "group.b"],
+                                "group.com.valentinneagu.ish.arm64." + self.TEAM),
+                               (["x", "group.b." + self.TEAM], "group.b." + self.TEAM), (["x", "group."], None)):
+            self.portal = FakePortal(self.cert.der)
+            d = helpers.scratch("groups")
+            self.addCleanup(helpers.rmtree, d)
+            self.ipa = os.path.join(d, "a.ipa")
+            helpers.make_ipa(self.ipa, [(self.MAIN + "/Info.plist", info("com.a", "A"), 0o644),
+                                        (self.MAIN + "/A", came(groups), 0o755),
+                                        (self.WIDGET + "/Info.plist", info("com.a.widget", "W"), 0o644),
+                                        (self.WIDGET + "/W", helpers.macho(0x8000), 0o755)])
+            prepared = self.sign(install.Options())
+            main = "com.a." + self.TEAM
+            self.assertEqual(self.portal.groups, {main: wanted, main + ".widget": wanted} if wanted else {})
+            with zipfile.ZipFile(prepared.path) as z:
+                for d, exe in ((self.MAIN, "A"), (self.WIDGET, "W")):
+                    ents = plistlib.loads(helpers.blob_at(z.read(d + "/" + exe), 5)[8:])
+                    self.assertEqual(ents.get(bundle.APP_GROUPS), [wanted] if wanted else None, d)
+                    self.assertEqual(plistlib.loads(z.read(d + "/Info.plist")).get("ALTAppGroups"),
+                                     [wanted] if wanted else None, d)
 
     def test_one_app_id_signs_the_extensions(self):
         prepared = self.sign(install.Options(increased_memory=True, main_profile=True))

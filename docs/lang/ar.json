@@ -117,12 +117,13 @@
  "What's new": "الجديد",
  "Add to Clash": "أضف إلى Clash",
  "Make Clash a loopback VPN": "اجعل Clash ‏loopback VPN",
- "Or in Clash, Profiles › Modules › Add Module › Link:": "أو في Clash: ‏Profiles › Modules › Add Module › Link:",
+ "Add manually": "إضافة يدويًا",
+ "In Clash, Profiles › Modules › Add Module › Link:": "في Clash: ‏Profiles › Modules › Add Module › Link:",
  "LocalDevVPN, or another loopback VPN you already have, works too.": "يعمل أيضًا LocalDevVPN أو أي loopback VPN آخر لديك بالفعل.",
  "Drawn anew, as iOS draws its apps.": "أُعيد رسمه على طريقة تطبيقات iOS.",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "تطبيقاته وتحديثاتها. لمسة واحدة، أو اختصار، تفتح أحدها باستخدام JIT.",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "يحصل كل تطبيق على السكربت الذي يحتاجه. استورد ملف ‎.js الخاص بك، كما في StikDebug.",
  "Install asks which to sign with: your Apple ID or an enterprise certificate.": "يسأل التثبيت بأيهما يوقّع: معرف Apple أو شهادة مؤسسية.",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "أبلغ عن مشكلة أو اقترح شيئًا من الخيارات › المساعدة: يُفتح على GitHub، مع السجل والصور إن أردت.",
- "Tap Add to Clash, then Add, and connect Clash. If it asks for a profile, add a blank one.": "اضغط أضف إلى Clash، ثم Add، وشغّل اتصال Clash. إذا طلب ملف تعريف، فأضف ملفًا فارغًا."
+ "Tap Add to Clash, then Add, and connect Clash.": "اضغط أضف إلى Clash، ثم Add، وشغّل اتصال Clash."
 }
