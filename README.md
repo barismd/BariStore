@@ -23,4 +23,5 @@ news. Apps with a source of their own are offered through that source
 Beside an app, `baristore` says what BariStore keeps it as: its key in the
 catalog, its identifier where one source cannot list two apps under one
 (LiveContainer + SideStore is LiveContainer), the LiveContainer copy it is
-made into; beside a version, a warning. Other stores ignore them.
+made into; beside a version, a warning; beside a story, the other apps it is
+about. Other stores ignore them.
