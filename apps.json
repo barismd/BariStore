@@ -505,6 +505,13 @@
    "date": "2026-12-11",
    "tintColor": "15337F",
    "appID": "com.willfaust.madeora",
+   "baristore": {
+    "apps": [
+     "dev.linuxrunner.app",
+     "com.imxieyi.andarium",
+     "com.valentinneagu.ish.arm64"
+    ]
+   },
    "notify": false,
    "localized": {
     "es": {
