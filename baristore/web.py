@@ -175,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/state":
             if query != "hidden":
                 self.server.web.shown_at = time.time()
-            return self._json(app.snapshot())
+            return self._json(dict(app.snapshot(), loopback_profile=LOOPBACK_PROFILE))
         if route == "/api/catalog":
             return self._json(app.catalog())
         self._send(404)

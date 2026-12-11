@@ -195,8 +195,11 @@ alabilmeli"):
   App Store id6744321968, open source, the mihomo core; owner, 1.4.2-alpha.2:
   "clash mi kullanalım. eğer url sheme ile tek tıkla ekleme varsa") with
   BariStore's profile, `docs/loopback.yaml` (mihomo's `tun.loopback-address:
-  [10.7.0.1]`, which hands back TCP alone, and no proxy: `MATCH,DIRECT`; no
-  `route-address`, as Clash Mi answers DNS with fake IPs from its own tunnel's
+  [10.7.0.1]`, which hands back TCP alone, and no proxy: `MATCH,DIRECT`,
+  `proxies: []`, as Clash Mi refuses a profile whose text has neither
+  `proxies` nor `proxy-providers` (its ProfileManager.validFileContentFormat,
+  a search of the text; owner, alpha.2: "Invalid Clash Yaml file: proxies
+  and proxy-providers not found"); no `route-address`, as Clash Mi answers DNS with fake IPs from its own tunnel's
   range, which must be routed into it too), added in one tap with Clash Mi's
   own link (`clashmi://install-config?url=…&name=BariStore`, its
   SchemeHandler: its Add Profile with ours, chosen when it is the first
@@ -209,7 +212,7 @@ alabilmeli"):
   The profile's link to paste in Clash Mi (Add Profile Link, with Copy) and
   that sentence are under **Add manually ›**, closed, on the website, the
   page's Loopback VPN and README (owner, 1.4.1: "Her yerde bu şekilde olsun
-  bu menü"). mihomo (its Alpha branch, 2026-12-11) passes the profile's test
+  bu menü"); the page's is the store's own link, the one its Add sends. mihomo (its Alpha branch, 2026-12-11) passes the profile's test
   (`-t`) and refuses a wrong loopback address; users ran Clash Mi so for
   SideStore (a profile or Clash Mi's Overwrite with that line: LiveContainer
   issue 1478, tom-snow/Sidestore-ClashMi); a Poki user's Clash Mi did not
@@ -864,6 +867,17 @@ GitHub's Sponsor button.
 
 ## On device
 
+1.4.2-alpha.3 on the test branch (2026-12-11; the owner on alpha.2:
+Refresh all works, "refresh düzeldi"; Clash Mi refused the profile,
+"Invalid yaml: proxies and proxy-providers not found"), untested on
+device:
+
+- The profile has `proxies: []` (above): Clash Mi's check reads the
+  text for those words alone. mihomo passes it (`-t`). The page's Add
+  manually showed the website's link, which main does not have yet: the
+  store's own now, from its branch. That Clash Mi takes the profile and
+  reaches the device are the device's.
+
 1.4.2-alpha.2 on the test branch (2026-12-11; the owner on alpha.1: the
 Shortcut still failed, with a-Shell closed from the app switcher too;
 Clash Mi chosen, its ON/OFF in Shortcuts, no Wait), untested on device:
@@ -876,9 +890,9 @@ Clash Mi chosen, its ON/OFF in Shortcuts, no Wait), untested on device:
   Linux (tests/test_web.py): the count grows once a second with the
   task's step, a-Shell's refusal stops the reports, a typed command makes
   none, the words reach `progress` with no quote; a hidden store takes the
-  task only from its own process. Whether iOS keeps the command going
-  with these reports, and whether Execute Long Command runs while the
-  device is locked (Refresh by itself), are the device's.
+  task only from its own process. Refresh all from the Shortcut works on
+  the owner's device (alpha.2); whether Execute Long Command runs while
+  the device is locked (Refresh by itself) is the device's.
 - Clash Mi with `docs/loopback.yaml` (above) in setup, Options › Loopback
   VPN, the website, README and the guides, every language; the page
   checked in Chromium (Loopback VPN with Add manually, Options › Shortcuts)

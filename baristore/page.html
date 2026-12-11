@@ -2024,7 +2024,7 @@ async function useEnterprise() {
 // mihomo) does with BariStore's profile (docs/loopback.yaml): mihomo's tun.loopback-address, which hands back TCP for
 // 10.7.0.1, and no proxy. Clash Mi takes it from its own install-config link (its SchemeHandler, read 2026-12-11);
 // a Shortcut connects it with its ON/OFF action. Other VPNs with such a rule work as well.
-const CLASHMI_APP = "https://apps.apple.com/app/id6744321968", CLASHMI_PROFILE = "https://barismd.github.io/BariStore/loopback.yaml";
+const CLASHMI_APP = "https://apps.apple.com/app/id6744321968";
 /** The way to add it by hand and the other loopback VPNs are under Add manually, as on the website and in README. */
 VIEWS.loopback = (p) => {
   const step = (what, button = "") => `<li class="row"><div class="grow">${what}</div>${button}</li>`;
@@ -2037,7 +2037,7 @@ VIEWS.loopback = (p) => {
     <div class="card manual"><button class="li tap" aria-expanded="${!!p.manual}" onclick="cur().manual = !cur().manual; render()">
       <span class="grow t">${t("Add manually")}</span>${ic("right", "chev turn" + (p.manual ? " on" : ""))}</button>
       ${p.manual ? `<div class="open"><p>${t("In Clash Mi, Add Profile Link:")}</p>
-        <div class="cmd"><code dir="ltr">${CLASHMI_PROFILE.replace(/([^/])\/(?=[^/])/g, "$1/<wbr>")}</code><button class="get" onclick="copyText(CLASHMI_PROFILE)">${t("Copy")}</button></div>
+        <div class="cmd"><code dir="ltr">${esc(S.loopback_profile).replace(/([^/])\/(?=[^/])/g, "$1/<wbr>")}</code><button class="get" onclick="copyText(S.loopback_profile)">${t("Copy")}</button></div>
         <p class="muted">${t("LocalDevVPN, or another loopback VPN you already have, works too.")}</p></div>` : ""}</div>
     ${foot(t("This profile uses no proxy: what is not for 10.7.0.1 goes straight out."))}`);
 };
