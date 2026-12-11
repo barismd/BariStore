@@ -13,6 +13,11 @@ subprocess runs them in a-Shell; read in holzschu/a-shell, 2026-11-30):
 * `isForeground`: 0 while this window's scene is in front. Run from one of
   Python's threads it finds no window session and answers 0 every time
   (ExtraCommands.swift: `guard … else { return 0 }`), so it is no proof.
+* `progress N/M text`: the progress of Shortcuts' Execute Long Command
+  (iOS 27; a-Shell-LongCommands, read 2026-12-11). iOS may cancel a long
+  command that reports none; elsewhere (a window, Execute Command) it does
+  nothing. It finds the command by the ios_system session it runs in, so it
+  is run from the command's own thread, not one of Python's.
 
 After openurl, a-Shell leaving the front is how BariStore knows the app
 opened: the page says when it went hidden (a beacon on visibilitychange),
@@ -22,6 +27,7 @@ and alpha.3: LiveContainer opened, BariStore said it did not)."""
 import ctypes
 import functools
 import os
+import re
 import subprocess
 import time
 
@@ -102,6 +108,15 @@ def _run(args, timeout=10, data=None):
         return subprocess.run(args, input=data, capture_output=True, timeout=timeout).returncode
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def progress(done, total, text=""):
+    """Reports `done` of `total` to Execute Long Command, with `text` under
+    it; whether a-Shell took it (not where it has no such command). The text
+    is plain words: ios_system splits a command's arguments again, and reads
+    quotes."""
+    words = re.sub(r"[^\w .,:%…/’+-]+", " ", text.replace("'", "’")).split()[:24]
+    return _run(["progress", "%d/%d" % (done, total)] + words, timeout=3) == 0
 
 
 def copy(text):

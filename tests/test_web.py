@@ -467,7 +467,15 @@ class Web(unittest.TestCase):
         import contextlib
         import io
         from baristore import main
-        running = main.Running(self.port, KEY)
+
+        class Elsewhere(main.Running):
+            """The store as a-Shell's extension sees it: in another process."""
+            def ask(self, path, body=None, timeout=4):
+                answer = super().ask(path, body, timeout)
+                if path == "api/ping" and answer:
+                    answer["pid"] = -1
+                return answer
+        running = Elsewhere(self.port, KEY)
         saved = app_mod.App.refresh_all
         app_mod.App.refresh_all = lambda a: "Refreshed there." if a is self.app else "Refreshed here."
 
@@ -484,6 +492,15 @@ class Web(unittest.TestCase):
             self.assertEqual(main.task_store(running), (running, False))
             self.assertEqual(refresh(), (0, "Refreshed there."))
             self.app.dismiss_task()
+            # Execute Long Command runs the command in a-Shell itself: a store there runs as long as it does.
+            self.request("POST", "/%s/api/hidden" % KEY, b"")
+            here = main.Running(self.port, KEY)
+            self.assertEqual(main.task_store(here), (here, False))
+            self.assertEqual(refresh(), (0, "Refreshed here."))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main.refresh(*main.task_store(here)), 0)
+            self.assertEqual(self.app.snapshot()["task"]["step"], "Refreshed there.")
+            self.app.dismiss_task()
             self.assertTrue(self.app.busy_lock.acquire(blocking=False))
             try:
                 for shown in (True, False):
@@ -495,6 +512,59 @@ class Web(unittest.TestCase):
                 self.app.busy_lock.release()
         finally:
             app_mod.App.refresh_all = saved
+
+    def test_progress_for_execute_long_command(self):
+        # owner, 1.4.1: Execute Long Command took too long as well; iOS may end one that reports no progress.
+        import contextlib
+        import io
+        from baristore import ashell, main
+        sent, answer = [], [True]
+        saved = ashell.progress, app_mod.App.refresh_all, main.progress
+
+        def refresh_all(a):
+            for n in range(3):
+                a.step("Signing again: %d of 3" % (n + 1))
+                time.sleep(1.1)
+            return "Apps refreshed."
+        ashell.progress = lambda done, total, text="": sent.append((done, total, text)) or answer[0]
+        app_mod.App.refresh_all = refresh_all
+        try:
+            main.progress = main.Progress(True)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main.refresh(None, False), 0)
+            self.assertEqual(out.getvalue().strip(), "Apps refreshed.")
+            self.assertGreaterEqual(len(sent), 3)
+            counts = [d for d, _, _ in sent]
+            self.assertEqual(counts, sorted(set(counts)))                      # it only grows
+            self.assertTrue(all(t == main.Progress.TOTAL and 0 < d < t for d, t, _ in sent))
+            self.assertIn("Signing again: 2 of 3", [text for _, _, text in sent])
+            # Where a-Shell takes no progress (its extension), it is not asked again; nor for a command typed.
+            sent.clear()
+            answer[0] = False
+            main.progress = main.Progress(True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                main.refresh(None, False)
+            self.assertEqual(len(sent), 1)
+            sent.clear()
+            main.progress = main.Progress(False)
+            with contextlib.redirect_stdout(io.StringIO()):
+                main.refresh(None, False)
+            self.assertEqual(sent, [])
+        finally:
+            ashell.progress, app_mod.App.refresh_all, main.progress = saved
+
+    def test_progress_text_is_plain_words(self):
+        # ios_system joins a command's arguments and splits them again: no quotes, nothing a shell reads.
+        from baristore import ashell
+        ran, saved = [], ashell._run
+        ashell._run = lambda args, timeout=10, data=None: ran.append(args) or 0
+        try:
+            self.assertTrue(ashell.progress(5, 100, "Couldn't sign \"Aidoku\": 40% <done> | $x"))
+            self.assertEqual(ran[-1], ["progress", "5/100", "Couldn’t", "sign", "Aidoku", ":", "40%", "done", "x"])
+            ashell.progress(6, 100, "Uygulamalar yenileniyor: 2 / 3")
+            self.assertEqual(ran[-1], ["progress", "6/100", "Uygulamalar", "yenileniyor:", "2", "/", "3"])
+        finally:
+            ashell._run = saved
 
     def test_a_stopped_store_is_not_waited_for(self):
         # iOS stopped a-Shell: its listener still takes the connection (the kernel's backlog), nothing answers.

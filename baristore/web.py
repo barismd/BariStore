@@ -29,8 +29,8 @@ BODY_WAIT = 60      # an upload that sends nothing for this long has stopped
 PIECE = 4 << 20
 # The photos a report may carry (the page's limit too).
 PHOTOS = 4
-# BariStore's module for Clash (docs/loopback.sgmodule), from the branch this build updates from.
-LOOPBACK_MODULE = "https://raw.githubusercontent.com/%s/%s/docs/loopback.sgmodule" % (REPOSITORY, BRANCH)
+# BariStore's loopback profile for Clash Mi (docs/loopback.yaml), from the branch this build updates from.
+LOOPBACK_PROFILE = "https://raw.githubusercontent.com/%s/%s/docs/loopback.yaml" % (REPOSITORY, BRANCH)
 
 
 class Server(ThreadingHTTPServer):
@@ -170,7 +170,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, data, icons.kind(data), cache)
         if route == "/api/ping":
             from .app import boot_id
-            return self._json({"boot": boot_id(), "busy": app.busy(), "front": self.server.web.front()})
+            return self._json({"boot": boot_id(), "busy": app.busy(), "front": self.server.web.front(),
+                               "pid": os.getpid()})
         if route == "/api/state":
             if query != "hidden":
                 self.server.web.shown_at = time.time()
@@ -348,7 +349,7 @@ class Web:
         state while shown in the last 3 s, and did not go hidden since.
         Behind another app, iOS stops a-Shell within seconds (main.py:
         a Shortcut's task goes to the running store only while it is in
-        front)."""
+        front, or runs in the command's process)."""
         return time.time() - self.shown_at < self.shown and self.shown_at > self.app.hidden_at
 
     def answers(self):
@@ -656,9 +657,10 @@ def action(app, r, web):
             return ok("Copied." if ashell.copy(_s(r, "text")) else "")
         if name == "open_shortcuts":
             return ok("opened" if app.open_app("shortcuts://") else "")
-        if name == "clash_module":
-            # Clash's own link for a module (Clash's ModuleInstallLink): it opens its Add Module with ours.
-            return ok("opened" if app.open_app("clash://install-module?url=" + urllib.parse.quote(LOOPBACK_MODULE, safe="")) else "")
+        if name == "clashmi_profile":
+            # Clash Mi's own link for a profile (its SchemeHandler's install-config): it opens its Add Profile with ours.
+            link = "clashmi://install-config?" + urllib.parse.urlencode({"url": LOOPBACK_PROFILE, "name": "BariStore"})
+            return ok("opened" if app.open_app(link) else "")
         if name == "open_link":
             # A source's news or an app's page, in Safari: a link in a-Shell's
             # web view would replace the store's page.
