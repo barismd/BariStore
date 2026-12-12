@@ -708,7 +708,9 @@ texted or called, the devices, again; a 412 naming the number Apple has;
 other client is tried; an Apple ID with nowhere to send a code is NoCode at
 once); `au=repair` is signed in (an Apple ID without a second factor; it wins
 over hsc 409); the current-Mac client claim and the advertised one, Android
-anisette servers refused, anisette servers chosen and added in Options; the
+anisette servers refused, anisette servers chosen and added in Options
+(here also an identity's headers from another server when its own does
+not answer, 1.4.4-alpha.1); the
 Shortcuts (`baristore`, `baristore refresh`, here a-Shell's Execute Command);
 `baristore refresh` in the terminal or in the running store; why iOS stopped
 the store, said once on the page, in the log and in a task that failed
@@ -938,6 +940,44 @@ file on the `altsource` branch); `.github/FUNDING.yml` GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.4-alpha.1 (2026-12-12; issue 53: "ani3.stikstore.app: it did not
+answer in time" at an install, "Apple did not accept the saved sign-in
+(… it did not answer in time)", then "no anisette server answered" at
+sign-in; owner: "bir anisette çalışmayınca diğerini deneme olmuyor mu"),
+each untested on device:
+
+- Sign-in tried every server and claim, but a saved session asked only
+  the server that signed in (its identity's), and a task failed when it
+  did not answer. The v3 servers keep nothing: an identity is its
+  identifier and `adi_pb`, and a server on the same ADI computes the same
+  machine. Checked here on 2026-12-12: an identity ani3.stikstore.app made
+  gave the same X-Apple-I-MD-M on ani2.stikstore.app, ani2.iloader.app,
+  ani.iloader.app, ani.jkcoxson.com and mac-ani.jkcoxson.com, and Apple
+  answered their headers for a made-up account with -20970 (it read the
+  request), under both claims; anisette.lillq.me answered -45061 (another
+  ADI). So the identity's headers come from another of BariStore's
+  servers when its own does not answer (`Anisette._ask`; Manual: only the
+  chosen server), and that one stays asked; a saved session takes its
+  client info from one whose identity file is the same
+  (`anisette.advertised_for`). A server that cannot use the identity is
+  passed over: only the identity's own server can say it is lost (-45061,
+  forgotten and provisioned again, as before). Checked on Linux against
+  local servers (tests/test_apple.py) and here against the real ones (an
+  identity whose server was made unreachable: ani3 answered for it, the
+  same machine, Apple's -20970).
+- "no anisette server answered" came when no attempt was made at all:
+  every server answered its client info and Apple's URL bag
+  (gsa.apple.com) failed each time, logged only. Now sign-in says the URL
+  bag's cause and stops at its second failure (no server changes Apple's
+  answer; up to 26 tries of 60 s before). The URL bag answers every claim
+  here (2026-12-12).
+- The servers on 2026-12-12 (here): BariStore's seven answered in
+  0.2-0.7 s (a fresh identity 2-3.5 s) and Apple took each; of SideStore's
+  list, ani.sidestore.io, .zip, 846969.xyz and new.ani answered 502 at
+  provisioning, ani.sidestore.app took 6-7 s a request, win.ani reset.
+  Why ani3 did not answer the user is not known (their network, or the
+  server then).
 
 1.4.3 (1.4.3-alpha.1 and alpha.2 on the test branch) was released to
 main by the owner (2026-12-12: "main'e 1.4.3 yolla. bitti her şey zaten",

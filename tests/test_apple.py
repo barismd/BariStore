@@ -6,7 +6,11 @@ per trusted number, the devices, again; nowhere to send one), the same
 through BariStore's own HTTP client and GrandSlam's headers against a local
 server playing Apple's endpoints (1.3.0's text-message codes failed there:
 "'Headers' object is not iterable"), and the GrandSlam client against the
-Rust build's code (ORACLE, as in test_pairing.py).
+Rust build's code (ORACLE, as in test_pairing.py). Anisette servers on
+local ports: another server answering for an identity whose own server is
+down (issue 53), one that cannot use it passed over without losing it, a
+saved session's client info from another server, Manual asking only its
+server, and a sign-in whose URL bag fails saying so.
 
     python3 -I tests/test_apple.py"""
 
@@ -25,8 +29,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import helpers  # noqa: E402,F401  (a scratch BARISTORE_HOME)
-from baristore import crypto, http as bhttp, srp  # noqa: E402
-from baristore.apple import gsa  # noqa: E402
+from baristore import crypto, http as bhttp, srp, state  # noqa: E402
+from baristore.apple import anisette, gsa  # noqa: E402
 
 ORACLE = os.environ.get("ORACLE")
 
@@ -377,6 +381,154 @@ class SecondFactorOverHttp(unittest.TestCase):
             self.assertEqual(AppleOverHttp.seen[-1][2]["Content-Type"], "application/json")
         self.assertEqual(h.pairs, [("X-One", "1")])
         self.assertEqual(bhttp.Headers(h).pairs, h.pairs)
+
+
+MAC = "<MacBookPro13,3> <Mac OS X;10.12.6;16G29> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
+
+
+class AnisetteServer(http.server.BaseHTTPRequestHandler):
+    """An anisette v3 server on a local port: it computes headers from any
+    identity (`ok`), or refuses one its ADI did not make (`refuse`)."""
+
+    def log_message(self, *a):
+        pass
+
+    def answer(self, d):
+        body = _json(d)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self.server.asked.append(self.path)
+        self.answer({"client_info": self.server.client_info, "user_agent": "akd/1.0"})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+        self.server.asked.append(self.path)
+        if self.server.mode == "refuse":
+            return self.answer({"result": "GetHeadersError",
+                                "message": "provision.adi.ADIException: not provisioned (-45061)"})
+        self.answer({"result": "Headers", "X-Apple-I-MD-M": "machine-" + body["identifier"],
+                     "X-Apple-I-MD": "otp", "X-Apple-I-MD-RINFO": "17106176"})
+
+
+def anisette_server(mode="ok", client_info=MAC):
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), AnisetteServer)
+    s.mode, s.client_info, s.asked = mode, client_info, []
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s, "http://127.0.0.1:%d" % s.server_address[1]
+
+
+def closed_port():
+    """An address nothing listens at: a server that does not answer."""
+    s = http.server.HTTPServer(("127.0.0.1", 0), AnisetteServer)
+    url = "http://127.0.0.1:%d" % s.server_address[1]
+    s.server_close()
+    return url
+
+
+class AnisetteFallback(unittest.TestCase):
+    def setUp(self):
+        self.servers = []
+        self.saved = (anisette.SERVERS, gsa.URL_BAG, gsa.SERVER_LIST)
+        self.down = closed_port()
+        self.refusing, self.refusing_url = self.start("refuse")
+        self.ok, self.ok_url = self.start()
+        self.other, self.other_url = self.start(client_info="<iMac20,1> <Mac OS X;13.5;22G74>")
+        anisette.SERVERS = [self.down, self.refusing_url, self.ok_url, self.other_url]
+        state.save_settings({"anisette": ""})
+
+    def tearDown(self):
+        anisette.SERVERS, gsa.URL_BAG, gsa.SERVER_LIST = self.saved
+        state.save_settings({"anisette": ""})
+        for s in self.servers:
+            s.shutdown()
+            s.server_close()
+
+    def start(self, mode="ok", client_info=MAC):
+        s, url = anisette_server(mode, client_info)
+        self.servers.append(s)
+        return s, url
+
+    def identity(self, server, claim=anisette.CURRENT_MAC, info=MAC):
+        """An identity `server` made, as sign-in leaves it."""
+        a = anisette.Anisette.for_claim(server, {"client_info": info, "user_agent": "akd/1.0"}, claim)
+        a.adi_pb = b"provisioned"
+        a._save()
+        return a
+
+    def test_another_server_answers_while_the_identity_s_own_is_down(self):
+        a = self.identity(self.down)
+        h = a.headers(gsa.http_client(), None)
+        # The same identity, from the first server that can use it; the one
+        # that cannot (another ADI) was passed over, and nothing was forgotten.
+        self.assertEqual(h.machine_id, "machine-" + base64.b64encode(a.keychain_id).decode())
+        self.assertEqual(a.via, self.ok_url)
+        self.assertEqual(self.refusing.asked, ["/v3/get_headers"])
+        self.assertEqual(anisette.Anisette(self.down, a.info).adi_pb, b"provisioned")
+        # It stays the one asked.
+        a.headers(gsa.http_client(), None)
+        self.assertEqual(self.refusing.asked, ["/v3/get_headers"])
+        self.assertEqual(self.ok.asked, ["/v3/get_headers"] * 2)
+
+    def test_only_the_identity_s_own_server_can_say_it_is_lost(self):
+        a = self.identity(self.refusing_url)
+        gs = GrandSlamOverHttp(self.down)
+        with self.assertRaises(RuntimeError):     # forgotten, then provisioning (no socket here) fails
+            a.headers(gsa.http_client(), gs)
+        self.assertIsNone(anisette.Anisette(self.refusing_url, a.info).adi_pb)
+        self.assertEqual(self.ok.asked, [])
+
+    def test_nothing_answers(self):
+        anisette.SERVERS = [self.down, self.refusing_url]
+        a = self.identity(self.down)
+        with self.assertRaises(RuntimeError) as e:
+            a.headers(gsa.http_client(), None)
+        self.assertIn(self.down, str(e.exception))
+        self.assertEqual(anisette.Anisette(self.down, a.info).adi_pb, b"provisioned")
+
+    def test_manual_asks_only_its_server(self):
+        self.assertEqual(anisette.fallbacks(self.down), [self.refusing_url, self.ok_url, self.other_url])
+        state.save_settings({"anisette": self.other_url})
+        self.assertEqual(anisette.fallbacks(self.down), [self.other_url])
+        self.assertEqual(anisette.fallbacks(self.other_url), [])
+
+    def test_a_saved_session_s_client_info_from_another_server(self):
+        client = gsa.http_client()
+        # The current-Mac claim: any server naming a Mac gives the same identity.
+        self.identity(self.down)
+        adv, by = anisette.advertised_for(client, self.down, anisette.CURRENT_MAC)
+        self.assertEqual((adv["client_info"], by), (MAC, self.refusing_url))
+        # The advertised claim: only a server advertising the info the
+        # identity was made under.
+        self.identity(self.down, anisette.ADVERTISED, "<iMac20,1> <Mac OS X;13.5;22G74>")
+        adv, by = anisette.advertised_for(client, self.down, anisette.ADVERTISED)
+        self.assertEqual(by, self.other_url)
+        anisette.SERVERS = [self.down, self.ok_url]
+        with self.assertRaises(RuntimeError) as e:
+            anisette.advertised_for(client, self.down, anisette.ADVERTISED)
+        self.assertIn(self.down, str(e.exception))
+
+    def test_a_sign_in_without_apple_s_url_bag_says_so(self):
+        gsa.URL_BAG, gsa.SERVER_LIST = closed_port() + "/lookup", closed_port() + "/servers.json"
+        anisette.SERVERS = [self.ok_url, self.other_url]
+        with self.assertRaises(gsa.Other) as e:
+            gsa.login("someone@example.com", "password", lambda p: None, lambda s: None, gsa.http_client())
+        self.assertIn("connection refused", str(e.exception))
+        self.assertNotIn("anisette", str(e.exception))
+        # Both claims on the first server; no other server is asked.
+        self.assertEqual(self.ok.asked, ["/v3/client_info"])
+        self.assertEqual(self.other.asked, [])
+        # One failure is enough to say it: a chosen server that is no Mac
+        # has one claim.
+        _, pc = self.start(client_info="<PC> <Windows;6.2(0,0);9200>")
+        state.save_settings({"anisette": pc})
+        with self.assertRaises(gsa.Other) as e:
+            gsa.login("someone@example.com", "password", lambda p: None, lambda s: None, gsa.http_client())
+        self.assertIn("connection refused", str(e.exception))
 
 
 if __name__ == "__main__":

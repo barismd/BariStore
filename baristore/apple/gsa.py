@@ -114,6 +114,10 @@ def bare_plist(data):
     return d if isinstance(d, dict) else None
 
 
+class UrlBagFailed(RuntimeError):
+    """gsa.apple.com gave no URL bag: Apple, not the anisette server."""
+
+
 class GrandSlam:
     def __init__(self, server, adv, claim):
         self.http = http_client()
@@ -126,14 +130,17 @@ class GrandSlam:
         self.recent = None
         try:
             r = self.http.get(URL_BAG, headers=self.base_headers(False))
-            bag = plistlib.loads(r.read())
+            text = r.read()
+            if not r.ok:
+                raise http.HttpError("HTTP %d" % r.status)
+            bag = plistlib.loads(text)
         except http.HttpError as e:
-            raise RuntimeError("gsa.apple.com: %s" % e) from e
+            raise UrlBagFailed("gsa.apple.com: %s" % e) from e
         except Exception as e:
-            raise RuntimeError("URL bag: %s" % e) from e
+            raise UrlBagFailed("Apple's URL bag: %s" % e) from e
         urls = bag.get("urls") if isinstance(bag, dict) else None
         if not isinstance(urls, dict):
-            raise RuntimeError("URL bag without urls")
+            raise UrlBagFailed("Apple's URL bag has no urls")
         self.bag = urls
 
     def base_headers(self, as_json):
@@ -693,10 +700,12 @@ def login(email, password, ask, status, store_client):
       again on other servers (Apple decides it by the client).
     * -20101/-20970/-22406 (credentials) stop at once: more attempts with the
       same password risk a lock.
-    * 429 and a locked account stop at once."""
+    * 429 and a locked account stop at once.
+    * No URL bag from gsa.apple.com twice: Apple is not answering, which no
+      other server changes (issue 53: "no anisette server answered" hid it)."""
     email = email.strip().lower()
     last = Other("no anisette server answered")
-    refused, no_code, attempts = [], [], 0
+    refused, no_code, attempts, no_bag = [], [], 0, 0
     route = saved_route()
     for server in candidate_servers(store_client):
         try:
@@ -714,12 +723,17 @@ def login(email, password, ask, status, store_client):
             claims.remove(route[1])
             claims.insert(0, route[1])
         for claim in claims:
-            if refused.count(claim) >= 2 or claim in no_code:
+            if refused.count(claim) >= 2 or claim in no_code or not anisette.fits(adv, claim):
                 continue
             try:
                 gs = GrandSlam(server, adv, claim)
-            except RuntimeError as e:
+            except UrlBagFailed as e:
                 log("gsa: %s" % e)
+                if not attempts:
+                    last = Other(str(e))
+                no_bag += 1
+                if no_bag >= 2:
+                    raise last
                 continue
             host = server.removeprefix("https://")
             attempts += 1
@@ -758,8 +772,9 @@ def resume():
     if account is None:
         raise RuntimeError("not signed in")
     route = saved_route() or (anisette.chosen() or anisette.SERVERS[0], anisette.ADVERTISED)
-    adv = anisette.advertised(http_client(), route[0])
+    adv, by = anisette.advertised_for(http_client(), route[0], route[1])
     gs = GrandSlam(route[0], adv, route[1])
+    gs.anisette.via = by
     if not account.token_fresh():
         try:
             app_token(gs, account)
