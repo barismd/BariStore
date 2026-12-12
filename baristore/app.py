@@ -594,7 +594,7 @@ class App:
         if not url.startswith("https://"):
             raise TaskError("The address must start with https://")
         listed = store.sources()
-        same = store.listed_as([store.own_source()] + listed, url)
+        same = store.listed_as(listed, url)
         if same is not None:
             raise TaskError("You have this source already: %s." % same["name"])
         listed.append(store.source(url, store.default_name(url) or url))

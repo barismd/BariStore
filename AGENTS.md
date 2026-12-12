@@ -378,7 +378,11 @@ branches deleted, their code in the tags of their last builds.
   yapmayıp default ios uygulama ikonu kenarları ölçüsünde biraz dıştan";
   `ringIcon`): a free team's apps on 7 days, a paid team's and a
   certificate's on a year. A tap opens the app's page (the expiry's date,
-  hour, days and hours left, JIT and its script, what signed it); a long
+  hour, days and hours left, JIT and its script, what signed it), its head
+  as an app's page in Featured has it (owner, 1.4.3: its buttons were not
+  where the icon ends, nor centred): the icon in its ring, as large as
+  Featured's (140 px), beside its name, version and time left, Refresh wide
+  under them and Open with JIT small, ending where the icon ends; a long
   press lifts the row with its menu. Updates shows the new version, then the
   one installed ("Now …"): "old → new" in one line was cut before the new
   one; Update all when there are more than one (1.4.0).
@@ -634,10 +638,12 @@ branches deleted, their code in the tags of their last builds.
   as a track, the same warnings; Stremio from dl.strem.io's own source, its
   IPA hashed once), every hour by `.github/workflows/altsource.yml` (GitHub
   runs a schedule from main only; a push to `altsource` runs it at once). An
-  app that cannot be read keeps its last entry. Listed first in Sources
-  (`store.listed`), never removed (as AltStore's and SideStore's own; the
-  list and its page say why: owner, 1.4.3, asked why it could not be
-  deleted) or saved; a `baristore` beside an app
+  app that cannot be read keeps its last entry. A default source (the
+  first of `store.DEFAULT_SOURCES`; a list from before takes it in once),
+  listed first in Sources (`store.listed`) with BariStore's logo, removed
+  as any other and suggested again then (owner, 1.4.3: "BariStore'un
+  kaynağı da silinebilsin"; alpha.1 and alpha.2 kept it); a `baristore`
+  beside an app
   (`key`, `bundleIdentifier`, `copy`) and a version (`warning`) is read from
   it alone: the keys and versions are 1.4.2's picks', so installed apps keep
   their updates and no false one shows, and an installed app whose origin
@@ -901,8 +907,9 @@ page's languages); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/` (Linux
 `icon.png`, `screens/`, `readme/` (README's pictures),
 `lang/` its languages, `install.sh` the install line's script,
 `loopback.yaml` Clash Mi's loopback profile) and the guides.
-`.github/workflows/release.yml`: tests, then the release; `.github/FUNDING.yml`
-GitHub's Sponsor button.
+`.github/workflows/release.yml`: tests, then the release;
+`.github/workflows/altsource.yml`: BariStore's source, every hour (the same
+file on the `altsource` branch); `.github/FUNDING.yml` GitHub's Sponsor button.
 
 ## Rules
 
@@ -931,6 +938,24 @@ GitHub's Sponsor button.
 - Say "untested on device" until the owner confirms.
 
 ## On device
+
+1.4.3 (1.4.3-alpha.1 and alpha.2 on the test branch) was released to
+main by the owner (2026-12-12: "main'e 1.4.3 yolla. bitti her şey zaten",
+without another alpha), with `.github/workflows/altsource.yml`, so GitHub
+runs BariStore's source every hour from main (its commits go to the
+`altsource` branch alone). A 1.4.2 store takes BariStore's source in once
+and its apps from GitHub's releases keep their updates from it (above;
+tests/test_store.py). The changes after alpha.2, each untested on device:
+
+- My Apps › an app's page: its head as Featured's (above). Measured in
+  Chromium at 390 and 1180 px and in WebKit at 390 px: the icon, the
+  column, Refresh and Open with JIT where Featured's icon, column, Install
+  and Install to LiveContainer are; a long name puts them under the icon,
+  as Featured's. In LiveContainer's app page was left as it was.
+- BariStore's source can be removed (above): a row with Delete, Remove
+  source on its page, the note of alpha.2 gone; removed, it is under
+  Suggested (tests/test_store.py: it joins 1.4.2's list once, stays
+  removed, comes back first).
 
 1.4.3-alpha.2 on the test branch (2026-12-11; the owner's notes on
 alpha.1), each untested on device:

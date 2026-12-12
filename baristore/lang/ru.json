@@ -899,6 +899,5 @@
  "Use a certificate instead": "Использовать сертификат",
  "Export to BariStore on another device": "Экспорт в BariStore на другом устройстве",
  "{0} is ready. Its password:": "{0} готов. Его пароль:",
- "Export BariStore's certificate": "Экспорт сертификата BariStore",
- "BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.": "Источник BariStore остаётся в списке: из него приходят LiveContainer, SideStore и новости BariStore."
+ "Export BariStore's certificate": "Экспорт сертификата BariStore"
 }

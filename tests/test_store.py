@@ -207,7 +207,7 @@ class Store(unittest.TestCase):
             # No stable release: its nightly is AltStore's version, and BariStore's nightly track.
             {"name": "SideStore", "bundleIdentifier": "com.SideStore.SideStore", "versions": [side],
              "releaseChannels": [{"track": "nightly", "releases": [side]}]}]}
-        _, apps = store.parse_source(doc, store.own_source())
+        _, apps = store.parse_source(doc, store.source(store.OWN, "BariStore"))
         got = {a["key"]: a for a in apps}
         lc = got["com.kdt.livecontainer|LiveContainer.ipa"]
         self.assertTrue(lc["recommended"])
@@ -263,8 +263,8 @@ class Sources(unittest.TestCase):
         self.assertNotEqual(store.address("https://example.com/a.json?v=1"), store.address("https://example.com/a.json"))
 
     def test_new_defaults_join_once_and_never_twice(self):
-        old = [u for u, _ in store.DEFAULT_SOURCES[:8]] + store.RETIRED
-        mine = [{"url": u, "name": n} for u, n in store.DEFAULT_SOURCES[:8]] + [
+        old = [u for u, _ in store.DEFAULT_SOURCES[1:9]] + store.RETIRED
+        mine = [{"url": u, "name": n} for u, n in store.DEFAULT_SOURCES[1:9]] + [
             {"url": "http://ios.armsx2.net/apps.json/", "name": "ARMSX2 iOS"},
             {"url": "https://gorlev.github.io/stremio-altstore/stremio-ios.json", "name": "Stremio"},
             {"url": "https://raw.githubusercontent.com/luqmanfadlli/NuvioMobile-Enhanced/enhanced/store.json",
@@ -272,25 +272,27 @@ class Sources(unittest.TestCase):
         store.state.write_private(store.state.path("sources.json"), json.dumps(mine))
         store.state.write_private(store.state.path("defaults-seen"), "\n".join(old))
         listed = store.sources()
-        # The retired default leaves the list it joined; the new ones join.
+        # The retired default leaves the list it joined; the new ones join,
+        # BariStore's own among them (1.4.3).
         self.assertEqual([s["url"] for s in listed], [s["url"] for s in mine if "stremio" not in s["url"]] + [
-            "https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json",
+            store.OWN, "https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json",
             "https://raw.githubusercontent.com/imxieyi/Kernarium/main/sideload/source.json",
             "https://raw.githubusercontent.com/fspecii/LinPad/main/release/source.json"])
         self.assertEqual(store.suggested(listed), [])
         self.assertEqual(store.default_name("https://ios.armsx2.net/apps.json/"), "ARMSX2")
-        # Removed, it stays removed, and is suggested.
-        store.save_sources([s for s in listed if "LinPad" not in s["url"]])
+        # BariStore's own is listed first.
+        self.assertEqual([(s["url"], s.get("own")) for s in store.listed()][:2],
+                         [(store.OWN, True), (mine[0]["url"], None)])
+        # Removed, it stays removed, and is suggested; BariStore's too (owner, 1.4.3).
+        store.save_sources([s for s in listed if "LinPad" not in s["url"] and not s.get("own")])
         listed = store.sources()
-        self.assertFalse(any("LinPad" in s["url"] for s in listed))
-        self.assertEqual([s["name"] for s in store.suggested(listed)], ["LinPad"])
-        # Added again by the user, a retired one stays.
-        store.save_sources(listed + [store.source(store.RETIRED[0], "Stremio")])
+        self.assertFalse(any("LinPad" in s["url"] or s.get("own") for s in listed))
+        self.assertEqual([s["name"] for s in store.suggested(listed)], ["BariStore", "LinPad"])
+        self.assertEqual([s["url"] for s in store.listed()], [s["url"] for s in listed])
+        # Added again by the user, a retired one stays; BariStore's is its own again, first.
+        store.save_sources(listed + [store.source(store.RETIRED[0], "Stremio"), store.source(store.OWN + "/", "BariStore")])
         self.assertIn(store.RETIRED[0], [s["url"] for s in store.sources()])
-        # BariStore's own is listed first, never saved.
-        self.assertEqual([s["url"] for s in store.listed()][:1], [store.OWN])
-        store.save_sources(store.listed())
-        self.assertNotIn(store.OWN, [s["url"] for s in store.sources()])
+        self.assertTrue(store.listed()[0]["own"])
 
     def test_one_identifier_is_one_source(self):
         docs = {
@@ -321,8 +323,7 @@ class Sources(unittest.TestCase):
             catalog, listed = store.refresh()
         finally:
             store.get = saved
-        self.assertEqual([s["url"] for s in listed], [store.OWN, "https://a.example/one.json", "https://b.example/two.json"])
-        listed = listed[1:]
+        self.assertEqual([s["url"] for s in listed], ["https://a.example/one.json", "https://b.example/two.json"])
         self.assertEqual(listed[0]["also"], ["https://mirror.example/one.json"])
         self.assertEqual([(v["source"], v.get("app_name")) for v in catalog[0]["versions"]],
                          [("One", None), ("Two", "Nuvio Enhanced")])
@@ -359,7 +360,6 @@ class Sources(unittest.TestCase):
             catalog, listed = store.refresh()
         finally:
             store.get = saved
-        listed = listed[1:]
         # Both that did not answer keep theirs; the one that did has only its new one.
         self.assertEqual(sorted((v["source"], v["version"]) for v in catalog[0]["versions"]),
                          [("a", "1"), ("b", "1"), ("c", "2")])
@@ -731,7 +731,10 @@ class Anisette(unittest.TestCase):
         saved = store.get
         store.get = get
         try:
+            # 1.4.2's list: BariStore's source joins it, once.
             store.save_sources([])
+            store.state.write_private(store.state.path("defaults-seen"),
+                                      "\n".join(u for u, _ in store.DEFAULT_SOURCES if u != store.OWN))
             catalog, listed = store.refresh()
         finally:
             store.get = saved

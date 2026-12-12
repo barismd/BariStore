@@ -6,7 +6,7 @@ source, so the user picks where it comes from. What BariStore's source
 recommends (its `featuredApps`) leads Featured.
 
 Shapes (as the page reads them): a source {url, name, error, identifier,
-also, own (BariStore's: listed first, never removed)}; a version {source,
+also, own (BariStore's: listed first)}; a version {source,
 source_url, channel, version, date, url, size, sha256, min_os, notes,
 warning, copy, app_name (when its source names the app otherwise)}; an app
 {key, bundle_id, name, developer, subtitle, description, icon, tint,
@@ -26,7 +26,8 @@ from .log import line as log
 # BariStore's own AltSource (owner, 1.4.3: GitHub's API refused the store at
 # times, HTTP 403 past its rate limit): the altsource branch's apps.json,
 # made every hour by .github/workflows/altsource.yml from each project's
-# GitHub releases, so no store asks GitHub's API. Read as any source, first.
+# GitHub releases, so no store asks GitHub's API. A default source, listed
+# first, removed as any other (owner, 1.4.3).
 OWN = "https://raw.githubusercontent.com/%s/altsource/apps.json" % REPOSITORY
 
 
@@ -40,6 +41,7 @@ def is_own(url):
 # Open-source, widely used AltSources, each the project's own: preloaded on
 # first run, and offered again under Sources › Suggested once removed.
 DEFAULT_SOURCES = [
+    (OWN, "BariStore"),
     ("https://community-apps.sidestore.io/sidecommunity.json", "SideStore Community"),
     ("https://stikdebug.xyz/index.json", "StikDebug"),
     ("https://alt.getutm.app", "UTM"),
@@ -66,11 +68,10 @@ RETIRED = ["https://gorlev.github.io/stremio-altstore/stremio-ios.json"]
 
 
 def source(url, name, identifier="", also=()):
-    return {"url": url, "name": name, "error": "", "identifier": identifier, "also": list(also)}
-
-
-def own_source():
-    return dict(source(OWN, "BariStore"), own=True)
+    s = {"url": url, "name": name, "error": "", "identifier": identifier, "also": list(also)}
+    if address(url) == address(OWN):
+        s["own"] = True
+    return s
 
 
 def address(url):
@@ -104,11 +105,11 @@ def listed_as(listed, url):
 
 
 def sources():
-    """The user's sources (BariStore's is not one of them: `listed`). A
-    default source added in a later version joins an existing list once
-    (`defaults-seen` records which were offered), so one the user removed
-    stays removed; one the list has under another address does not join. A
-    retired default leaves a list it joined, once."""
+    """The user's sources. A default source added in a later version joins
+    an existing list once (`defaults-seen` records which were offered), so
+    one the user removed stays removed (BariStore's too); one the list has
+    under another address does not join. A retired default leaves a list it
+    joined, once."""
     try:
         with open(state.path("sources.json"), "rb") as f:
             raw = json.load(f)
@@ -130,8 +131,9 @@ def sources():
 
 
 def listed():
-    """The sources the page lists: BariStore's, then the user's."""
-    return [own_source()] + sources()
+    """The sources as the page lists them: BariStore's first."""
+    every = sources()
+    return [s for s in every if s.get("own")] + [s for s in every if not s.get("own")]
 
 
 def suggested(listed):
@@ -144,7 +146,7 @@ def default_name(url):
 
 
 def save_sources(listed):
-    """The user's sources (BariStore's is never saved). Errors are not kept: an
+    """The user's sources. Errors are not kept: an
     error saved by an earlier run showed as soon as the page opened, before
     the new fetch had even started (owner, 1.1.0)."""
     def saved(s):
@@ -154,7 +156,7 @@ def save_sources(listed):
 
     try:
         state.write_private(state.path("sources.json"),
-                            json.dumps([saved(s) for s in listed if not s.get("own")], indent=2))
+                            json.dumps([saved(s) for s in listed], indent=2))
         # A list saved by the user has seen every current default.
         state.write_private(state.path("defaults-seen"), "\n".join(u for u, _ in DEFAULT_SOURCES))
     except OSError:

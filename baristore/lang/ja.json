@@ -799,6 +799,5 @@
  "Use a certificate instead": "代わりに証明書を使用",
  "Export to BariStore on another device": "別のデバイスのBariStoreに書き出す",
  "{0} is ready. Its password:": "{0}の準備ができました。パスワード：",
- "Export BariStore's certificate": "BariStoreの証明書を書き出す",
- "BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.": "BariStore のソースはリストに残ります。LiveContainer、SideStore、BariStore のニュースはここから届きます。"
+ "Export BariStore's certificate": "BariStoreの証明書を書き出す"
 }

@@ -127,8 +127,7 @@ h2.sec .all { margin-inline-start: auto; font-size: 16px; font-weight: 500; colo
    move, and settle together (owner, 1.4.1: the swipe lagged: Delete was moved by layout at every frame, and a
    press's transition took the row's, which jumped back). */
 .swipe { position: relative; overflow: hidden; }
-/* BariStore's source, a row with no swipe, over the first that has one too. */
-.swipe + .swipe::before, .li + .swipe::before { content: ""; position: absolute; z-index: 2; top: 0; inset-inline-start: var(--sep, 16px); inset-inline-end: 0; height: .5px; background: var(--line); }
+.swipe + .swipe::before { content: ""; position: absolute; z-index: 2; top: 0; inset-inline-start: var(--sep, 16px); inset-inline-end: 0; height: .5px; background: var(--line); }
 .swipe > .li.tap { z-index: 1; background: var(--card); touch-action: pan-y; transition: translate .3s var(--ease), background-color .2s; }
 .swipe.open > .li { translate: -88px 0; }
 [dir=rtl] .swipe.open > .li { translate: 88px 0; }
@@ -156,7 +155,7 @@ h2.sec .all { margin-inline-start: auto; font-size: 16px; font-weight: 500; colo
 .chip { background: var(--chip); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* Its words centred by their capitals, not by the font's line (owner, 1.4.0: "x.x.x installed" sat off centre). */
 @supports (text-box: trim-both cap alphabetic) { .chip { text-box: trim-both cap alphabetic; padding-block: 6px; } }
-.chip.good { color: var(--good); }
+.chip.good { color: var(--good); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
 
 /* ---------------------------------------------------------------- controls */
 .get { flex: none; min-width: 74px; height: 30px; padding: 0 15px; border-radius: 999px; background: var(--soft); color: var(--acc);
@@ -227,7 +226,7 @@ input.picker { position: fixed; left: -9999px; top: 0; opacity: 0; }
 .i30 { width: 30px; height: 30px; border-radius: 7px; font-size: 13px; }
 .i44 { width: 44px; height: 44px; border-radius: 10px; font-size: 18px; }
 .i64 { width: 64px; height: 64px; border-radius: 15px; }
-.i96 { width: 96px; height: 96px; border-radius: 22px; font-size: 36px; }
+.i120 { width: 120px; height: 120px; border-radius: 27px; font-size: 45px; }
 .i140 { width: 140px; height: 140px; border-radius: 32px; font-size: 52px; }
 .i20 { width: 20px; height: 20px; border-radius: 5px; font-size: 9px; }
 /* Pictures fade in once loaded; a spinner turns until then. */
@@ -859,10 +858,10 @@ function applyTheme(theme) {
 /** A picture's address at BariStore, fitted into 120 px, or 360 px when `big` (icons drawn 64 px and more: 120
  *  enlarged was blurry). */
 function iconUrl(u, big) { return u ? "icon?" + (big ? "s=360&" : "") + "u=" + encodeURIComponent(u) : ""; }
-/** An app's icon (`size`: i20, i30, i44, i64, i96, i140; 56 px without). Its first letter until its picture comes. */
+/** An app's icon (`size`: i20, i30, i44, i64, i120, i140; 56 px without). Its first letter until its picture comes. */
 function iconHtml(app, size = "") {
   const letter = esc((app.name || "?").trim().charAt(0).toUpperCase());
-  const img = iconUrl(app.icon || app.icon_url, ["i64", "i96", "i140"].includes(size));
+  const img = iconUrl(app.icon || app.icon_url, ["i64", "i120", "i140"].includes(size));
   const has = img && !picFailed(img);
   return `<div class="icon ${size}${has && !shownPics.has(img) ? " loading" : ""}">${letter}${has ? pic(img) : ""}</div>`;
 }
@@ -1113,7 +1112,8 @@ const PAIRING_KINDS = ["sidestore", "altstore", "livecontainer+sidestore", "stik
 /** The icon in a frame of its own shape, a little outside it, that shows how much time it has left: full when the
  *  app was just signed, emptying clockwise from the top. */
 function ringIcon(app, left, size = "i44") {
-  const [icon, radius, gap, sw] = size === "i96" ? [96, 22, 4, 4] : [44, 10, 3, 3];
+  // i120: 140 px with its ring, as an app's page in Featured has its icon.
+  const [icon, radius, gap, sw] = size === "i120" ? [120, 27, 5, 5] : [44, 10, 3, 3];
   const px = icon + 2 * (gap + sw), a = sw / 2, b = px - a, m = px / 2, r = radius + gap + sw / 2;
   const d = `M${m} ${a}H${b - r}A${r} ${r} 0 0 1 ${b} ${a + r}V${b - r}A${r} ${r} 0 0 1 ${b - r} ${b}H${a + r}A${r} ${r} 0 0 1 ${a} ${b - r}V${a + r}A${r} ${r} 0 0 1 ${a + r} ${a}Z`;
   const length = 4 * (b - a - 2 * r) + 2 * Math.PI * r, part = left ? left.part : 1;
@@ -2274,12 +2274,11 @@ function searched(q) {
 }
 /** Sources: the user's AltSources, those BariStore suggests, one added by its address. */
 VIEWS.sources = () => {
-  // BariStore's own source first, which is not removed (as AltStore's and SideStore's own): no Delete under it, and
-  // the list says why (owner, 1.4.3: it looked as if it could not be deleted by mistake).
+  // BariStore's own source first, with its logo; removed as any other (owner, 1.4.3), and suggested again then.
   const row = (s) => `<button class="li tap" data-url="${esc(s.url)}" onclick="push({kind:'source',url:this.dataset.url})">
       ${s.own ? `<img class="sq" src="logo.png" alt="">` : sq("layers", s.error ? COLOURS.orange : COLOURS.indigo)}<div class="grow"><div class="ell" dir="auto">${esc(s.name)}</div>
       <div class="ell muted small">${esc(s.url.replace(/^https?:\/\//, ""))}</div>${s.error ? `<div class="note">${esc(tr(s.error))}</div>` : ""}</div>${chev()}</button>`;
-  const rows = C.sources.map((s) => s.own ? row(s) : `<div class="swipe${openSwipe === s.url ? " open" : ""}" data-k="${esc(s.url)}">
+  const rows = C.sources.map((s) => `<div class="swipe${openSwipe === s.url ? " open" : ""}" data-k="${esc(s.url)}">
       <button class="del" data-url="${esc(s.url)}" data-name="${esc(s.name)}" onclick="removeSource(this.dataset.url, this.dataset.name)"><span>${t("Delete")}</span></button>
       ${row(s)}</div>`).join("");
   const suggested = (C.suggested || []).map((s) => `<div class="li">${sq("plus", COLOURS.green)}<div class="grow"><div class="ell" dir="auto">${esc(s.name)}</div>
@@ -2290,7 +2289,6 @@ VIEWS.sources = () => {
       placeholder="https://example.com/apps.json" onkeydown="if(event.key==='Enter')addSource(this.value)"></div>
     <div class="btns"><button class="btn" onclick="addSource($('#srcurl').value)">${t("Add source")}</button></div>
     ${lab(t("Your sources"))}<div class="card ics">${rows || `<div class="empty">${t("No sources.")}</div>`}</div>
-    ${C.sources.some((s) => s.own) ? foot(t("BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.")) : ""}
     ${suggested ? `${lab(t("Suggested"))}<div class="card ics">${suggested}</div>` : ""}`);
 };
 /** Sources › a source: its apps alone, each as this source gives it (its name, its version), a batch at a time. */
@@ -2315,8 +2313,8 @@ VIEWS.source = (p) => {
     ${count > 8 ? `<label class="searchbox" style="margin-top:12px">${ic("search")}<input type="search" autocomplete="off" autocorrect="off" spellcheck="false"
       placeholder="${t("Search apps")}" value="${esc(p.q || "")}" oninput="const q = cur(); q.q = this.value; q.shown = BATCH; morph($('#srcapps'), sourceRows(q))"></label>` : ""}
     ${lab(plural(count, "app"))}<div id="srcapps">${sourceRows(p)}</div>
-    ${s.own ? foot(t("BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.")) : `<div class="card" style="margin-top:22px"><button class="li tap danger" data-url="${esc(s.url)}" data-name="${esc(s.name)}"
-      onclick="removeSource(this.dataset.url, this.dataset.name)"><span class="grow t center">${t("Remove source")}</span></button></div>`}`);
+    <div class="card" style="margin-top:22px"><button class="li tap danger" data-url="${esc(s.url)}" data-name="${esc(s.name)}"
+      onclick="removeSource(this.dataset.url, this.dataset.name)"><span class="grow t center">${t("Remove source")}</span></button></div>`);
 };
 async function addSource(url) {
   const r = await act("source_add", { url: (url || "").trim() });
@@ -3163,11 +3161,15 @@ VIEWS.installed = (p) => {
   const stable = (c) => c === "" || c === "stable";
   const tracks = offered.length > 1 ? offered.map((v) => v.channel) : [];
   const action = (onclick, icon, colour, label, cls = "") => `<button class="li tap ${cls}" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="${onclick}">${sq(icon, colour)}<span class="grow t">${label}</span></button>`;
-  return navBar(`${iconHtml(i, "i30")}`)
-    + `<div class="dhead" id="dhead">${ringIcon(i, left, "i96")}<div class="col"><h1 dir="auto">${esc(i.name)}</h1><div class="sub">${esc(i.version || "")}</div>
-      ${left ? `<div class="left ${left.cls}" style="margin-top:2px">${left.short}</div>` : ""}
-      <div class="acts"><button class="get fill" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="refreshApp(this.dataset.id, this.dataset.name)">${t("Refresh")}</button>
-        <button class="get" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="act('jit',{bundle_id:this.dataset.id,name:this.dataset.name})">${ic("bolt")} JIT</button></div></div></div>
+  const refresh = `data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="refreshApp(this.dataset.id, this.dataset.name)"`;
+  // Its head as an app's page in Featured has it (owner, 1.4.3: its buttons were neither centred nor where the icon
+  // ends): the icon in its ring beside its name, its version and time left, Refresh wide under them, JIT small.
+  return navBar(`${iconHtml(i, "i30")}`, `<button class="get fill late" ${refresh}>${t("Refresh")}</button>`)
+    + `<div class="dhead ins" id="dhead">${ringIcon(i, left, "i120")}<div class="col"><h1 dir="auto">${esc(i.name)}</h1>
+      <div class="subrow"><span class="sub ell" dir="auto">${esc(i.version || "")}</span>${left ? `<span class="chip ${left.cls}">${left.short}</span>` : ""}</div>
+      <div class="acts"><button class="btn dl" ${refresh}>${ic("refresh")}<span class="ell">${t("Refresh")}</span></button>
+        <button class="lclink" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="act('jit',{bundle_id:this.dataset.id,name:this.dataset.name})">${ic("bolt")}<span class="ell">${t("Open with JIT")}</span></button>
+      </div></div></div>
     ${tracks.length ? `${lab(t("Beta updates"))}<div class="seg">${tracks.map((c) => `<button class="${c === i.channel || (stable(c) && stable(i.channel)) ? "on" : ""}" data-id="${esc(id)}" data-c="${esc(c)}"
       onclick="setChannel(this.dataset.id, this.dataset.c)">${stable(c) ? t("Off") : esc(c[0].toUpperCase() + c.slice(1))}</button>`).join("")}</div>
       ${foot(t("Updates offers the newest build of the chosen track. Off: stable releases only."))}` : ""}

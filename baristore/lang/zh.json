@@ -799,6 +799,5 @@
  "Use a certificate instead": "改用证书",
  "Export to BariStore on another device": "导出到另一台设备上的 BariStore",
  "{0} is ready. Its password:": "{0} 已就绪。它的密码：",
- "Export BariStore's certificate": "导出 BariStore 的证书",
- "BariStore's source stays in the list: LiveContainer, SideStore and BariStore's news come from it.": "BariStore 的源会留在列表中：LiveContainer、SideStore 和 BariStore 的新闻都来自它。"
+ "Export BariStore's certificate": "导出 BariStore 的证书"
 }
