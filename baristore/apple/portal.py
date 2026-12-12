@@ -32,6 +32,16 @@ class PortalError(Exception):
         return self.message if self.code == 0 else "%s (Apple code %d)" % (self.message, self.code)
 
 
+# "Your session has expired. Please log in." (Xcode's DVTPortalServiceErrorDomain 1100).
+SESSION_EXPIRED = 1100
+
+
+class SessionEnded(PortalError):
+    """The developer services refused the session's token (1100, or HTTP
+    401): its account is marked `ended`, and a new token, else a new sign-in,
+    is what helps."""
+
+
 class DevCert:
     """A development certificate: DER, its key, the serial AltStore-family
     apps match ALTCertificateID against, and the machineId sent with the CSR
@@ -193,12 +203,18 @@ class Portal:
                     log("portal: %s: HTTP %d; again in %d s" % (endpoint, r.status, waits[0]))
                     time.sleep(waits.pop(0))
                     continue
-                raise PortalError("developer services answered HTTP %d: %s" % (r.status, text[:160].decode(
-                    "utf-8", "replace")))
+                message = "developer services answered HTTP %d: %s" % (r.status, text[:160].decode("utf-8", "replace"))
+                if r.status == 401:
+                    self.account.ended = True
+                    raise SessionEnded(message)
+                raise PortalError(message)
         code = reply.get("resultCode", 0)
         if isinstance(code, int) and code != 0:
             message = _s(reply, "userString") or _s(reply, "resultString") or "refused"
             log("portal: %s -> %d %s" % (endpoint, code, message))
+            if code == SESSION_EXPIRED:
+                self.account.ended = True
+                raise SessionEnded(message, code)
             raise PortalError(message, code)
         return reply
 

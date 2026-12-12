@@ -699,6 +699,21 @@ branches deleted, their code in the tags of their last builds.
   (`news_off` in settings.json), the source and its apps kept (owner: "ipa
   kaynağından bağımsız olarak kaynak silinmeden"); sources are added and
   removed in Featured.
+- **The saved sign-in** (owner, 1.4.4: "en son bi şekil apple reddederse
+  oturum açma istesin"): BariStore keeps no password; its session is the
+  Xcode token, renewed with the anisette identity that signed in, whose
+  headers another server gives when its own does not answer (issue 53,
+  below). When Apple refuses the session (its answer to the renewal: a
+  Status such as -22406, a token refused or unreadable, HTTP 401:
+  `gsa.SessionEnded`; the developer services' 1100 "Your session has
+  expired" or HTTP 401: `portal.SessionEnded`, the account marked
+  `ended`), the task that met it (`App.run_job`; not sign-in) asks Apple
+  for a new token first (after 1100), else asks for the Apple ID's
+  password on the page (a question of its own, `password`), signs in as
+  setup does (the team kept, the second factor asked as there) and runs
+  once more. Cancel says to sign in again in Options; a Shortcut's
+  command says to open BariStore. A network, anisette or URL bag failure
+  asks nothing: "Couldn't check the saved sign-in (…). Try again."
 
 ## From rootshell's 1.2.x (ported) and what stayed rootshell's
 
@@ -710,7 +725,7 @@ once); `au=repair` is signed in (an Apple ID without a second factor; it wins
 over hsc 409); the current-Mac client claim and the advertised one, Android
 anisette servers refused, anisette servers chosen and added in Options
 (here also an identity's headers from another server when its own does
-not answer, 1.4.4-alpha.1); the
+not answer, 1.4.4); the
 Shortcuts (`baristore`, `baristore refresh`, here a-Shell's Execute Command);
 `baristore refresh` in the terminal or in the running store; why iOS stopped
 the store, said once on the page, in the log and in a task that failed
@@ -941,11 +956,12 @@ file on the `altsource` branch); `.github/FUNDING.yml` GitHub's Sponsor button.
 
 ## On device
 
-1.4.4-alpha.1 (2026-12-12; issue 53: "ani3.stikstore.app: it did not
-answer in time" at an install, "Apple did not accept the saved sign-in
-(… it did not answer in time)", then "no anisette server answered" at
-sign-in; owner: "bir anisette çalışmayınca diğerini deneme olmuyor mu"),
-each untested on device:
+1.4.4 (2026-12-12; issue 53: "ani3.stikstore.app: it did not answer in
+time" at an install, "Apple did not accept the saved sign-in (… it did
+not answer in time)", then "no anisette server answered" at sign-in;
+owner: "bir anisette çalışmayınca diğerini deneme olmuyor mu") was
+released to main by the owner ("1.4.4 maine yolla bitince"), with no
+alpha on the test branch; each untested on device:
 
 - Sign-in tried every server and claim, but a saved session asked only
   the server that signed in (its identity's), and a task failed when it
@@ -965,7 +981,21 @@ each untested on device:
   forgotten and provisioned again, as before). Checked on Linux against
   local servers (tests/test_apple.py) and here against the real ones (an
   identity whose server was made unreachable: ani3 answered for it, the
-  same machine, Apple's -20970).
+  same machine, Apple's -20970). The server that answered is kept with
+  the identity (`via` in its file), so the next run asks it first; the
+  route keeps what its server advertised (`anisette-server`: the server,
+  the claim, the client info, the user agent), so a saved session needs
+  no answer from it to go on (a route from before has two lines: its
+  server, else a fallback with the same identity, is asked).
+- Apple ending the saved sign-in asks for the password in the task
+  (above, The saved sign-in); "Apple did not accept the saved sign-in
+  (…)", said for a refusal and a timeout alike, is gone. Checked on Linux
+  (tests/test_apple.py: each refusal and each failure that is none, the
+  developer services' 1100 and 401, a new token first, the password, its
+  Cancel, an unrelated failure not run again) and the question in
+  Chromium (English, Turkish, Arabic; light and dark; what is typed kept
+  through a redraw). What Apple answers a session it ended is the
+  device's.
 - "no anisette server answered" came when no attempt was made at all:
   every server answered its client info and Apple's URL bag
   (gsa.apple.com) failed each time, logged only. Now sign-in says the URL

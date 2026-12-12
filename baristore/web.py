@@ -458,9 +458,9 @@ def action(app, r, web):
     if name != "answer":
         log("page: %s" % name)
 
-    def started(title, job, retry=True):
+    def started(title, job, retry=True, renew=True):
         # retry: True (this request again), False, or the request to send instead.
-        if not app.spawn(title, r if retry is True else retry or None, job):
+        if not app.spawn(title, r if retry is True else retry or None, job, renew):
             return {"ok": False, "message": BUSY}
         return ok("started")
 
@@ -483,7 +483,7 @@ def action(app, r, web):
             email, password = _s(r, "email"), _s(r, "password")
             if not email or not password:
                 return {"ok": False, "message": "Enter your Apple ID email and password"}
-            return started("Signing in", lambda a: a.login(email, password), retry=False)
+            return started("Signing in", lambda a: a.login(email, password), retry=False, renew=False)
         if name == "enterprise":
             try:
                 return ok(app.use_enterprise(_s(r, "p12"), _s(r, "password"), _s(r, "profile")))

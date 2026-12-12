@@ -78,6 +78,17 @@ class Other(LoginError):
     pass
 
 
+class Refused(Other):
+    """Apple answered and refused (its Status, its token, HTTP 401)."""
+
+
+class SessionEnded(LoginError):
+    """Apple refused the saved session: only signing in again helps."""
+
+    def __str__(self):
+        return "Apple ended the saved sign-in (%s). Sign in again in Options." % self.args[0]
+
+
 def check(response):
     status = response.get("Status") if isinstance(response.get("Status"), dict) else {}
     code = status.get("ec", 0) if isinstance(status.get("ec", 0), int) else 0
@@ -91,7 +102,7 @@ def check(response):
         raise IdentityRefused(what)
     if code == -20209:
         raise Stop("Apple locked this Apple Account for security reasons (%s); unlock it at iforgot.apple.com" % what)
-    raise Other("Apple error %s" % what)
+    raise Refused("Apple error %s" % what)
 
 
 def request_body(request):
@@ -216,6 +227,7 @@ class Account:
         self.session_key, self.c = session_key, c
         self.first_name, self.last_name = first_name, last_name
         self.xcode_token, self.xcode_expiry_ms = xcode_token, xcode_expiry_ms
+        self.ended = False      # the developer services refused its token (portal.SessionEnded)
 
     def name(self):
         """The account holder's name as Apple has it, or ""."""
@@ -258,6 +270,8 @@ def _gsa_failure(e):
     if "HTTP 429" in text:
         return Stop("Apple is limiting sign-ins for this account or network. Wait a while: every attempt can "
                     "extend the wait")
+    if "HTTP 401" in text:
+        return Refused(text)
     return Other(text)
 
 
@@ -611,21 +625,21 @@ def app_token(gs, account):
     check(reply)
     sealed = reply.get("et")
     if not isinstance(sealed, bytes):
-        raise Other("no encrypted token")
+        raise Refused("no encrypted token")
     if len(sealed) < 35 or sealed[:3] != b"XYZ":
-        raise Other("unknown app token format")
+        raise Refused("unknown app token format")
     try:
         opened = crypto.aes_gcm_open(account.session_key, sealed[3:19], sealed[19:], sealed[:3])
     except ValueError:
-        raise Other("cannot decrypt the app token")
+        raise Refused("cannot decrypt the app token")
     token = bare_plist(opened)
     if token is None:
-        raise Other("the app token is not a plist")
+        raise Refused("the app token is not a plist")
     if token.get("status-code") != 200:
-        raise Other("app token refused: %r" % token)
+        raise Refused("app token refused: %r" % token)
     entry = (token.get("t") or {}).get(app) if isinstance(token.get("t"), dict) else None
     if not isinstance(entry, dict):
-        raise Other("no xcode token")
+        raise Refused("no xcode token")
     account.xcode_token = entry.get("token") if isinstance(entry.get("token"), str) else ""
     account.xcode_expiry_ms = entry.get("expiry") if isinstance(entry.get("expiry"), int) else 0
 
@@ -651,20 +665,26 @@ def login_on(gs, email, password, ask):
     return account
 
 
-def _save_route(server, claim):
+def _save_route(server, claim, adv):
+    """The server, the claim and what the server advertised: the saved
+    session needs no answer from that server to go on through another."""
     try:
-        state.write_private(state.path("anisette-server"), "%s\n%s" % (server, claim))
+        state.write_private(state.path("anisette-server"), "%s\n%s\n%s\n%s" % (
+            server, claim, adv["client_info"].strip(), adv["user_agent"].strip()))
     except OSError:
         pass
 
 
 def saved_route():
-    """(server, claim) that signed in last, or None."""
+    """(server, claim, what it advertised or None) that signed in last, or
+    None. A route from before 1.4.4 has two lines."""
     lines = [l.strip() for l in state.read_text("anisette-server").splitlines()]
     if not lines or not lines[0]:
         return None
     claim = lines[1] if len(lines) > 1 and lines[1] in anisette.CLAIMS else anisette.ADVERTISED
-    return lines[0], claim
+    adv = {"client_info": lines[2], "user_agent": lines[3] if len(lines) > 3 else ""} \
+        if len(lines) > 2 and lines[2] else None
+    return lines[0], claim, adv
 
 
 def candidate_servers(client):
@@ -741,7 +761,7 @@ def login(email, password, ask, status, store_client):
             log("gsa: trying %s as %s (%s)" % (host, claim, gs.info["client_info"]))
             try:
                 account = login_on(gs, email, password, ask)
-                _save_route(server, claim)
+                _save_route(server, claim, adv)
                 return gs, account
             except ServiceRefused as e:
                 log("gsa: %s as %s: %s" % (host, claim, e.args[0]))
@@ -766,18 +786,22 @@ def login(email, password, ask, status, store_client):
 
 def resume():
     """Reuses the saved session: refreshes the Xcode token without a
-    password, through the server and claim that signed in (the token belongs
-    to that anisette identity)."""
+    password, with the anisette identity that signed in (the token belongs
+    to it; anisette.Anisette asks another server for its headers when its
+    own does not answer). SessionEnded when Apple refuses the session;
+    RuntimeError when it could not be asked."""
     account = Account.load()
     if account is None:
         raise RuntimeError("not signed in")
-    route = saved_route() or (anisette.chosen() or anisette.SERVERS[0], anisette.ADVERTISED)
-    adv, by = anisette.advertised_for(http_client(), route[0], route[1])
-    gs = GrandSlam(route[0], adv, route[1])
-    gs.anisette.via = by
+    server, claim, adv = saved_route() or (anisette.chosen() or anisette.SERVERS[0], anisette.ADVERTISED, None)
+    if adv is None:
+        adv = anisette.advertised_for(http_client(), server, claim)
+    gs = GrandSlam(server, adv, claim)
     if not account.token_fresh():
         try:
             app_token(gs, account)
+        except (WrongPassword, IdentityRefused, Refused) as e:
+            raise SessionEnded(e.args[0] if e.args else type(e).__name__) from e
         except LoginError as e:
             raise RuntimeError(str(e)) from e
         try:

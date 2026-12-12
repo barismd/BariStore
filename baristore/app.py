@@ -228,10 +228,11 @@ class App:
                 slot[1] = value
                 slot[0].set()
 
-    def spawn(self, title, retry, job):
+    def spawn(self, title, retry, job, renew=True):
         """Runs `job(app)` as the one task, on a thread of its own: its
         message ends the task, its error too (with why when iOS stopped
-        a-Shell meanwhile)."""
+        a-Shell meanwhile). `renew`: once more after a new sign-in when
+        Apple ended the saved one (`run_job`)."""
         if not self.busy_lock.acquire(blocking=False):
             log("task: %s refused: another task is running" % title)
             return False
@@ -250,7 +251,7 @@ class App:
                 mark_task(title, retry)
                 log("task: start %s" % title)
                 try:
-                    result, error = job(self), None
+                    result, error = (self.run_job(job) if renew else job(self)), None
                 except (TaskError, gsa.LoginError, portal_mod.PortalError, install.InstallError,
                         session_mod.OpenError, bundle.BundleError, p12.P12Error, jit.JitError,
                         services.ServiceError, RuntimeError, ValueError, OSError, TimeoutError) as e:
@@ -279,6 +280,47 @@ class App:
 
         threading.Thread(target=run, daemon=True, name="task").start()
         return True
+
+    def run_job(self, job):
+        """`job(self)`; when it failed as Apple ended the saved sign-in (a
+        token it refused, or the developer services' 1100 that a step may
+        have taken in), once more after `sign_in_again` (owner, 1.4.4: when
+        Apple refuses in the end, sign-in is asked for)."""
+        before = self._ended()
+        try:
+            return job(self)
+        except Exception as e:
+            now = self._ended()
+            if not isinstance(e, (gsa.SessionEnded, portal_mod.SessionEnded)) and (now is None or now is before):
+                raise
+            log("apple: the saved sign-in ended: %s" % e)
+            self.sign_in_again(renew=not isinstance(e, gsa.SessionEnded))
+        return job(self)
+
+    def _ended(self):
+        """The account in use when the developer services refused its token."""
+        pair = self.apple_pair
+        return pair[1] if pair and pair[1].ended else None
+
+    def sign_in_again(self, renew):
+        """A new Xcode token from Apple with the saved session (`renew`: the
+        developer services refused the old one), else the Apple ID's
+        password asked on the page and a sign-in as setup's, the team kept.
+        A command's question is cancelled: it says to open BariStore."""
+        if renew:
+            try:
+                self.apple()
+                log("apple: Apple gave a new token for the saved sign-in")
+                return
+            except gsa.SessionEnded as e:
+                log("apple: %s" % e)
+        with self.lock:
+            email = self.i["setup"]["email"]
+        password = self.ask("password", "Apple ID password",
+                            "Apple ended the saved sign-in of %s. Enter its password to sign in again." % email)
+        if not password:
+            raise TaskError("Apple ended the saved sign-in. Sign in again in Options.")
+        self.login(email, password, again=True)
 
     def busy(self):
         if self.busy_lock.acquire(blocking=False):
@@ -422,20 +464,35 @@ class App:
     # --- Apple ----------------------------------------------------------------------------------
 
     def apple(self):
+        """The Apple ID's session: the one in use while its token is fresh,
+        else the saved one with a new token (one the developer services
+        refused is renewed). gsa.SessionEnded when Apple refuses it
+        (`run_job` asks for a sign-in then)."""
         with self.apple_lock:
-            if self.apple_pair and self.apple_pair[1].token_fresh():
-                return self.apple_pair
+            pair = self.apple_pair
+            if pair and pair[1].token_fresh() and not pair[1].ended:
+                return pair
+            if pair and pair[1].ended:
+                pair[1].xcode_expiry_ms = 0
+                try:
+                    pair[1].save()
+                except OSError:
+                    pass
             try:
                 self.apple_pair = gsa.resume()
                 return self.apple_pair
+            except gsa.SessionEnded:
+                self.apple_pair = None
+                raise
             except Exception as e:
                 # A network failure must not sign anyone out: the page keeps
                 # the account and says what failed.
                 log("apple: saved session unusable: %s" % e)
-                raise TaskError("Apple did not accept the saved sign-in (%s). Try again, or sign in again in "
-                                "Options." % e)
+                raise TaskError("Couldn't check the saved sign-in (%s). Try again." % e)
 
-    def login(self, email, password):
+    def login(self, email, password, again=False):
+        """Signs in (`again`: in a task, as Apple ended the saved sign-in;
+        the team stays when the Apple ID still has it)."""
         def ask(prompt):
             # Each other way as "answer<TAB>label" (the page shows a button for each).
             return self.ask("code", "Verification code", prompt.message,
@@ -451,8 +508,10 @@ class App:
         teams = portal_mod.Portal(gs, account).teams()
         if not teams:
             raise TaskError("This Apple ID has no developer team")
-        team = teams[0]
-        if len(teams) > 1:
+        with self.lock:
+            kept = self.i["setup"]["team"] if again else ""
+        team = next((t for t in teams if t.id == kept), None) or teams[0]
+        if len(teams) > 1 and team.id != kept:
             labels = ["%s (%s)" % (t.name, "free" if t.free else t.kind) for t in teams]
             pick = self.ask("choice", "Team", "Which team signs your apps?", labels)
             if pick not in labels:

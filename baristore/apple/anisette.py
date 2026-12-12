@@ -142,12 +142,11 @@ def advertised(client, server):
 
 
 def advertised_for(client, server, claim):
-    """(what `server` advertises, `server`); when it does not answer, what a
-    fallback advertises, and that fallback, if `claim` with it gives an
-    identity `server` made here: a saved session goes on while its server is
-    down."""
+    """What `server` advertises, for a saved session from before its route
+    kept it; when it does not answer, what a fallback advertises if `claim`
+    with it gives an identity `server` made here."""
     try:
-        return advertised(client, server), server
+        return advertised(client, server)
     except RuntimeError as e:
         first = e
     log("anisette: %s" % first)
@@ -158,7 +157,7 @@ def advertised_for(client, server, claim):
             log("anisette: %s" % e)
             continue
         if fits(adv, claim) and Anisette(server, claim_info(claim, adv)).adi_pb is not None:
-            return adv, other
+            return adv
     raise first
 
 
@@ -180,7 +179,7 @@ class Headers:
 class Anisette:
     def __init__(self, server, info):
         self.server = server      # made the identity, names its file, provisions
-        self.via = server         # the server that answered last
+        self.via = server         # the server that answered last, kept with the identity
         self.info = info
         self.keychain_id = os.urandom(16)
         self.adi_pb = None
@@ -189,6 +188,8 @@ class Anisette:
                 d = plistlib.load(f)
             if len(d["keychain_identifier"]) == 16 and d["adi_pb"]:
                 self.keychain_id, self.adi_pb = bytes(d["keychain_identifier"]), bytes(d["adi_pb"])
+            if d.get("via") in fallbacks(server):
+                self.via = d["via"]
         except (OSError, ValueError, KeyError, TypeError, plistlib.InvalidFileException):
             pass
 
@@ -222,6 +223,8 @@ class Anisette:
         d = {"keychain_identifier": self.keychain_id}
         if self.adi_pb:
             d["adi_pb"] = self.adi_pb
+        if self.via != self.server:
+            d["via"] = self.via
         try:
             state.write_private(self.state_path(), plistlib.dumps(d, fmt=plistlib.FMT_XML))
         except OSError:
@@ -251,9 +254,10 @@ class Anisette:
 
     def _ask(self, client, body):
         """The reply of the server that answered last, else of the identity's
-        own server, else of a fallback, which stays the one asked. Only the
-        identity's own server can say it is lost (-45061): another that
-        refuses it (a different ADI) is passed over."""
+        own server, else of a fallback, which stays the one asked (kept with
+        the identity, so the next run asks it first). Only the identity's own
+        server can say it is lost (-45061): another that refuses it (a
+        different ADI) is passed over."""
         order = [self.via] + [s for s in [self.server] + fallbacks(self.server) if s != self.via]
         first = None
         for server in order:
@@ -269,6 +273,8 @@ class Anisette:
             if server != self.via:
                 log("anisette: %s answers for %s's identity" % (server, self.server))
                 self.via = server
+                if self.adi_pb is not None:
+                    self._save()
             return reply
         raise first
 
