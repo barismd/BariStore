@@ -8,13 +8,12 @@ rootshell 1.0.18 took out the WebAssembly runtime BariStore ran in. BariStore no
 ## Still using BariStore in Open Minis or rootshell?
 
 - **It keeps working.** Your apps keep refreshing as before.
-- **It still updates itself**, once more: to **1.1.3** in Open Minis and to **1.2.4** in rootshell (Options ›
-  Update BariStore, or `baristore update`). Those last builds change nothing else: they say that BariStore goes on
-  in a-Shell, and they can move everything there.
+- **It is no longer supported**: no more builds, fixes or support for it. The last ones are **1.1.3** in Open
+  Minis and **1.2.4** in rootshell; they say that BariStore goes on in a-Shell, and they can move everything there.
 - **It can no longer be installed there.** The install line now installs BariStore in a-Shell and a-Shell mini
   only.
-- Their code stays on GitHub: [Open Minis](https://github.com/barismd/BariStore/tree/minis#readme) (1.1.x) and
-  [rootshell](https://github.com/barismd/BariStore/tree/rootshell#readme) (1.2.x).
+- Their code stays on GitHub: [Open Minis](https://github.com/barismd/BariStore/tree/v1.1.3#readme) (1.1.3) and
+  [rootshell](https://github.com/barismd/BariStore/tree/v1.2.4#readme) (1.2.4).
 
 ## Switching to a-Shell
 
@@ -22,8 +21,9 @@ One file takes everything along: your Apple ID session, the signing certificate,
 your apps with their App IDs, your sources and settings. In a-Shell there is no setup, no pairing and no sign-in
 to do again, and your apps keep running.
 
-1. In BariStore on Open Minis or rootshell, update to the last build (1.1.3 or 1.2.4). It shows **BariStore works
-   better in a-Shell** at the start; tap **Switch easily** (or **Options › Switch to a-Shell**, always at the top).
+1. In BariStore on Open Minis 1.1.3 or rootshell 1.2.4, the last builds, tap **Switch easily** on **BariStore
+   works better in a-Shell** at the start (or **Options › Switch to a-Shell**, always at the top). An older build
+   has no switch: set BariStore up again in a-Shell.
 2. Choose a new password (at least 10 characters) and tap **Make the file**.
 3. Tap **Save the file**, then **Save to Files** › **On My iPhone** (or iPad) › **a-Shell** (or **a-Shell
    mini**). No share sheet? Tap **Copy it instead**.
@@ -62,6 +62,6 @@ again; an app you added as an IPA asks for it only then.
   certificate (Options › Apple ID › Certificates).
 
 For the curious: the file is JSON (`baristore_switch`, `kdf`, `iterations`, `salt`, `nonce`, `data`); made by
-`src/switch.rs` on the [rootshell](https://github.com/barismd/BariStore/blob/rootshell/src/switch.rs) and
-[minis](https://github.com/barismd/BariStore/blob/minis/src/switch.rs) branches, opened by
+`src/switch.rs` of [rootshell 1.2.4](https://github.com/barismd/BariStore/blob/v1.2.4/src/switch.rs) and
+[Open Minis 1.1.3](https://github.com/barismd/BariStore/blob/v1.1.3/src/switch.rs), opened by
 [`baristore/switch.py`](../baristore/switch.py).

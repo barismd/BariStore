@@ -18,6 +18,9 @@ from .pairing import flow
 from .sign import bundle, p12
 
 DEVMODE_OFF = "Developer Mode is off. Turn it on in Settings › Privacy & Security, then try again."
+# The certificate's exports: a .p12, and the same file as .bscert for BariStore on another device (iOS takes a .p12
+# sent by AirDrop for a profile to install).
+EXPORTS = ("BariStore-Certificate.p12", "BariStore-Certificate.bscert")
 
 
 class TaskError(Exception):
@@ -134,7 +137,7 @@ class App:
         i = {"setup": {"vpn": None, "paired": False, "devmode": None, "signed_in": False, "email": "", "name": "",
                        "team": "", "team_name": "", "free": None, "udid": "", "device_name": ""},
              "task": None, "question": None, "next_id": 0, "pairing_code": "", "pairing_waiting": False,
-             "catalog": store.cached_catalog(), "sources": store.sources(), "refreshing": False,
+             "catalog": store.cached_catalog(), "sources": store.listed(), "refreshing": False,
              "device_apps": saved_device_apps(), "app_ids": None, "self_update": None, "updated": None,
              "news": store.cached_news(), "lc_apps": lcapps.saved()}
         record = flow.load_record()
@@ -1364,20 +1367,23 @@ class App:
         self.step("Loading the signing certificate")
         return install.certificate(portal_mod.Portal(apple[0], apple[1]), team.id, self.asker())
 
-    def export_certificate(self):
-        """Options › Apple ID › Export certificate: a .p12 with a new password
-        (for BariStore on another device, LiveContainer's own import, or any
-        other tool), shared from the page."""
+    def export_certificate(self, bscert=False):
+        """Options › Apple ID › Certificates › Export: a .p12 with a new
+        password (for LiveContainer's own import, or any other tool), shared
+        from the page. `bscert`: the same file named .bscert, for BariStore on
+        another device (owner, 1.4.3: a .p12 sent by AirDrop opens in
+        Settings as a profile to install, not in BariStore)."""
         cert = self.signing_cert()
         password = install.p12_password()
         data = p12.pkcs12(cert.der, cert.key, password, "BariStore")
-        return {"name": "BariStore-Certificate.p12", "type": "application/x-pkcs12",
-                "base64": base64.b64encode(data).decode(), "password": password}
+        name, kind = (EXPORTS[1], "application/octet-stream") if bscert else (EXPORTS[0], "application/x-pkcs12")
+        return {"name": name, "type": kind, "base64": base64.b64encode(data).decode(), "password": password}
 
     def import_certificate(self, p12_base64, password):
-        """Options › Apple ID › Certificates › Import: a .p12 exported where
-        BariStore signs with it (another device with this Apple ID). Both sign
-        with the same certificate then, and neither revokes the other's."""
+        """Options › Apple ID › Certificates › Import: a .p12 (or .bscert, the
+        same file) exported where BariStore signs with it (another device with
+        this Apple ID). Both sign with the same certificate then, and neither
+        revokes the other's."""
         try:
             data = base64.b64decode(p12_base64.strip(), validate=True)
         except ValueError:
@@ -1560,7 +1566,7 @@ class App:
         """A file the page could not hand over (no share sheet in a-Shell's web
         view): saved where the Files app shows it."""
         name = os.path.basename(name)
-        if name not in ("BariStore-Pairing.plist", "BariStore-Certificate.p12"):
+        if name not in ("BariStore-Pairing.plist",) + EXPORTS:
             raise TaskError("Not a file BariStore exports.")
         try:
             data = base64.b64decode(data_base64, validate=True)

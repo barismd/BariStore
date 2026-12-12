@@ -37,7 +37,7 @@
  "Help from the store": "商店内的帮助",
  "A few minutes, once.": "几分钟，只需一次。",
  "iPhone or iPad, iOS 27 or newer": "iPhone 或 iPad，iOS 27 或更高版本",
- "A free Apple ID or an enterprise certificate": "免费 Apple ID 或企业证书",
+ "A free Apple ID or a certificate": "免费 Apple ID 或证书",
  "Open this page on your iPhone or iPad: BariStore is installed there.": "请在 iPhone 或 iPad 上打开本页面：BariStore 会安装在那里。",
  "Get the apps": "获取 App",
  "From the App Store.": "来自 App Store。",
@@ -121,7 +121,7 @@
  "Drawn anew, as iOS draws its apps.": "按 iOS 自带 App 的样子重新绘制。",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "它的 App 及其更新。轻点一下或一个快捷指令，即可用 JIT 打开。",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "每个 App 都会用上它需要的脚本。导入你自己的 .js，与 StikDebug 相同。",
- "Install asks which to sign with: your Apple ID or an enterprise certificate.": "安装时会询问用哪个签名：你的 Apple ID 或企业证书。",
+ "Install asks which to sign with: your Apple ID or a certificate.": "安装时会询问用哪个签名：你的 Apple ID 或证书。",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "在“选项 › 帮助”中报告问题或提出建议：将在 GitHub 上打开，可附带日志和照片。",
  "Tap Add to Clash Mi, then Add, choose it and connect.": "轻点“添加到 Clash Mi”，再轻点 Add，然后选择它并连接。"
 }

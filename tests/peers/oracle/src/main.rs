@@ -1,5 +1,5 @@
 // The oracle tests/test_pairing.py and tests/test_apple.py check against: the Rust build's own SRP, SipHash and
-// OPACK, copied from branch rootshell into main-src/ before the build (AGENTS.md, Rules).
+// OPACK, copied from tag v1.2.4 (rootshell's last build) into main-src/ before the build (AGENTS.md, Rules).
 #![allow(dead_code)]
 #[path = "../main-src/opack.rs"]
 mod opack;

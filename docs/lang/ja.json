@@ -37,7 +37,7 @@
  "Help from the store": "ストア内のヘルプ",
  "A few minutes, once.": "数分、一度だけ。",
  "iPhone or iPad, iOS 27 or newer": "iOS 27以降のiPhoneまたはiPad",
- "A free Apple ID or an enterprise certificate": "無料のApple IDまたはエンタープライズ証明書",
+ "A free Apple ID or a certificate": "無料のApple IDまたは証明書",
  "Open this page on your iPhone or iPad: BariStore is installed there.": "このページをiPhoneまたはiPadで開いてください：BariStoreはそこにインストールされます。",
  "Get the apps": "Appを入手",
  "From the App Store.": "App Storeから。",
@@ -121,7 +121,7 @@
  "Drawn anew, as iOS draws its apps.": "iOS純正のAppと同じスタイルで描き直しました。",
  "Its apps and their updates. One tap, or a Shortcut, opens one with JIT.": "そのAppとアップデート。ワンタップかショートカットで、JITで開きます。",
  "Each app gets the script it needs. Import your own .js, as in StikDebug.": "各Appに必要なスクリプトが使われます。StikDebugと同じく、独自の.jsも読み込めます。",
- "Install asks which to sign with: your Apple ID or an enterprise certificate.": "インストール時に署名の方法を選べます：Apple IDかエンタープライズ証明書。",
+ "Install asks which to sign with: your Apple ID or a certificate.": "インストール時に署名の方法を選べます：Apple IDか証明書。",
  "Report a problem or suggest something in Options › Help: it opens on GitHub, with the log and photos if you want.": "オプション › ヘルプで問題を報告したり提案したりできます：GitHubで開き、必要ならログと写真も添えられます。",
  "Tap Add to Clash Mi, then Add, choose it and connect.": "「Clash Miに追加」、続けてAddをタップし、それを選んで接続します。"
 }

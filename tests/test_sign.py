@@ -1,7 +1,7 @@
 """Code signing: one-pass signatures (sizes, page hashes, special slots, a
 CMS OpenSSL verifies), a whole app signed and packed and signed again, the
 icon a picture becomes, PKCS#12 with OpenSSL both ways, DER, and (with
-BARISTORE_RUST) the same IPA signed by the Rust build (branch rootshell) for comparison."""
+BARISTORE_RUST) the same IPA signed by the Rust build (tag v1.2.4) for comparison."""
 
 import hashlib
 import io

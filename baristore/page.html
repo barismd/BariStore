@@ -155,7 +155,7 @@ h2.sec .all { margin-inline-start: auto; font-size: 16px; font-weight: 500; colo
 .chip { background: var(--chip); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* Its words centred by their capitals, not by the font's line (owner, 1.4.0: "x.x.x installed" sat off centre). */
 @supports (text-box: trim-both cap alphabetic) { .chip { text-box: trim-both cap alphabetic; padding-block: 6px; } }
-.chip.good { color: var(--good); }
+.chip.good { color: var(--good); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
 
 /* ---------------------------------------------------------------- controls */
 .get { flex: none; min-width: 74px; height: 30px; padding: 0 15px; border-radius: 999px; background: var(--soft); color: var(--acc);
@@ -226,7 +226,7 @@ input.picker { position: fixed; left: -9999px; top: 0; opacity: 0; }
 .i30 { width: 30px; height: 30px; border-radius: 7px; font-size: 13px; }
 .i44 { width: 44px; height: 44px; border-radius: 10px; font-size: 18px; }
 .i64 { width: 64px; height: 64px; border-radius: 15px; }
-.i96 { width: 96px; height: 96px; border-radius: 22px; font-size: 36px; }
+.i120 { width: 120px; height: 120px; border-radius: 27px; font-size: 45px; }
 .i140 { width: 140px; height: 140px; border-radius: 32px; font-size: 52px; }
 .i20 { width: 20px; height: 20px; border-radius: 5px; font-size: 9px; }
 /* Pictures fade in once loaded; a spinner turns until then. */
@@ -239,6 +239,13 @@ img.fade.ok { opacity: 1; }
 .icon.loading { color: transparent; }
 .icon.loading::after { border-color: rgba(255,255,255,.3); border-top-color: #fff; }
 .more { position: relative; height: 56px; }
+.li.reading .spin { position: relative; left: auto; top: auto; margin: 0 6px; flex: none; }
+.li.reading { min-height: 44px; }
+/* An app in LiveContainer with an update: a circular arrow beside JIT, and its versions whole, wrapped where they do not
+   fit (owner, 1.4.3: "Update" in words left "Update: 3…" of the version). */
+.get.iconbtn { min-width: 0; width: 38px; padding: 0; margin-inline-end: -4px; }
+.get.iconbtn svg.i { width: 18px; height: 18px; }
+.li .vers { overflow-wrap: anywhere; }
 /* Time left: a ring around the icon, full when the app was just signed. */
 .ring { position: relative; flex: none; display: grid; place-items: center; }
 .ring > svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -361,13 +368,15 @@ img.fade.ok { opacity: 1; }
 .srcl .ell + span { flex: none; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- my apps */
-/* Its glyph, number and chevron in the columns of the rows under it (owner, 1.4.1: they were not aligned). */
+/* Its glyph and chevron in the columns of the rows under it (owner, 1.4.1: they were not aligned); no count beside its
+ *  words, which say it (owner, 1.4.3). */
 .banner { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 6px 16px 0; padding: 12px 16px; border-radius: 18px;
   background: var(--soft); color: var(--acc); font-weight: 650; text-align: start; }
 .banner > svg.i:first-child { width: 30px; }
 .banner.quiet { background: var(--card); color: var(--text); font-weight: 400; }
-.banner .n, .li .val .n { min-width: 24px; height: 24px; border-radius: 12px; background: var(--acc); color: var(--bg); font-size: 13px; display: grid;
-  place-items: center; padding: 0 7px; font-weight: 700; }
+/* A count in a circle: tabular figures, each in a cell of one width, so a 1 stands in its middle. */
+.li .val .n { min-width: 24px; height: 24px; border-radius: 12px; background: var(--acc); color: var(--bg); font-size: 13px; display: grid;
+  place-items: center; padding: 0 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* A thin row among the apps (Refresh all, In LiveContainer): its line as a settings row's. */
 .card.apps .li.thin, .card.apps .li.thin + .li { --sep: 58px; }
 .mine { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -486,7 +495,7 @@ body.deep #tabs:not(.sink), body.typing #tabs, body.typing #actbox { visibility:
   transition: transform .5s var(--spring); }
 #tabs.dragging .lens { transition: none; }
 .badge { position: absolute; top: 3px; left: 50%; margin-left: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-  background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
 #side, #edge { display: none; }
 @media (min-width: 900px) {
   #tabs { display: none; }
@@ -506,7 +515,7 @@ body.deep #tabs:not(.sink), body.typing #tabs, body.typing #actbox { visibility:
   #side .it.on { background: var(--btn); color: #fff; }
   #side .it.on svg.i { color: #fff; }
   #side .it .n { margin-inline-start: auto; min-width: 22px; height: 22px; border-radius: 11px; background: var(--bad); color: #fff; font-size: 12px;
-    display: grid; place-items: center; padding: 0 6px; }
+    display: grid; place-items: center; padding: 0 6px; font-variant-numeric: tabular-nums; }
   #side .ver { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 12px; }
   .shelf .col { width: calc((100% - 32px) / 3); }
   .hero { width: 400px; height: 230px; }
@@ -515,7 +524,8 @@ body.deep #tabs:not(.sink), body.typing #tabs, body.typing #actbox { visibility:
   /* A page is swiped back by itself here (paneStart); WebKit's swipe starts at the screen's edge only. */
   #page { touch-action: pan-y; }
   body.deep:not(.bare) #edge { display: block; position: fixed; z-index: 25; top: calc(56px + env(safe-area-inset-top)); bottom: 0;
-    inset-inline-start: 290px; width: 22px; touch-action: none; }
+    inset-inline-start: 290px; width: 30px; touch-action: none; }
+  body.paneswipe #edge { visibility: hidden; }
   #under { position: fixed; z-index: 0; top: 0; bottom: 0; inset-inline-start: 290px; inset-inline-end: 0; overflow: hidden;
     pointer-events: none; background: var(--bg); }
   body.bare #under { inset-inline-start: 0; }
@@ -781,17 +791,17 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
   dl: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v8.5M8.4 12.6 12 16.2l3.6-3.6"/>',
   ipa: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
-  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
-  star: '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/>',
+  layers: '<path d="M12 4.5l9 5-9 5-9-5z"/><path d="M3 14.5l9 5 9-5"/>',
+  star: '<path d="M12 3.85l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/>',
   news: '<rect x="3" y="4" width="14" height="16" rx="2.5"/><path d="M17 8h2a2 2 0 0 1 2 2v7.5a2.5 2.5 0 0 1-2.5 2.5H7"/><path d="M7 8.5h6M7 12h6M7 15.5h4"/>',
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  refresh: '<path d="M20 11.5A8 8 0 1 1 17.6 6"/><path d="M20 4v5h-5"/>',
+  refresh: '<path d="M20 11.78A8 8 0 1 1 17.6 6.28"/><path d="M20 4.28v5h-5"/>',
   right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 5l-7 7 7 7"/>', down: '<path d="M6 9l6 6 6-6"/>',
   bolt: '<path d="M13 2.5L4.5 14H11l-1 7.5L19.5 10H13z"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+  key: '<circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M17 7l3 3"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
@@ -804,29 +814,29 @@ const P = {
   box: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  cert: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
-  game: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 11v3M6 12.5h3"/><path d="M15.5 11.5h.01M17.5 13.5h.01"/>',
-  wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.4 5.1L3.5 17.2l3.3 3.3 5.6-5.6a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  cert: '<circle cx="12" cy="8.5" r="5"/><path d="M9 13L8 20.5l4-2 4 2-1-7.5"/>',
+  game: '<rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v3M6 12h3"/><path d="M15.5 11h.01M17.5 13h.01"/>',
+  wrench: '<path d="M15.82 5.18a4 4 0 0 0-5.4 5.1L4.82 15.88l3.3 3.3 5.6-5.6a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
   film: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/>',
   code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
-  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  bag: '<path d="M5 7.5h14l-1 12H6z"/><path d="M9 7.5a3 3 0 0 1 6 0"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
-  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  cup: '<path d="M5 9h11v4.5a5.5 5.5 0 0 1-5.5 5.5h0A5.5 5.5 0 0 1 5 13.5z"/><path d="M16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H15.6M8.5 3.5v2.5M12.5 3.5v2.5"/>',
+  chat: '<path d="M4 4.5h16v11H9l-5 4z"/>',
+  heart: '<path d="M12 18.98s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 8.98c0 5.6-7 10-7 10z"/>',
+  cup: '<path d="M4.75 9.75h11v4.5a5.5 5.5 0 0 1-5.5 5.5h0A5.5 5.5 0 0 1 4.75 14.25z"/><path d="M15.75 11.25h1.2a2.3 2.3 0 0 1 0 4.6H15.35M8.25 4.25v2.5M12.25 4.25v2.5"/>',
   dots: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18.5h2"/>',
   idc: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6 16a3 3 0 0 1 6 0M15 10h3M15 13h3"/>',
   cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.5v3.5M14.5 2.5v3.5M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>',
-  puzzle: '<path d="M10 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H18v4h-4v-1.5a2 2 0 0 0-4 0V18H6v-4h1.5a2 2 0 0 0 0-4H6V6h4z"/>',
+  puzzle: '<path d="M10 6.25a2 2 0 0 1 4 0V7.75h4v4h-1.5a2 2 0 0 0 0 4H18v4h-4v-1.5a2 2 0 0 0-4 0V19.75H6v-4h1.5a2 2 0 0 0 0-4H6V7.75h4z"/>',
   share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
-  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-  wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a5 5 0 0 1 6.4 0"/><path d="M12 19.5h.01"/>',
+  sparkle: '<path d="M10.5 3l1.8 5.2L17.5 10l-5.2 1.8L10.5 17l-1.8-5.2L3.5 10l5.2-1.8z"/><path d="M17.5 15l.8 2.2L20.5 18l-2.2.8L17.5 21l-.8-2.2L14.5 18l2.2-.8z"/>',
+  wifi: '<path d="M2.5 8.61a14 14 0 0 1 19 0M5.5 12.11a9.5 9.5 0 0 1 13 0M8.8 15.61a5 5 0 0 1 6.4 0"/><path d="M12 19.11h.01"/>',
   shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
-  warn: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+  warn: '<path d="M12 3.75l9.5 16.5h-19z"/><path d="M12 10.25v4.5M12 17.75h.01"/>',
   server: '<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',
-  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
-  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  lock: '<rect x="5" y="10.25" width="14" height="10" rx="2.5"/><path d="M8 10.25V7.75a4 4 0 0 1 8 0v2.5"/>',
+  person: '<circle cx="12" cy="7.5" r="4"/><path d="M4 20.5a8 8 0 0 1 16 0"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   tag: '<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.3"/>',
 };
@@ -848,10 +858,10 @@ function applyTheme(theme) {
 /** A picture's address at BariStore, fitted into 120 px, or 360 px when `big` (icons drawn 64 px and more: 120
  *  enlarged was blurry). */
 function iconUrl(u, big) { return u ? "icon?" + (big ? "s=360&" : "") + "u=" + encodeURIComponent(u) : ""; }
-/** An app's icon (`size`: i20, i30, i44, i64, i96, i140; 56 px without). Its first letter until its picture comes. */
+/** An app's icon (`size`: i20, i30, i44, i64, i120, i140; 56 px without). Its first letter until its picture comes. */
 function iconHtml(app, size = "") {
   const letter = esc((app.name || "?").trim().charAt(0).toUpperCase());
-  const img = iconUrl(app.icon || app.icon_url, ["i64", "i96", "i140"].includes(size));
+  const img = iconUrl(app.icon || app.icon_url, ["i64", "i120", "i140"].includes(size));
   const has = img && !picFailed(img);
   return `<div class="icon ${size}${has && !shownPics.has(img) ? " loading" : ""}">${letter}${has ? pic(img) : ""}</div>`;
 }
@@ -1102,7 +1112,8 @@ const PAIRING_KINDS = ["sidestore", "altstore", "livecontainer+sidestore", "stik
 /** The icon in a frame of its own shape, a little outside it, that shows how much time it has left: full when the
  *  app was just signed, emptying clockwise from the top. */
 function ringIcon(app, left, size = "i44") {
-  const [icon, radius, gap, sw] = size === "i96" ? [96, 22, 4, 4] : [44, 10, 3, 3];
+  // i120: 140 px with its ring, as an app's page in Featured has its icon.
+  const [icon, radius, gap, sw] = size === "i120" ? [120, 27, 5, 5] : [44, 10, 3, 3];
   const px = icon + 2 * (gap + sw), a = sw / 2, b = px - a, m = px / 2, r = radius + gap + sw / 2;
   const d = `M${m} ${a}H${b - r}A${r} ${r} 0 0 1 ${b} ${a + r}V${b - r}A${r} ${r} 0 0 1 ${b - r} ${b}H${a + r}A${r} ${r} 0 0 1 ${a} ${b - r}V${a + r}A${r} ${r} 0 0 1 ${a + r} ${a}Z`;
   const length = 4 * (b - a - 2 * r) + 2 * Math.PI * r, part = left ? left.part : 1;
@@ -1351,8 +1362,8 @@ const TITLES = {
   search: () => t("Search"), sources: () => t("Sources"), updates: () => t("Updates"), appids: () => t("App IDs"), local: () => t("Add IPA"), news: () => t("News"),
   account: () => t("Apple ID"), pairing: () => t("Pairing"), install: () => t("Install options"), appearance: () => t("Appearance"),
   language: () => t("Language"), shortcuts: () => t("Shortcuts"), help: () => t("Help"), storage: () => t("Storage"), about: () => t("About"),
-  newssources: () => t("News sources"), lcapps: () => t("In LiveContainer"), scripts: () => t("JIT scripts"), enterprises: () => t("Enterprise certificates"), certs: () => t("Certificates"), anisette: () => t("Anisette server"), log: () => t("Log"), reuse: () => t("Reuse an App ID"),
-  enterprise: () => t("Enterprise certificate"), p12: () => t("Import a certificate"), switchin: () => t("Switching to {0}", APP),
+  newssources: () => t("News sources"), lcapps: () => t("In LiveContainer"), scripts: () => t("JIT scripts"), enterprises: () => t("Certificates"), certs: () => t("Certificates"), anisette: () => t("Anisette server"), log: () => t("Log"), reuse: () => t("Reuse an App ID"),
+  enterprise: () => t("Add a certificate"), p12: () => t("Import a certificate"), switchin: () => t("Switching to {0}", APP),
   report: () => cur().type === "bug" ? t("Report a problem") : t("Request or suggestion"),
   loopback: () => t("Loopback VPN"), donate: () => t("Support BariStore"),
 };
@@ -1908,7 +1919,7 @@ VIEWS.setup = () => {
         S.settings.anisette ? t("Manual") : t("Automatic"))}</div>
       <div class="end"><button class="btn" onclick="login()">${t("Sign in")}</button>
         ${st.enterprise.length ? `<button class="textbtn" onclick="setupDone()">${t("Not now")}</button>`
-          : `<button class="textbtn" onclick="push({kind:'enterprise'})">${t("Use an enterprise certificate instead")}</button>${again}`}</div>`;
+          : `<button class="textbtn" onclick="push({kind:'enterprise'})">${t("Use a certificate instead")}</button>${again}`}</div>`;
   } else {
     const who = st.signed_in ? esc(st.email || "") : esc(st.enterprise[0]?.team_name || "");
     body = `<div class="donemark">${ic("check")}</div>
@@ -2002,7 +2013,7 @@ VIEWS.enterprise = (p) => {
   const file = (key, label, accept, icon) => `<button class="li tap" onclick="pickFile('${accept}', (n, b) => { const q = cur(); q.${key}Name = n; q.${key} = b; render(); })">
       ${icon}<div class="grow"><div>${label}</div><div class="muted small ell">${esc(p[key + "Name"] || t("Not chosen"))}</div></div>
       ${p[key] ? ic("check", "check") : `<span class="get">${t("Choose")}</span>`}</button>`;
-  return pageHtml(t("Enterprise certificate"), `<p class="foot" style="padding-top:0">${t("Sign apps with a certificate you have (a .p12 and the .mobileprovision made for it), beside or instead of an Apple ID: Install asks which signs. Nothing is sent to Apple. Apps last as long as the profile; JIT needs an Apple ID's certificate.")}</p>
+  return pageHtml(t("Add a certificate"), `<p class="foot" style="padding-top:0">${t("Sign apps with a certificate you have (a .p12 and the .mobileprovision made for it), beside or instead of an Apple ID: Install asks which signs. Nothing is sent to Apple. Apps last as long as the profile; JIT needs an Apple ID's certificate.")}</p>
     <div class="card ics" style="margin-top:16px">${file("p12", t("Certificate (.p12)"), ".p12,application/x-pkcs12", sq("cert", COLOURS.purple))}
       ${file("profile", t("Profile (.mobileprovision)"), ".mobileprovision", sq("idc", COLOURS.teal))}</div>
     <div class="card" style="margin-top:12px"><input class="field" id="entpass" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"
@@ -2263,11 +2274,13 @@ function searched(q) {
 }
 /** Sources: the user's AltSources, those BariStore suggests, one added by its address. */
 VIEWS.sources = () => {
+  // BariStore's own source first, with its logo; removed as any other (owner, 1.4.3), and suggested again then.
+  const row = (s) => `<button class="li tap" data-url="${esc(s.url)}" onclick="push({kind:'source',url:this.dataset.url})">
+      ${s.own ? `<img class="sq" src="logo.png" alt="">` : sq("layers", s.error ? COLOURS.orange : COLOURS.indigo)}<div class="grow"><div class="ell" dir="auto">${esc(s.name)}</div>
+      <div class="ell muted small">${esc(s.url.replace(/^https?:\/\//, ""))}</div>${s.error ? `<div class="note">${esc(tr(s.error))}</div>` : ""}</div>${chev()}</button>`;
   const rows = C.sources.map((s) => `<div class="swipe${openSwipe === s.url ? " open" : ""}" data-k="${esc(s.url)}">
       <button class="del" data-url="${esc(s.url)}" data-name="${esc(s.name)}" onclick="removeSource(this.dataset.url, this.dataset.name)"><span>${t("Delete")}</span></button>
-      <button class="li tap" data-url="${esc(s.url)}" onclick="push({kind:'source',url:this.dataset.url})">
-      ${sq("layers", s.error ? COLOURS.orange : COLOURS.indigo)}<div class="grow"><div class="ell" dir="auto">${esc(s.name)}</div>
-      <div class="ell muted small">${esc(s.url.replace(/^https?:\/\//, ""))}</div>${s.error ? `<div class="note">${esc(tr(s.error))}</div>` : ""}</div>${chev()}</button></div>`).join("");
+      ${row(s)}</div>`).join("");
   const suggested = (C.suggested || []).map((s) => `<div class="li">${sq("plus", COLOURS.green)}<div class="grow"><div class="ell" dir="auto">${esc(s.name)}</div>
       <div class="ell muted small">${esc(s.url.replace(/^https?:\/\//, ""))}</div></div>
       <button class="get" data-url="${esc(s.url)}" onclick="addSource(this.dataset.url)">${t("Add")}</button></div>`).join("");
@@ -2759,7 +2772,7 @@ function signerRows(app) {
       <div class="b ell" dir="auto">${esc(c.team_name)}</div><div class="muted small ell" dir="auto">${esc(c.name)}</div>
       <div class="facts2">${fact(t("until {0}", dateText(c.expires, true)), c.expires * 1000 - Date.now() < 7 * 86400000)}${fact(plural(apps, "app"))}</div></div></button>`;
   }).join("");
-  return `<div class="signers">${apple}${certs ? `<div class="lab">${t("Enterprise certificates")}</div>${certs}` : ""}</div>`;
+  return `<div class="signers">${apple}${certs ? `<div class="lab">${t("Certificates")}</div>${certs}` : ""}</div>`;
 }
 /** LiveContainer keeps the app in its own container: no App ID, no signing here. An app from one of your sources
  *  goes through LiveContainer's Sources (the source is given to it first when it does not list it). */
@@ -2834,16 +2847,21 @@ function installLocalToLc() {
 }
 
 // ---------------------------------------------------------------- news
-/** News: what the user's sources post (AltStore's and SideStore's News), newest first; BariStore posts none of its
- *  own (owner, 1.4.0). Opened from Featured's top (owner, 1.4.0-alpha.2: off the tab bar). A source chosen at the
+/** News: what the sources post (AltStore's and SideStore's News), newest first; BariStore's own source too (owner,
+ *  1.4.3: BariStore's announcements). Opened from Featured's top (owner, 1.4.0-alpha.2: off the tab bar). A source chosen at the
  *  top shows its own. What was seen is kept on the device: a dot on Featured's button says there is news not seen
  *  yet. */
 let newsFilter = "";
 const seenNews = new Set((() => { try { return JSON.parse(localStorage.getItem("seen-news") || "[]"); } catch (e) { return []; } })());
+/** A story in the page's language, where its source gives it so (BariStore's does). */
+function told(n) {
+  const l = n?.localized?.[LANG_CODE];
+  return l?.title ? { ...n, title: l.title, caption: l.caption || n.caption } : n;
+}
 /** The news of the sources whose news is on (a source's news turned off keeps the source and its apps). */
 function shownNews() {
   const off = new Set(S?.settings?.news_off || []);
-  return (C.news || []).filter((n) => !off.has(n.source_url));
+  return (C.news || []).filter((n) => !off.has(n.source_url)).map(told);
 }
 const unseenNews = () => shownNews().some((n) => !seenNews.has(n.id + "|" + n.source_url));
 function markNewsSeen() {
@@ -2853,18 +2871,19 @@ function markNewsSeen() {
 }
 const newsDate = (d) => { const ms = Date.parse(d); return ms ? dateText(ms / 1000, new Date(ms).getFullYear() !== new Date().getFullYear()) : ""; };
 const newsTint = (n) => /^[0-9a-f]{6}$/i.test(n.tint || "") ? "#" + n.tint : "#5B6478";
-/** The app a news item is about (its bundle identifier), when it is in the catalog. */
+/** The apps a news item is about (their bundle identifiers: an AltSource's appID, and more in BariStore's), those in
+ *  the catalog. (`app`: news kept by 1.4.3-alpha.1.) */
 let appsSeen = null, appsById = new Map();
-function newsApp(n) {
+function newsApps(n) {
   if (appsSeen !== C.apps) {
     appsSeen = C.apps;
     appsById = new Map();
     for (const a of C.apps) if (!appsById.has(a.bundle_id)) appsById.set(a.bundle_id, a);
   }
-  return n.app ? appsById.get(n.app) || null : null;
+  return (n.apps || [n.app]).map((id) => id && appsById.get(id)).filter(Boolean);
 }
 /** A news item's picture; its app's icon is not one (sources often give it): the row shows that icon anyway. */
-const newsPic = (n) => { const a = newsApp(n); return n.image && !(a && (a.icon || a.icon_url) === n.image) ? n.image : ""; };
+const newsPic = (n) => n.image && !newsApps(n).some((a) => (a.icon || a.icon_url) === n.image) ? n.image : "";
 function newsSource(n) {
   return `<div class="srcl"><i style="background:${newsTint(n)}"></i><span class="ell" dir="auto">${esc(n.source)}</span>${n.date ? `<span>· ${esc(newsDate(n.date))}</span>` : ""}</div>`;
 }
@@ -2874,7 +2893,7 @@ function openNews(i) {
   const n = newsList()[i];
   if (n) push({ kind: "story", id: n.id, src: n.source_url });
 }
-const storyOf = (p) => (C.news || []).find((n) => n.id === p.id && n.source_url === p.src);
+const storyOf = (p) => told((C.news || []).find((n) => n.id === p.id && n.source_url === p.src));
 /** A link worth offering: http(s) to a named host. */
 function storyLink(n) {
   try {
@@ -2885,13 +2904,13 @@ function storyLink(n) {
 VIEWS.story = (p) => {
   const n = storyOf(p);
   if (!n) return navBar() + `<div class="empty" style="padding-top:20vh">${C.refreshing ? t("Loading sources…") : t("This story is no longer in your sources.")}</div>`;
-  const app = newsApp(n), link = storyLink(n), picture = newsPic(n);
+  const apps = newsApps(n), link = storyLink(n), picture = newsPic(n);
   return navBar(`<span class="ell" dir="auto">${esc(n.title)}</span>`)
     + `<article class="story">${picture ? `<div class="pic loading">${pic(shotUrl(picture, 1100), true)}</div>` : ""}
       ${newsSource(n)}<h1 dir="auto">${esc(n.title)}</h1>${n.caption ? `<p dir="auto">${esc(plain(n.caption))}</p>` : ""}</article>`
-    + (app ? `<div class="card" style="margin-top:18px"><button class="lock" data-key="${esc(app.key)}" onclick="openApp(this.dataset.key)">${iconHtml(app, "i44")}
+    + (apps.length ? `<div class="card" style="margin-top:18px">${apps.map((app) => `<button class="lock" data-key="${esc(app.key)}" onclick="openApp(this.dataset.key)">${iconHtml(app, "i44")}
         <div class="grow"><div class="nm ell" dir="auto">${esc(app.name)}</div><div class="ds ell" dir="auto">${esc(app.developer || shortText(app))}</div></div>
-        <span class="get">${isInstalled(app) ? t("VIEW") : t("GET")}</span></button></div>` : "")
+        <span class="get">${isInstalled(app) ? t("VIEW") : t("GET")}</span></button>`).join("")}</div>` : "")
     + (link ? `<div class="btns"><button class="btn sec" onclick="openStoryLink()">${ic("share")}<span class="ell">${t("Open in Safari")}</span></button>
         <div class="foot center" style="padding:0" dir="ltr">${esc(link.hostname.replace(/^www\./, ""))}</div></div>` : "");
 };
@@ -2911,7 +2930,9 @@ VIEWS.news = (p) => {
   }
   const chips = sources.length > 1 ? `<div class="chiprow"><button class="${newsFilter ? "" : "on"}" onclick="newsFilter='';cur().shown=BATCH;render()">${t("All")}</button>
     ${sources.map(([url, name]) => `<button class="${newsFilter === url ? "on" : ""}" data-url="${esc(url)}" onclick="newsFilter=this.dataset.url;cur().shown=BATCH;render()" dir="auto">${esc(name)}</button>`).join("")}</div>` : "";
-  const first = list.findIndex((n) => newsPic(n));
+  // The newest story, large when it has a picture (owner, 1.4.3: the first one with a picture, an old one, stood large
+  // over the newer ones).
+  const first = list.length && newsPic(list[0]) ? 0 : -1;
   const card = first < 0 ? "" : (() => {
     const n = list[first];
     return `<div class="ncard" role="button" onclick="openNews(${first})"><div class="pic loading">${pic(shotUrl(newsPic(n), 1100), true)}</div>
@@ -2919,7 +2940,7 @@ VIEWS.news = (p) => {
   })();
   const rows = list.map((n, i) => ({ n, i })).filter(({ i }) => i !== first);
   return head + chips + card + (rows.length ? `<div class="card">${batched(rows, p, ({ n, i }) => {
-    const app = newsApp(n);
+    const app = newsApps(n)[0];
     // Its picture over its colour and its app's icon (or a page), which show when the picture fails.
     const th = `<div class="th" style="background:${newsTint(n)}">${app ? iconHtml(app, "i44") : ic("news")}${newsPic(n) ? pic(iconUrl(newsPic(n))) : ""}</div>`;
     return `<div class="nrow" role="button" onclick="openNews(${i})">${th}<div class="grow">${newsSource(n)}<h4 dir="auto">${esc(n.title)}</h4>
@@ -2968,7 +2989,7 @@ VIEWS.home_apps = (p) => {
   const n = updatesCount();
   const soon = list.filter((i) => i.expires).sort((a, b) => a.expires - b.expires)[0];
   const soonLeft = soon && appLeft(soon);
-  const banner = n ? `<button class="banner" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${plural(n, "update available", "updates available")}</span><span class="n">${n}</span>${chev()}</button>`
+  const banner = n ? `<button class="banner" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${plural(n, "update available", "updates available")}</span>${chev()}</button>`
     : `<button class="banner quiet" onclick="push({kind:'updates'})">${ic("update")}<span class="grow">${t("Updates")}</span>${chev()}</button>`;
   // Refresh all on top of the apps and In LiveContainer under them, thin rows of the same card (owner,
   // 1.4.0-alpha.4: the big Refresh all tile, and In LiveContainer stuck to App IDs).
@@ -3004,32 +3025,48 @@ const catalogApp = (id) => { const want = String(id || "").toLowerCase(); return
 const lcPic = (a) => { const c = catalogApp(a.bundle_id); return c?.icon ? { name: a.name, icon: c.icon } : a; };
 const lcAppOf = (id) => (S.lc_apps?.apps || []).find((a) => a.bundle_id === id);
 function lcJit(id, name) { haptic(); act("jit", { bundle_id: id, name, lc: true }).then((r) => { if (!r.ok) toast(r.message, true); }); }
+/** A newer version a source offers, sent through LiveContainer's own install. */
+function lcUpdate(b) { act("lc_install", { key: b.dataset.k, version: +b.dataset.v, name: b.dataset.name }).then((r) => { if (!r.ok) toast(r.message, true); }); }
+/** Update: on the app's page in words, in the list a circular arrow beside JIT (owner, 1.4.3: in words it left no
+ *  room for the version). */
+const lcUpdateBtn = (a, icon) => `<button class="get fill${icon ? " iconbtn" : ""}" data-k="${esc(a.update.key)}" data-v="${a.update.version}" data-name="${esc(a.name)}"
+  ${icon ? `aria-label="${t("Update")}" onclick="event.stopPropagation();lcUpdate(this)">${ic("refresh")}` : `onclick="lcUpdate(this)">${t("Update")}`}</button>`;
+/** While LiveContainer is read, it says so in the list, with a spinner, and nowhere else (owner, 1.4.3: it said so
+ *  above the list too). An app with an update has Update beside JIT (owner, 1.4.3: only its page had it). */
 VIEWS.lcapps = (p) => {
   const apps = lcApps();
-  const status = p.loading ? t("Reading LiveContainer…") : p.error
-    ? `${esc(tr(p.error))} <button class="textbtn" onclick="OPEN.lcapps(cur());render()">${t("Try again")}</button>` : "";
+  const error = !p.loading && p.error
+    ? `<div class="foot" style="padding-top:0">${esc(tr(p.error))} <button class="textbtn" onclick="OPEN.lcapps(cur());render()">${t("Try again")}</button></div>` : "";
   const rows = batched(apps, p, (a) => `<div class="li tap" role="button" data-lc="${esc(a.bundle_id)}" onclick="push({kind:'lcapp',id:this.dataset.lc})">
-      ${iconHtml(lcPic(a))}<div class="grow"><div class="ell b" dir="auto">${esc(a.name)}</div><div class="ell muted small">${esc(a.version)}</div>
-      ${a.update ? `<div class="ell small b" style="color:var(--acc)">${t("Update: {0}", esc(a.update.to))}</div>` : ""}</div>
+      ${iconHtml(lcPic(a))}<div class="grow"><div class="ell b" dir="auto">${esc(a.name)}</div>${a.update
+        ? `<div class="vers small b" style="color:var(--acc)">${esc(a.update.to)}</div><div class="vers muted small">${t("Now {0}", esc(a.version || "?"))}</div>`
+        : `<div class="ell muted small">${esc(a.version)}</div>`}</div>
+      ${a.update ? lcUpdateBtn(a, true) : ""}
       <button class="get" data-id="${esc(a.bundle_id)}" data-name="${esc(a.name)}" onclick="event.stopPropagation();lcJit(this.dataset.id, this.dataset.name)">${ic("bolt")} JIT</button></div>`);
-  return pageHtml(t("In LiveContainer"), `${status ? `<div class="foot" style="padding-top:0">${status}</div>` : ""}
-    <div class="card apps" style="margin-top:${status ? 12 : 0}px">${rows || `<div class="empty">${p.loading ? t("Reading LiveContainer…") : t("No apps in LiveContainer yet.")}</div>`}</div>
+  const reading = rows ? `<div class="li reading"><span class="spin"></span><div class="grow muted">${t("Reading LiveContainer…")}</div></div>`
+    : `<div class="empty"><div style="position:relative;height:40px"><span class="spin"></span></div>${t("Reading LiveContainer…")}</div>`;
+  return pageHtml(t("In LiveContainer"), `${error}
+    <div class="card apps" style="margin-top:${error ? 12 : 0}px">${p.loading ? reading : ""}${rows || (p.loading ? "" : `<div class="empty">${t("No apps in LiveContainer yet.")}</div>`)}</div>
     ${foot(t("Apps it shares with LiveContainer2 and 3, and its hidden or locked apps, do not show here."))}`);
 };
+/** An app in LiveContainer: its head as an app's page in Featured has it (owner, 1.4.3: its buttons were not under
+ *  its name, nor centred): the icon beside its name and version, Open with JIT wide under them, Open small. */
 VIEWS.lcapp = (p) => {
   const a = lcAppOf(p.id);
   if (!a) return navBar() + `<div class="empty" style="padding-top:20vh">${t("LiveContainer no longer has this app.")}</div>`;
   const line = (k, v) => `<div class="li"><div class="grow muted">${k}</div><div class="small" style="max-width:62%;word-break:break-all;text-align:end">${v}</div></div>`;
   const command = "baristore openjit lc " + a.bundle_id;
   const auto = a.lc_script ? t("LiveContainer's") : JIT_NAMES.universal;
-  return navBar(iconHtml(lcPic(a), "i30"))
-    + `<div class="dhead" id="dhead">${iconHtml(lcPic(a), "i96")}<div class="col"><h1 dir="auto">${esc(a.name)}</h1><div class="sub">${esc(a.version)}</div>
-      <div class="acts"><button class="get fill" data-id="${esc(a.bundle_id)}" data-name="${esc(a.name)}" onclick="lcJit(this.dataset.id, this.dataset.name)">${ic("bolt")} ${t("Open with JIT")}</button>
-        <button class="get" data-f="${esc(a.folder)}" onclick="act('lc_open',{folder:this.dataset.f}).then((r) => { if (!r.ok) toast(r.message, true); })">${t("Open")}</button></div></div></div>
+  const lcApp = catalogApp("com.kdt.livecontainer");
+  const jit = `data-id="${esc(a.bundle_id)}" data-name="${esc(a.name)}" onclick="lcJit(this.dataset.id, this.dataset.name)"`;
+  return navBar(iconHtml(lcPic(a), "i30"), `<button class="get fill late" ${jit}>${ic("bolt")} JIT</button>`)
+    + `<div class="dhead ins" id="dhead">${iconHtml(lcPic(a), "i140")}<div class="col"><h1 dir="auto">${esc(a.name)}</h1>
+      <div class="subrow"><span class="sub ell" dir="auto">${esc(a.version)}</span></div>
+      <div class="acts"><button class="btn dl" ${jit}>${ic("bolt")}<span class="ell">${t("Open with JIT")}</span></button>
+        <button class="lclink" data-f="${esc(a.folder)}" onclick="act('lc_open',{folder:this.dataset.f}).then((r) => { if (!r.ok) toast(r.message, true); })">${lcApp ? iconHtml(lcApp, "i20") : ic("box")}<span class="ell">${t("Open")}</span></button>
+      </div></div></div>
     ${a.update ? `${lab(t("Update"))}<div class="card"><div class="li"><div class="grow"><div class="b" style="color:var(--acc)">${esc(a.update.to)}</div>
-      <div class="muted small">${t("Now {0}", esc(a.version || "?"))}</div></div>
-      <button class="get fill" data-k="${esc(a.update.key)}" data-v="${a.update.version}" data-name="${esc(a.name)}"
-        onclick="act('lc_install',{key:this.dataset.k,version:+this.dataset.v,name:this.dataset.name}).then((r) => { if (!r.ok) toast(r.message, true); })">${t("Update")}</button></div></div>
+      <div class="muted small">${t("Now {0}", esc(a.version || "?"))}</div></div>${lcUpdateBtn(a, false)}</div></div>
       ${foot(t("LiveContainer downloads and installs it."))}` : ""}
     ${lab("JIT")}<div class="card">${jitScriptRow("lc:" + a.bundle_id, auto)}</div>
     ${foot(t("Automatic: the script LiveContainer keeps for the app, else Universal, which answers what the app asks through LiveContainer."))}
@@ -3124,11 +3161,15 @@ VIEWS.installed = (p) => {
   const stable = (c) => c === "" || c === "stable";
   const tracks = offered.length > 1 ? offered.map((v) => v.channel) : [];
   const action = (onclick, icon, colour, label, cls = "") => `<button class="li tap ${cls}" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="${onclick}">${sq(icon, colour)}<span class="grow t">${label}</span></button>`;
-  return navBar(`${iconHtml(i, "i30")}`)
-    + `<div class="dhead" id="dhead">${ringIcon(i, left, "i96")}<div class="col"><h1 dir="auto">${esc(i.name)}</h1><div class="sub">${esc(i.version || "")}</div>
-      ${left ? `<div class="left ${left.cls}" style="margin-top:2px">${left.short}</div>` : ""}
-      <div class="acts"><button class="get fill" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="refreshApp(this.dataset.id, this.dataset.name)">${t("Refresh")}</button>
-        <button class="get" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="act('jit',{bundle_id:this.dataset.id,name:this.dataset.name})">${ic("bolt")} JIT</button></div></div></div>
+  const refresh = `data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="refreshApp(this.dataset.id, this.dataset.name)"`;
+  // Its head as an app's page in Featured has it (owner, 1.4.3: its buttons were neither centred nor where the icon
+  // ends): the icon in its ring beside its name, its version and time left, Refresh wide under them, JIT small.
+  return navBar(`${iconHtml(i, "i30")}`, `<button class="get fill late" ${refresh}>${t("Refresh")}</button>`)
+    + `<div class="dhead ins" id="dhead">${ringIcon(i, left, "i120")}<div class="col"><h1 dir="auto">${esc(i.name)}</h1>
+      <div class="subrow"><span class="sub ell" dir="auto">${esc(i.version || "")}</span>${left ? `<span class="chip ${left.cls}">${left.short}</span>` : ""}</div>
+      <div class="acts"><button class="btn dl" ${refresh}>${ic("refresh")}<span class="ell">${t("Refresh")}</span></button>
+        <button class="lclink" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="act('jit',{bundle_id:this.dataset.id,name:this.dataset.name})">${ic("bolt")}<span class="ell">${t("Open with JIT")}</span></button>
+      </div></div></div>
     ${tracks.length ? `${lab(t("Beta updates"))}<div class="seg">${tracks.map((c) => `<button class="${c === i.channel || (stable(c) && stable(i.channel)) ? "on" : ""}" data-id="${esc(id)}" data-c="${esc(c)}"
       onclick="setChannel(this.dataset.id, this.dataset.c)">${stable(c) ? t("Off") : esc(c[0].toUpperCase() + c.slice(1))}</button>`).join("")}</div>
       ${foot(t("Updates offers the newest build of the chosen track. Off: stable releases only."))}` : ""}
@@ -3275,7 +3316,7 @@ VIEWS.home_options = () => {
     <div class="card ics" style="margin-top:14px">${navRow("push({kind:'donate'})", sq("heart", COLOURS.pink), t("Support BariStore"))}</div>
     <div class="card ics" style="margin-top:22px">
       ${navRow("push({kind:'pairing'})", sq("link", COLOURS.green), t("Pairing"), st.paired ? esc(st.device_name || t("Paired")) : t("Not paired"))}
-      ${navRow("push({kind:'enterprises'})", sq("cert", COLOURS.purple), t("Enterprise certificates"), st.enterprise.length || t("None"))}
+      ${navRow("push({kind:'enterprises'})", sq("cert", COLOURS.purple), t("Certificates"), st.enterprise.length || t("None"))}
       ${navRow("push({kind:'install'})", sq("sliders", COLOURS.orange), t("Install options"))}
       ${navRow("push({kind:'loopback'})", sq("shield", COLOURS.indigo), t("Loopback VPN"))}
       ${navRow("push({kind:'scripts'})", sq("code", COLOURS.red), t("JIT scripts"), (S.scripts || []).length || "")}</div>
@@ -3303,7 +3344,7 @@ VIEWS.account = () => {
     <div class="card ics" style="margin-top:22px">${anisette}</div>`;
   return pageHtml(t("Apple ID"), body);
 };
-/** Options › Enterprise certificates: each one kept (its team, its name, until when, the apps it signed here),
+/** Options › Certificates (the .p12s added to sign with, owner, 1.4.3: not "Enterprise", as there are other kinds): each one kept (its team, its name, until when, the apps it signed here),
  *  removed with a tap; another added. Install asks which signs when there is more than one way (issue 41). */
 VIEWS.enterprises = () => {
   const rows = S.setup.enterprise.map((c) => {
@@ -3312,7 +3353,7 @@ VIEWS.enterprises = () => {
       <div class="muted small ell" dir="auto">${esc(c.name)} · ${esc(t("until {0}", dateText(c.expires, true)))} · ${plural(apps, "app")}</div></div>
       <button class="get" data-serial="${esc(c.serial)}" onclick="confirmEnterpriseStop(this.dataset.serial)">${t("Remove")}</button></div>`;
   }).join("");
-  return pageHtml(t("Enterprise certificates"), `${rows ? `<div class="card ics">${rows}</div>` : ""}
+  return pageHtml(t("Certificates"), `${rows ? `<div class="card ics">${rows}</div>` : ""}
     <div class="card ics">${navRow("push({kind:'enterprise'})", sq("plus", COLOURS.green), t("Add a certificate"))}</div>
     ${foot(t("Sign apps with a certificate you have, beside or instead of an Apple ID. Install asks which signs."))}`);
 };
@@ -3488,12 +3529,14 @@ VIEWS.certs = (p) => {
       : rows || `<div class="empty">${t("None yet: BariStore makes one with the first install.")}</div>`}</div>
     ${p.list && p.at ? foot(p.error ? `${esc(t("As Apple listed them on {0}.", dateText(p.at, true)))} ${esc(tr(p.error))}` : t("Asking Apple…")) : ""}
     <div class="card ics" style="margin-top:22px">
-      <button class="li tap act" onclick="act('export_certificate')">${sq("share", COLOURS.blue)}<span class="grow t">${t("Export BariStore's certificate (.p12)")}</span></button>
-      <button class="li tap act" onclick="pickP12()">${sq("plus", COLOURS.green)}<span class="grow t">${t("Import a certificate (.p12)")}</span></button></div>`);
+      <button class="li tap act" onclick="act('export_certificate',{bscert:true})">${sq("share", COLOURS.blue)}<span class="grow t">${t("Export to BariStore on another device")}</span></button>
+      <button class="li tap act" onclick="act('export_certificate')">${sq("share", COLOURS.indigo)}<span class="grow t">${t("Export BariStore's certificate")}</span></button>
+      <button class="li tap act" onclick="pickP12()">${sq("plus", COLOURS.green)}<span class="grow t">${t("Import a certificate")}</span></button></div>`);
 };
-/** Import: a .p12 exported by BariStore on another device, and its password. */
+/** Import: a .bscert or .p12 exported by BariStore on another device, and its password. Any file can be picked (iOS
+ *  may not offer one whose kind it does not know): the store checks it. */
 function pickP12() {
-  pickFile(".p12,application/x-pkcs12", (name, base64) => {
+  pickFile("", (name, base64) => {
     let password = "";
     ask({ title: t("Import a certificate"), ok: t("Import"),
       html: `<p class="ell b">${esc(name)}</p><p class="muted">${t("The password BariStore showed when it exported the file.")}</p>
@@ -3850,15 +3893,20 @@ $("#tabs").addEventListener("pointerup", endLensDrag);
 $("#tabs").addEventListener("pointercancel", endLensDrag);
 // An iPad's page is swiped back by itself and its sidebar stays (owner, 1.4.0-alpha.2: WebKit's swipe slid the whole
 // window): the page it goes back to is drawn under it for the swipe. WebKit's own swipe is left to the screen's edge
-// there (touch-action, CSS). The pane's own edge, beside the sidebar, starts it at once, as iPadOS's split views do
-// (#edge; owner, 1.4.0: a swipe from there did nothing on the device); elsewhere on the page a sideways swipe does.
+// there (touch-action, CSS). From the pane's own edge, beside the sidebar, it starts at once, as iPadOS's split views
+// do (#edge and the 30 px beside the sidebar); elsewhere in the pane a sideways swipe does. Heard on the document, as
+// the sources' rows are (owner, 1.4.3: it still did nothing on the device from beside the sidebar, where the rows'
+// swipe works): a touch anywhere in the pane counts, its bar and the margins beside the page too.
+const PANE_EDGE = 30;
 let paneSwipe = null;
 function paneTouch(e) {
   paneSwipe = null;
   if (!wide.matches || e.touches.length !== 1 || stack().length < 2 || moving || document.body.classList.contains("locked")) return;
-  const edge = e.currentTarget.id === "edge";
-  if (!edge && e.target.closest("input, textarea, select, .carousel, .shelf, .shots, .chiprow, .sctabs, .sccards, .swipe")) return;
-  const t = e.touches[0];
+  const t = e.touches[0], el = e.target.closest ? e.target : e.target.parentElement;
+  const x = document.dir === "rtl" ? innerWidth - t.clientX : t.clientX, side = $("#side").getBoundingClientRect().width;
+  if (x < side || el?.closest("#side, #ovl, #activity, #tabs, #pipwrap")) return;
+  const edge = side > 0 && x < side + PANE_EDGE;
+  if (!edge && el?.closest("input, textarea, select, .carousel, .shelf, .shots, .chiprow, .sctabs, .sccards, .swipe")) return;
   paneSwipe = { x0: t.clientX, y0: t.clientY, dx: 0, v: 0, at: performance.now(), on: false, frame: 0, edge };
 }
 function paneDrag(e) {
@@ -3866,8 +3914,11 @@ function paneDrag(e) {
   if (!d || e.touches.length !== 1) return;
   const t = e.touches[0], dx = (t.clientX - d.x0) * (document.dir === "rtl" ? -1 : 1), dy = t.clientY - d.y0;
   if (!d.on) {
-    if (d.edge) { if (dx < 4) return; }
-    else {
+    if (d.edge) {
+      if (Math.abs(dy) > 16 && Math.abs(dy) > dx * 2) { paneSwipe = null; return; }
+      if (dx > 0) e.preventDefault();
+      if (dx < 4) return;
+    } else {
       if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { paneSwipe = null; return; }
       if (dx > Math.abs(dy)) e.preventDefault();
       if (dx < 12 || dx < Math.abs(dy) * 1.5) return;
@@ -3881,19 +3932,17 @@ function paneDrag(e) {
   d.at = now;
   if (!d.frame) d.frame = requestAnimationFrame(() => { d.frame = 0; paneMove(d, d.dx); });
 }
-for (const el of [$("#page"), $("#edge")]) {
-  el.addEventListener("touchstart", paneTouch, { passive: true });
-  el.addEventListener("touchmove", paneDrag, { passive: false });
-  el.addEventListener("touchend", paneEnd);
-  el.addEventListener("touchcancel", paneEnd);
-}
+document.addEventListener("touchstart", paneTouch, { passive: true, capture: true });
+document.addEventListener("touchmove", paneDrag, { passive: false, capture: true });
+document.addEventListener("touchend", paneEnd, true);
+document.addEventListener("touchcancel", paneEnd, true);
 function paneStart(d) {
   d.on = true;
   letFocusGo();
   const s = stack(), top = s.pop(), bar = barHtml, p = cur(), view = p.kind === "home" ? VIEWS["home_" + tab] : VIEWS[p.kind];
   let html = "";
   barHtml = "";
-  try { html = view ? view(p) : ""; } finally { s.push(top); }
+  try { html = view ? view(p) : ""; } catch (err) { html = ""; console.error(err); } finally { s.push(top); }
   const under = document.createElement("div");
   under.id = "under";
   under.innerHTML = `<div class="upage" style="transform:translateY(${-(p.scroll || 0)}px)">${html}</div>${barHtml ? `<div class="ubar">${barHtml}</div>` : ""}`;

@@ -78,14 +78,15 @@ you like) and Open an app with JIT.
 - **JIT with one tap** for emulators and other JIT apps, inside LiveContainer too: My Apps › In LiveContainer
   lists LiveContainer's apps with their updates, and opens one with JIT at once.
 - **JIT scripts:** each app gets the script it needs, as StikDebug's; import your own .js in Options › JIT scripts.
-- **Sources, news and updates:** app sources and their news, any IPA from Files, Update all, beta tracks per app.
+- **Sources, news and updates:** BariStore's own source (LiveContainer, SideStore, AltStore and more, made again
+  every hour) and yours, their news, any IPA from Files, Update all, beta tracks per app.
 - **Your App IDs, your icons:** reuse or type App IDs, one App ID for an app and its extensions (or drop them),
   Increased Memory Limit, any picture as an app's icon.
 - **LiveContainer:** send an app or an IPA straight into it; LiveContainer2 and LiveContainer3 run more apps at
   once.
-- **iPhone and iPad with one Apple ID:** export the certificate on one, import it on the other.
-- **Enterprise certificates:** sign with a .p12 and its profile, beside your Apple ID or instead of it: Install asks
-  which.
+- **iPhone and iPad with one Apple ID:** export the certificate on one (a .bscert, which AirDrop hands to Files, not
+  to Settings), import it on the other.
+- **Certificates:** sign with a .p12 and its profile, beside your Apple ID or instead of it: Install asks which.
 - **Works with the other tools:** SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the
   certificate.
 - **In your language:** the store and the website speak English, Spanish, Portuguese, French, Turkish, Russian,

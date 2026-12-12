@@ -32,6 +32,14 @@ from baristore.sign import bundle, codesign, p12  # noqa: E402
 SRC = {"url": "https://s", "name": "S", "error": ""}
 
 
+class Missing:
+    """An answer of 404 (BariStore's own source, in tests about others)."""
+    ok, status = False, 404
+
+    def read(self):
+        return b""
+
+
 class Store(unittest.TestCase):
     def test_parses_versions_and_legacy(self):
         doc = {"name": "Demo", "apps": [
@@ -174,36 +182,64 @@ class Store(unittest.TestCase):
             store._client = old
             listener.close()
 
-    def test_livecontainer_copies_in_the_picks(self):
-        rel = {"tag_name": "3.8.0", "draft": False, "prerelease": False, "body": "", "name": "3.8.0",
-               "assets": [{"name": n, "browser_download_url": "https://x/" + n, "size": 1, "updated_at": "2026-11-27"}
-                          for n in ("LiveContainer.ipa", "LiveContainer+SideStore.ipa", "SideStore.ipa", "AltStore.ipa")]}
-        nightly = dict(rel, tag_name="nightly", prerelease=True)
+    def test_baristores_own_source(self):
+        """BariStore's source (the altsource branch's apps.json, 1.4.3) gives
+        its apps as 1.4.2's picks were: their keys, identifiers, copies,
+        tracks and warnings."""
+        def rel(version, url, **ours):
+            v = {"version": version, "date": "2026-12-10", "downloadURL": url, "size": 7, "sha256": "ab"}
+            return dict(v, baristore=ours) if ours else v
 
-        class R:
-            ok, status = True, 200
+        stable = rel("3.8.0", "https://x/3.8.0/LiveContainer.ipa",
+                     warning="The developers mark this build as outdated and recommend the nightly.")
+        nightly = rel("nightly 2026-12-10", "https://x/nightly/LiveContainer.ipa",
+                      warning="Nightly builds are pre-release and may be unstable.")
+        side = rel("nightly 2026-12-10", "https://x/nightly/SideStore.ipa")
+        doc = {"name": "BariStore", "featuredApps": ["com.kdt.livecontainer"], "apps": [
+            {"name": "LiveContainer", "bundleIdentifier": "com.kdt.livecontainer", "versions": [stable],
+             "releaseChannels": [{"track": "stable", "releases": [stable]}, {"track": "nightly", "releases": [nightly]}],
+             "baristore": {"key": "com.kdt.livecontainer|LiveContainer.ipa"}},
+            {"name": "LiveContainer + SideStore", "bundleIdentifier": "com.kdt.livecontainer.sidestore",
+             "versions": [stable], "baristore": {"key": "com.kdt.livecontainer|LiveContainer+SideStore.ipa",
+                                                 "bundleIdentifier": "com.kdt.livecontainer"}},
+            {"name": "LiveContainer2", "bundleIdentifier": "com.kdt.LiveContainer2", "versions": [stable],
+             "baristore": {"key": "com.kdt.LiveContainer2|LiveContainer.ipa", "copy": "LiveContainer2"}},
+            # No stable release: its nightly is AltStore's version, and BariStore's nightly track.
+            {"name": "SideStore", "bundleIdentifier": "com.SideStore.SideStore", "versions": [side],
+             "releaseChannels": [{"track": "nightly", "releases": [side]}]}]}
+        _, apps = store.parse_source(doc, store.source(store.OWN, "BariStore"))
+        got = {a["key"]: a for a in apps}
+        lc = got["com.kdt.livecontainer|LiveContainer.ipa"]
+        self.assertTrue(lc["recommended"])
+        self.assertEqual([(v["channel"], v["version"], v["warning"][:16], v["source"], v["source_url"]) for v in lc["versions"]],
+                         [("", "3.8.0", "The developers m", "BariStore", store.OWN),
+                          ("nightly", "nightly 2026-12-10", "Nightly builds a", "BariStore", store.OWN)])
+        self.assertEqual(got["com.kdt.livecontainer|LiveContainer+SideStore.ipa"]["bundle_id"], "com.kdt.livecontainer")
+        self.assertFalse(got["com.kdt.livecontainer|LiveContainer+SideStore.ipa"]["recommended"])
+        self.assertEqual({v["copy"] for v in got["com.kdt.LiveContainer2|LiveContainer.ipa"]["versions"]}, {"LiveContainer2"})
+        self.assertEqual({v["copy"] for v in lc["versions"]}, {""})
+        self.assertEqual([(v["channel"], v["warning"][:6]) for v in got["com.SideStore.SideStore"]["versions"]],
+                         [("nightly", "A beta")])
+        # Another source's `baristore` and featured apps mean nothing.
+        _, theirs = store.parse_source(doc, SRC)
+        self.assertEqual(sorted(a["key"] for a in theirs), ["com.SideStore.SideStore", "com.kdt.LiveContainer2",
+                                                           "com.kdt.livecontainer", "com.kdt.livecontainer.sidestore"])
+        self.assertFalse(any(a["recommended"] for a in theirs))
 
-            def json(self):
-                return [rel, nightly]
-
-        saved = store.get
-        store.get = lambda c, url, accept: R()
+    def test_installed_apps_follow_the_picks_to_baristores_source(self):
+        entries = [install.Installed(bundle_id="com.kdt.livecontainer.T", store_key="com.kdt.livecontainer|LiveContainer.ipa",
+                                     origin="https://github.com/LiveContainer/LiveContainer/releases", channel="stable"),
+                   install.Installed(bundle_id="com.kdt.LiveContainer2.T", store_key="com.kdt.LiveContainer2|LiveContainer.ipa",
+                                     origin="https://github.com/LiveContainer/LiveContainer/releases", channel="nightly"),
+                   install.Installed(bundle_id="com.stremio.pal.T", store_key="com.stremio.pal",
+                                     origin="https://gorlev.github.io/stremio-altstore/stremio-ios.json"),
+                   install.Installed(bundle_id="com.x.T", store_key="com.x", origin="https://s", channel="stable")]
+        install.save_installed(entries)
         try:
-            picked = {a["name"]: a for a in store.picks(None)}
+            self.assertEqual([(e.origin, e.channel) for e in install.installed()],
+                             [(store.OWN, ""), (store.OWN, "nightly"), (store.OWN, ""), ("https://s", "stable")])
         finally:
-            store.get = saved
-        for name in ("LiveContainer2", "LiveContainer3"):
-            a = picked[name]
-            self.assertEqual(a["bundle_id"], "com.kdt." + name)
-            self.assertEqual({v["copy"] for v in a["versions"]}, {name})
-            self.assertEqual({v["url"] for v in a["versions"]}, {"https://x/LiveContainer.ipa"})
-        self.assertEqual({v["copy"] for v in picked["LiveContainer"]["versions"]}, {""})
-        self.assertEqual(len({a["key"] for a in picked.values()}), len(picked))
-
-    def test_unusable_and_tags(self):
-        self.assertTrue(store.is_unusable({"name": "0.6.4 (DO NOT USE)", "body": ""}))
-        self.assertFalse(store.stable_tag("0.7.0-alpha"))
-        self.assertTrue(store.stable_tag("3.8.0"))
+            os.remove(install.registry_path())
 
 
 class Sources(unittest.TestCase):
@@ -227,24 +263,36 @@ class Sources(unittest.TestCase):
         self.assertNotEqual(store.address("https://example.com/a.json?v=1"), store.address("https://example.com/a.json"))
 
     def test_new_defaults_join_once_and_never_twice(self):
-        old = [u for u, _ in store.DEFAULT_SOURCES[:8]]
-        mine = [{"url": u, "name": n} for u, n in store.DEFAULT_SOURCES[:8]] + [
+        old = [u for u, _ in store.DEFAULT_SOURCES[1:9]] + store.RETIRED
+        mine = [{"url": u, "name": n} for u, n in store.DEFAULT_SOURCES[1:9]] + [
             {"url": "http://ios.armsx2.net/apps.json/", "name": "ARMSX2 iOS"},
+            {"url": "https://gorlev.github.io/stremio-altstore/stremio-ios.json", "name": "Stremio"},
             {"url": "https://raw.githubusercontent.com/luqmanfadlli/NuvioMobile-Enhanced/enhanced/store.json",
              "name": "Nuvio Enhanced (Unofficial)"}]
         store.state.write_private(store.state.path("sources.json"), json.dumps(mine))
         store.state.write_private(store.state.path("defaults-seen"), "\n".join(old))
         listed = store.sources()
-        self.assertEqual([s["url"] for s in listed], [s["url"] for s in mine] + [
-            "https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json",
-            "https://gorlev.github.io/stremio-altstore/stremio-ios.json"])
+        # The retired default leaves the list it joined; the new ones join,
+        # BariStore's own among them (1.4.3).
+        self.assertEqual([s["url"] for s in listed], [s["url"] for s in mine if "stremio" not in s["url"]] + [
+            store.OWN, "https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json",
+            "https://raw.githubusercontent.com/imxieyi/Kernarium/main/sideload/source.json",
+            "https://raw.githubusercontent.com/fspecii/LinPad/main/release/source.json"])
         self.assertEqual(store.suggested(listed), [])
         self.assertEqual(store.default_name("https://ios.armsx2.net/apps.json/"), "ARMSX2")
-        # Removed, it stays removed, and is suggested.
-        store.save_sources([s for s in listed if "stremio" not in s["url"]])
+        # BariStore's own is listed first.
+        self.assertEqual([(s["url"], s.get("own")) for s in store.listed()][:2],
+                         [(store.OWN, True), (mine[0]["url"], None)])
+        # Removed, it stays removed, and is suggested; BariStore's too (owner, 1.4.3).
+        store.save_sources([s for s in listed if "LinPad" not in s["url"] and not s.get("own")])
         listed = store.sources()
-        self.assertFalse(any("stremio" in s["url"] for s in listed))
-        self.assertEqual([s["name"] for s in store.suggested(listed)], ["Stremio"])
+        self.assertFalse(any("LinPad" in s["url"] or s.get("own") for s in listed))
+        self.assertEqual([s["name"] for s in store.suggested(listed)], ["BariStore", "LinPad"])
+        self.assertEqual([s["url"] for s in store.listed()], [s["url"] for s in listed])
+        # Added again by the user, a retired one stays; BariStore's is its own again, first.
+        store.save_sources(listed + [store.source(store.RETIRED[0], "Stremio"), store.source(store.OWN + "/", "BariStore")])
+        self.assertIn(store.RETIRED[0], [s["url"] for s in store.sources()])
+        self.assertTrue(store.listed()[0]["own"])
 
     def test_one_identifier_is_one_source(self):
         docs = {
@@ -268,13 +316,13 @@ class Sources(unittest.TestCase):
             def json(self):
                 return self.doc
 
-        saved = store.get, store.picks
-        store.get, store.picks = (lambda c, url, accept: R(docs[url])), (lambda c: [])
+        saved = store.get
+        store.get = lambda c, url, accept: R(docs[url]) if url in docs else Missing()
         try:
             store.save_sources([store.source(u, u) for u in docs])
             catalog, listed = store.refresh()
         finally:
-            store.get, store.picks = saved
+            store.get = saved
         self.assertEqual([s["url"] for s in listed], ["https://a.example/one.json", "https://b.example/two.json"])
         self.assertEqual(listed[0]["also"], ["https://mirror.example/one.json"])
         self.assertEqual([(v["source"], v.get("app_name")) for v in catalog[0]["versions"]],
@@ -305,13 +353,13 @@ class Sources(unittest.TestCase):
                 raise http.HttpError("timed out")
             return R()
 
-        saved = store.get, store.picks
-        store.get, store.picks = get, (lambda c: [])
+        saved = store.get
+        store.get = get
         try:
             store.save_sources([store.source("https://%s.example/s.json" % n, n) for n in "abc"])
             catalog, listed = store.refresh()
         finally:
-            store.get, store.picks = saved
+            store.get = saved
         # Both that did not answer keep theirs; the one that did has only its new one.
         self.assertEqual(sorted((v["source"], v["version"]) for v in catalog[0]["versions"]),
                          [("a", "1"), ("b", "1"), ("c", "2")])
@@ -667,6 +715,33 @@ class Anisette(unittest.TestCase):
         self.assertTrue(anisette.android_adi(self.info("<Pixel 6> <Android;12;0> <com.apple.AuthKit/1 (com.apple.akd/1.0)>", "")))
         self.assertFalse(anisette.android_adi(self.info(OLD_MAC, "")))
 
+    def test_baristores_source_not_answering_keeps_the_picks(self):
+        """The first run of 1.4.3 with BariStore's source not answering: 1.4.2's
+        picks, cached, stay, as that source's."""
+        pick = {"source": "BariStore", "source_url": "https://github.com/LiveContainer/LiveContainer/releases",
+                "channel": "stable", "version": "3.8.0", "date": "", "url": "https://x/LiveContainer.ipa", "size": 0,
+                "sha256": "", "min_os": "", "notes": "", "warning": "", "copy": ""}
+        store.state.write_private(store.state.path("catalog.json"), json.dumps([
+            {"key": "com.kdt.livecontainer|LiveContainer.ipa", "bundle_id": "com.kdt.livecontainer",
+             "name": "LiveContainer", "featured": True, "recommended": True, "versions": [pick]}]))
+
+        def get(c, url, accept):
+            raise http.HttpError("timed out")
+
+        saved = store.get
+        store.get = get
+        try:
+            # 1.4.2's list: BariStore's source joins it, once.
+            store.save_sources([])
+            store.state.write_private(store.state.path("defaults-seen"),
+                                      "\n".join(u for u, _ in store.DEFAULT_SOURCES if u != store.OWN))
+            catalog, listed = store.refresh()
+        finally:
+            store.get = saved
+        self.assertEqual([(a["key"], [v["source_url"] for v in a["versions"]]) for a in catalog],
+                         [("com.kdt.livecontainer|LiveContainer.ipa", [store.OWN])])
+        self.assertTrue(listed[0]["own"] and listed[0]["error"])
+
 
 class News(unittest.TestCase):
     """A source's news, as AltStore and SideStore show it (1.4.0)."""
@@ -676,16 +751,28 @@ class News(unittest.TestCase):
                         {"title": " ", "date": "2026-12-01"},
                         {"title": "New", "caption": " Out now ", "date": "2026-12-01T10:00:00Z",
                          "tintColor": "#FF8800", "imageURL": "https://i/x.png", "url": "https://n/1",
-                         "appID": "com.x"}] + [{"title": "N%d" % n, "date": "2025-01-%02d" % (n + 1)}
-                                               for n in range(12)]}
+                         "appID": "com.x", "localized": {"tr": {"title": " Yeni ", "caption": "Çıktı"},
+                                                         "ja": {"title": " "}, "es": "Nuevo"}}]
+                + [{"title": "N%d" % n, "date": "2025-01-%02d" % (n + 1)} for n in range(12)]}
         out = store.parse_news(doc, "S", "https://s")
         self.assertEqual(len(out), store.NEWS_PER_SOURCE)
         self.assertEqual([n["title"] for n in out[:2]], ["New", "Old"])
-        self.assertEqual({k: out[0][k] for k in ("id", "caption", "tint", "url", "app", "source", "source_url")},
-                         {"id": "New", "caption": "Out now", "tint": "FF8800", "url": "https://n/1", "app": "com.x",
+        self.assertEqual({k: out[0][k] for k in ("id", "caption", "tint", "url", "apps", "source", "source_url")},
+                         {"id": "New", "caption": "Out now", "tint": "FF8800", "url": "https://n/1", "apps": ["com.x"],
                           "source": "S", "source_url": "https://s"})
-        self.assertEqual((out[1]["id"], out[1]["url"]), ("o", ""))
+        self.assertEqual(out[0]["localized"], {"tr": {"title": "Yeni", "caption": "Çıktı"}})
+        self.assertEqual((out[1]["id"], out[1]["url"], out[1]["localized"], out[1]["apps"]), ("o", "", {}, []))
         self.assertEqual(store.parse_news({"apps": []}, "S", "https://s"), [])
+
+    def test_baristores_stories_name_more_apps(self):
+        """A story of BariStore's source names every app it is about; another
+        source's `baristore` is not read."""
+        doc = {"news": [{"title": "New apps", "date": "2026-12-11", "appID": "com.a",
+                         "baristore": {"apps": ["com.b", "com.a", " ", 3, "com.c"]}}]}
+        self.assertEqual(store.parse_news(doc, "BariStore", store.OWN)[0]["apps"], ["com.a", "com.b", "com.c"])
+        self.assertEqual(store.parse_news(doc, "S", "https://s")[0]["apps"], ["com.a"])
+        doc["news"][0].update(appID="", baristore={"apps": "com.b"})
+        self.assertEqual(store.parse_news(doc, "BariStore", store.OWN)[0]["apps"], [])
 
     def test_a_source_that_does_not_answer_keeps_its_news(self):
         store.state.write_private(store.state.path("catalog.json"), "[]")
@@ -700,17 +787,17 @@ class News(unittest.TestCase):
                 return {"name": "b", "apps": [], "news": [{"title": "Fresh", "date": "2026-02-01"}]}
 
         def get(c, url, accept):
-            if url.startswith("https://a."):
+            if url.startswith("https://a.") or url == store.OWN:
                 raise http.HttpError("timed out")
             return R()
 
-        saved = store.get, store.picks
-        store.get, store.picks = get, (lambda c: [])
+        saved = store.get
+        store.get = get
         try:
             store.save_sources([store.source("https://%s.example/s.json" % n, n) for n in "ab"])
             store.refresh()
         finally:
-            store.get, store.picks = saved
+            store.get = saved
         self.assertEqual([n["title"] for n in store.cached_news()], ["Fresh", "Kept"])
 
 

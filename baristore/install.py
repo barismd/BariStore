@@ -14,7 +14,7 @@ import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import der, icons, state
+from . import der, icons, state, store
 from .apple import portal as portal_mod
 from .device import services
 from .log import line as log
@@ -190,6 +190,11 @@ def installed():
             e = Installed(**d)
             if not e.kind:
                 e.kind = guess_kind(e)
+            # BariStore's source offers what came from its picks and from a retired default (1.4.3): their updates
+            # come from there, its stable releases as a source's ("stable" was the picks').
+            if e.origin and (store.is_own(e.origin) or store.address(e.origin) in map(store.address, store.RETIRED)):
+                e.origin = store.OWN
+                e.channel = "" if e.channel == "stable" else e.channel
             out.append(e)
     return out
 

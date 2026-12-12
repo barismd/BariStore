@@ -1,16 +1,17 @@
-"""The catalog: BariStore's own picks (AltStore, SideStore, LiveContainer +
-SideStore, LiveContainer; stable and nightly, resolved live from each
-project's GitHub releases) plus every app from the user's AltSources. An app
-offered by several sources keeps one entry with one version per source, so
-the user picks where it comes from. Only plain LiveContainer is recommended:
-the stores and LiveContainer + SideStore stay in the list.
+"""The catalog: BariStore's own AltSource (OWN: AltStore, SideStore,
+LiveContainer and its copies, and the apps that have no source of their
+own, stable and nightly) first, then every app from the user's AltSources.
+An app offered by several sources keeps one entry with one version per
+source, so the user picks where it comes from. What BariStore's source
+recommends (its `featuredApps`) leads Featured.
 
 Shapes (as the page reads them): a source {url, name, error, identifier,
-also}; a version {source, source_url, channel, version, date, url, size,
-sha256, min_os, notes, warning, app_name (when its source names the app
-otherwise)}; an app {key, bundle_id, name, developer, subtitle,
-description, icon, tint, category, featured, recommended, screenshots,
-versions}."""
+also, own (BariStore's: listed first)}; a version {source,
+source_url, channel, version, date, url, size, sha256, min_os, notes,
+warning, copy, app_name (when its source names the app otherwise)}; an app
+{key, bundle_id, name, developer, subtitle, description, icon, tint,
+category, recommended, screenshots, versions}; a news item as parse_news
+gives it."""
 
 import hashlib
 import json
@@ -19,12 +20,28 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import VERSION, http, state
+from . import REPOSITORY, VERSION, http, state
 from .log import line as log
 
-# Open-source, widely used AltSources: preloaded on first run, and offered
-# again under Sources › Suggested once removed.
+# BariStore's own AltSource (owner, 1.4.3: GitHub's API refused the store at
+# times, HTTP 403 past its rate limit): the altsource branch's apps.json,
+# made every hour by .github/workflows/altsource.yml from each project's
+# GitHub releases, so no store asks GitHub's API. A default source, listed
+# first, removed as any other (owner, 1.4.3).
+OWN = "https://raw.githubusercontent.com/%s/altsource/apps.json" % REPOSITORY
+
+
+def is_own(url):
+    """Whether a version or an installed app came from BariStore's source: its
+    address, or one of 1.4.2's picks, whose versions named their project's
+    GitHub releases."""
+    return url == OWN or url.startswith("https://github.com/") and url.endswith("/releases")
+
+
+# Open-source, widely used AltSources, each the project's own: preloaded on
+# first run, and offered again under Sources › Suggested once removed.
 DEFAULT_SOURCES = [
+    (OWN, "BariStore"),
     ("https://community-apps.sidestore.io/sidecommunity.json", "SideStore Community"),
     ("https://stikdebug.xyz/index.json", "StikDebug"),
     ("https://alt.getutm.app", "UTM"),
@@ -38,15 +55,23 @@ DEFAULT_SOURCES = [
     ("https://ios.armsx2.net/apps.json", "ARMSX2"),
     ("https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json", "Nuvio"),
     ("https://github.com/luqmanfadlli/NuvioMobile-Enhanced/raw/refs/heads/enhanced/store.json", "Nuvio Enhanced"),
-    # Stremio's own source is for AltStore PAL (its apps are Apple's encrypted
-    # marketplace packages, which cannot be signed); this one serves Stremio's
-    # own IPA from dl.strem.io.
-    ("https://gorlev.github.io/stremio-altstore/stremio-ios.json", "Stremio"),
+    # 1.4.3 (owner): new and talked about, each with a source of its own.
+    ("https://raw.githubusercontent.com/imxieyi/Kernarium/main/sideload/source.json", "Andarium"),
+    ("https://raw.githubusercontent.com/fspecii/LinPad/main/release/source.json", "LinPad"),
 ]
+
+# Defaults that were no project's own source (owner, 1.4.3), taken out of the
+# lists they joined: BariStore's source has their apps. Stremio's own source
+# is for AltStore PAL (Apple's encrypted packages); BariStore's points at
+# Stremio's own IPA on dl.strem.io, as this one did.
+RETIRED = ["https://gorlev.github.io/stremio-altstore/stremio-ios.json"]
 
 
 def source(url, name, identifier="", also=()):
-    return {"url": url, "name": name, "error": "", "identifier": identifier, "also": list(also)}
+    s = {"url": url, "name": name, "error": "", "identifier": identifier, "also": list(also)}
+    if address(url) == address(OWN):
+        s["own"] = True
+    return s
 
 
 def address(url):
@@ -80,10 +105,11 @@ def listed_as(listed, url):
 
 
 def sources():
-    """The user's sources. A default source added in a later version joins an
-    existing list once (`defaults-seen` records which were offered), so one
-    the user removed stays removed; one the list has under another address
-    does not join."""
+    """The user's sources. A default source added in a later version joins
+    an existing list once (`defaults-seen` records which were offered), so
+    one the user removed stays removed (BariStore's too); one the list has
+    under another address does not join. A retired default leaves a list it
+    joined, once."""
     try:
         with open(state.path("sources.json"), "rb") as f:
             raw = json.load(f)
@@ -94,12 +120,20 @@ def sources():
         return [source(u, n) for u, n in DEFAULT_SOURCES]
     seen = state.read_text("defaults-seen").splitlines()
     new = [(u, n) for u, n in DEFAULT_SOURCES if u not in seen]
-    if new:
+    retired = [address(u) for u in RETIRED if u in seen]
+    if new or retired:
+        listed = [s for s in listed if address(s["url"]) not in retired]
         for u, n in new:
             if listed_as(listed, u) is None:
                 listed.append(source(u, n))
         save_sources(listed)
     return listed
+
+
+def listed():
+    """The sources as the page lists them: BariStore's first."""
+    every = sources()
+    return [s for s in every if s.get("own")] + [s for s in every if not s.get("own")]
 
 
 def suggested(listed):
@@ -112,15 +146,17 @@ def default_name(url):
 
 
 def save_sources(listed):
-    """Errors are not kept: an error saved by an earlier run showed as soon as
-    the page opened, before the new fetch had even started (owner, 1.1.0)."""
+    """The user's sources. Errors are not kept: an
+    error saved by an earlier run showed as soon as the page opened, before
+    the new fetch had even started (owner, 1.1.0)."""
     def saved(s):
         d = {"url": s["url"], "name": s["name"]}
         d.update({k: s[k] for k in ("identifier", "also") if s.get(k)})
         return d
 
     try:
-        state.write_private(state.path("sources.json"), json.dumps([saved(s) for s in listed], indent=2))
+        state.write_private(state.path("sources.json"),
+                            json.dumps([saved(s) for s in listed], indent=2))
         # A list saved by the user has seen every current default.
         state.write_private(state.path("defaults-seen"), "\n".join(u for u, _ in DEFAULT_SOURCES))
     except OSError:
@@ -205,19 +241,33 @@ def screenshots(a):
 def parse_source(doc, source):
     """Parses an AltSource document (versions[] or the legacy flat fields),
     with the beta tracks of SideStore's format (`releaseChannels`: a track
-    name and its releases, newest first). (name, apps)."""
+    name and its releases, newest first); a track's release that is the
+    app's version too (no stable one offered) is that track's. BariStore's
+    own source names, beside an app (`baristore`), the key it keeps in the
+    catalog, its identifier where the source's must differ (one source has
+    one app per identifier: LiveContainer + SideStore is LiveContainer's),
+    and the LiveContainer copy it is made into (install.Options.copy); beside
+    a version, a warning. (name, apps)."""
     name = _text(doc, "name") or source["name"]
+    own = source.get("own") is True
+    recommended = {x for x in _list(doc, "featuredApps") if isinstance(x, str)} if own else set()
+
+    def ours(v):
+        x = v.get("baristore") if own and isinstance(v, dict) else None
+        return x if isinstance(x, dict) else {}
 
     def version(v, channel):
         return {"source": name, "source_url": source["url"], "channel": channel, "version": _text(v, "version"),
                 "date": _text(v, "date"), "url": _text(v, "downloadURL"), "size": _size(v),
                 "sha256": _text(v, "sha256"), "min_os": _text(v, "minOSVersion"),
                 "notes": _text(v, "localizedDescription"),
-                "warning": "A beta track (%s): pre-release builds may be unstable." % channel if channel else ""}
+                "warning": _text(ours(v), "warning") or
+                ("A beta track (%s): pre-release builds may be unstable." % channel if channel else "")}
 
     apps = []
     for a in _list(doc, "apps"):
-        bundle_id = _text(a, "bundleIdentifier")
+        listed_id = _text(a, "bundleIdentifier")
+        bundle_id = _text(ours(a), "bundleIdentifier") or listed_id
         if not bundle_id:
             continue
         tracks = []
@@ -235,135 +285,25 @@ def parse_source(doc, source):
                              "sha256": "", "min_os": _text(a, "minOSVersion"),
                              "notes": _text(a, "versionDescription"), "warning": ""})
         for track, v in tracks:
-            if track != "stable" and not any(x["channel"] == track for x in versions):
-                versions.append(version(v, track))
+            if track == "stable" or any(x["channel"] == track for x in versions):
+                continue
+            same = next((x for x in versions if not x["channel"] and x["url"] and x["url"] == _text(v, "downloadURL")),
+                        None)
+            if same is not None:
+                versions.remove(same)
+            versions.append(version(v, track))
         versions = [v for v in versions if v["url"]]
         if not versions:
             continue
-        apps.append({"key": bundle_id, "bundle_id": bundle_id, "name": _text(a, "name"),
+        copy = _text(ours(a), "copy")
+        for v in versions:
+            v["copy"] = copy
+        apps.append({"key": _text(ours(a), "key") or bundle_id, "bundle_id": bundle_id, "name": _text(a, "name"),
                      "developer": _text(a, "developerName"), "subtitle": _text(a, "subtitle"),
                      "description": _text(a, "localizedDescription"), "icon": _text(a, "iconURL"),
-                     "tint": _text(a, "tintColor"), "category": _text(a, "category").lower(), "featured": False,
-                     "recommended": False, "screenshots": screenshots(a), "versions": versions})
+                     "tint": _text(a, "tintColor"), "category": _text(a, "category").lower(),
+                     "recommended": listed_id in recommended, "screenshots": screenshots(a), "versions": versions})
     return name, apps
-
-
-# (name, bundle id, GitHub repo, asset, developer, subtitle, description,
-# icon, has a nightly, recommended, category)
-PICKS = [
-    ("SideStore", "com.SideStore.SideStore", "SideStore/SideStore", "SideStore.ipa", "SideStore Team",
-     "Sideload apps and refresh them on your device",
-     "An app store that installs and refreshes apps on the device itself over a loopback VPN. BariStore gives it the "
-     "pairing file and the signing certificate.",
-     "https://raw.githubusercontent.com/SideStore/SideStore/develop/AltStore/Resources/Icons.xcassets/"
-     "AppIcon.appiconset/180.png", True, False, "stores", ""),
-    ("LiveContainer + SideStore", "com.kdt.livecontainer", "LiveContainer/LiveContainer",
-     "LiveContainer+SideStore.ipa", "LiveContainer", "Run apps inside one container, with SideStore built in",
-     "LiveContainer with SideStore built in. BariStore gives the built-in SideStore the pairing file and the "
-     "signing certificate.",
-     "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png", True, False,
-     "stores", ""),
-    ("LiveContainer", "com.kdt.livecontainer", "LiveContainer/LiveContainer", "LiveContainer.ipa", "LiveContainer",
-     "Run apps without installing them, beyond the 3-app limit",
-     "Runs apps inside one app, so a free Apple ID's limit of 3 apps and 10 App IDs no longer matters. My Apps › "
-     "LiveContainer › Give it the certificate turns on its JIT-less mode.",
-     "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png", True, True,
-     "utilities", ""),
-    # LiveContainer's own copies, made from LiveContainer.ipa as LiveContainer makes them (it offers them only when
-    # SideStore or AltStore installed it): another app runs in each at the same time, sharing LiveContainer's apps.
-    ("LiveContainer2", "com.kdt.LiveContainer2", "LiveContainer/LiveContainer", "LiveContainer.ipa", "LiveContainer",
-     "A second LiveContainer, to run two apps at once",
-     "LiveContainer's own second copy, as LiveContainer makes it: it shares LiveContainer's apps and runs another "
-     "one at the same time. Install LiveContainer first.",
-     "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png", True, False,
-     "utilities", "LiveContainer2"),
-    ("LiveContainer3", "com.kdt.LiveContainer3", "LiveContainer/LiveContainer", "LiveContainer.ipa", "LiveContainer",
-     "A third LiveContainer, to run three apps at once",
-     "LiveContainer's own third copy, as LiveContainer makes it: it shares LiveContainer's apps and runs another one "
-     "at the same time. Install LiveContainer first.",
-     "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png", True, False,
-     "utilities", "LiveContainer3"),
-    ("AltStore Classic", "com.rileytestut.AltStore", "altstoreio/AltStore", ".ipa", "Riley Testut",
-     "The original alternative app store",
-     "The original alternative app store. BariStore gives it the pairing file and the signing certificate.",
-     # AltStore 2.0's icon, at the commit that added it (the branch moved).
-     "https://raw.githubusercontent.com/altstoreio/AltStore/252bea18795f8beef2e1ea5aa8ea4d36427f675c/AltStore/"
-     "Resources/Assets.xcassets/AppIcon.appiconset/AltStore-180.png", False, False, "stores", ""),
-]
-
-
-def _release_version(rel, asset, channel, repo):
-    body, title = _text(rel, "body"), _text(rel, "name")
-    warning = "Nightly builds are pre-release and may be unstable." if channel == "nightly" else ""
-    if "OUTDATED" in (title + "\n" + body).upper():
-        warning = "The developers mark this build as outdated and recommend the nightly."
-    date = _text(asset, "updated_at")[:10]
-    digest = _text(asset, "digest")
-    return {"source": "BariStore", "source_url": "https://github.com/%s/releases" % repo, "channel": channel,
-            "version": "nightly " + date if channel == "nightly" else _text(rel, "tag_name"), "date": date,
-            "url": _text(asset, "browser_download_url"), "size": _size(asset),
-            "sha256": digest[len("sha256:"):] if digest.startswith("sha256:") else "", "min_os": "",
-            "notes": body[:1500], "warning": warning}
-
-
-def is_unusable(rel):
-    text = ("%s\n%s" % (_text(rel, "name"), _text(rel, "body"))).upper()
-    return "DO NOT USE" in text or "SIGN-IN IS BROKEN" in text
-
-
-def stable_tag(tag):
-    t = tag.lower()
-    return not ("alpha" in t or "beta" in t or "rc" in t or t == "nightly")
-
-
-def picks(c):
-    """Stable: the newest non-pre-release whose tag is not alpha/beta/rc; if
-    the developers mark it unusable, no stable is offered (no fallback to an
-    older one). Nightly: the release tagged "nightly" (rolling; its asset date
-    is the version shown)."""
-    out, cache = [], {}
-    for name, bundle_id, repo, asset, developer, subtitle, description, icon, nightly, recommended, category, copy \
-            in PICKS:
-        if repo not in cache:
-            url = "https://api.github.com/repos/%s/releases?per_page=30" % repo
-            try:
-                r = get(c, url, "application/vnd.github+json")
-                if r.ok:
-                    listed = r.json()
-                    cache[repo] = listed if isinstance(listed, list) else []
-                else:
-                    r.read()
-                    log("store: %s: HTTP %d" % (url, r.status))
-                    cache[repo] = []
-            except http.HttpError as e:
-                log("store: %s: %s" % (url, e))
-                cache[repo] = []
-
-        def asset_of(rel):
-            for a in _list(rel, "assets"):
-                n = _text(a, "name")
-                if (n.endswith(asset) if asset.startswith(".") else n == asset):
-                    return a
-            return None
-
-        releases = [r for r in cache[repo] if isinstance(r, dict)]
-        versions = []
-        stable = next((r for r in releases if r.get("draft") is not True and r.get("prerelease") is not True
-                       and stable_tag(_text(r, "tag_name"))), None)
-        if stable and not is_unusable(stable) and asset_of(stable):
-            versions.append(_release_version(stable, asset_of(stable), "stable", repo))
-        if nightly:
-            rel = next((r for r in releases if _text(r, "tag_name") == "nightly"), None)
-            if rel and asset_of(rel):
-                versions.append(_release_version(rel, asset_of(rel), "nightly", repo))
-        for v in versions:
-            v["copy"] = copy          # install.Options.copy: built from the release as LiveContainer builds it
-        if versions:
-            out.append({"key": "%s|%s" % (bundle_id, asset), "bundle_id": bundle_id, "name": name,
-                        "developer": developer, "subtitle": subtitle, "description": description, "icon": icon,
-                        "tint": "", "category": category, "featured": True, "recommended": recommended,
-                        "screenshots": [], "versions": versions})
-    return out
 
 
 NEWS_PER_SOURCE = 10
@@ -372,17 +312,27 @@ NEWS_PER_SOURCE = 10
 def parse_news(doc, name, url):
     """A source's news as AltStore and SideStore show it in their News tab
     (`news`: title, caption, date, tintColor, imageURL, url, appID), its
-    newest first; BariStore posts none of its own (owner, 1.4.0)."""
+    newest first; with its title and caption in other languages where the
+    source gives them (`localized`: a language's code and its {title,
+    caption}; BariStore's source does). A story of BariStore's source can be
+    about more apps than its appID (`baristore`: {"apps": [identifiers]})."""
     out = []
     for n in _list(doc, "news"):
         title = _text(n, "title").strip()
         if not title:
             continue
         link = _text(n, "url").strip()
+        given = n.get("localized") if isinstance(n.get("localized"), dict) else {}
+        localized = {k: {"title": _text(v, "title").strip(), "caption": _text(v, "caption").strip()}
+                     for k, v in given.items() if isinstance(k, str) and isinstance(v, dict) and _text(v, "title").strip()}
+        ours = n.get("baristore") if is_own(url) and isinstance(n.get("baristore"), dict) else {}
+        more = [a for a in _list(ours, "apps") if isinstance(a, str)]
+        apps = list(dict.fromkeys(a.strip() for a in [_text(n, "appID")] + more if a.strip()))
         out.append({"id": _text(n, "identifier") or title, "source": name, "source_url": url, "title": title,
                     "caption": _text(n, "caption").strip(), "date": _text(n, "date")[:25],
                     "tint": _text(n, "tintColor").lstrip("#")[:8], "image": _text(n, "imageURL"),
-                    "url": link if link.startswith(("https://", "http://")) else "", "app": _text(n, "appID")})
+                    "url": link if link.startswith(("https://", "http://")) else "", "apps": apps,
+                    "localized": localized})
     out.sort(key=lambda n: n["date"], reverse=True)
     return out[:NEWS_PER_SOURCE]
 
@@ -397,11 +347,12 @@ def cached_news():
 
 
 def refresh():
-    """Fetches everything (concurrently); falls back to the cached catalog
-    (and news) for sources that do not answer. (catalog, sources); the news
-    of every source is kept beside the catalog (cached_news)."""
+    """Fetches every source, BariStore's first (concurrently); falls back to
+    the cached catalog (and news) for sources that do not answer. (catalog,
+    sources); the news of every source is kept beside the catalog
+    (cached_news)."""
     c = client()
-    listed = sources()
+    everyone = listed()
 
     def fetch(s):
         try:
@@ -417,16 +368,10 @@ def refresh():
             return "could not reach the source (%s)" % e
 
     with ThreadPoolExecutor(8) as pool:
-        picked = pool.submit(picks, c)
-        results = list(pool.map(fetch, listed))
-        picked = picked.result()
+        results = list(pool.map(fetch, everyone))
     cached, old_news = cached_catalog(), cached_news()
-    news = []
-    merged = {a["key"]: a for a in picked}
-    if not any(a.get("featured") for a in merged.values()):
-        merged.update({a["key"]: a for a in cached if a.get("featured")})
-    kept = []
-    for s, doc in zip(listed, results):
+    news, merged, kept = [], {}, []
+    for s, doc in zip(everyone, results):
         if isinstance(doc, dict):
             s["name"], apps = parse_source(doc, s)
             s["identifier"], s["error"] = _text(doc, "identifier"), ""
@@ -436,9 +381,14 @@ def refresh():
             s["error"] = doc
             # Its own versions only, in copies: another source's cached ones
             # would keep that source's newer ones out, and two sources that
-            # did not answer can share an app.
-            apps = [dict(a, versions=[dict(v) for v in a["versions"] if v.get("source_url") == s["url"]])
-                    for a in cached if any(v.get("source_url") == s["url"] for v in a.get("versions", []))]
+            # did not answer can share an app. BariStore's are 1.4.2's picks
+            # too, until its source has answered once ("stable" theirs).
+            mine = is_own if s.get("own") else (lambda u, s=s: u == s["url"])
+
+            def kept_version(v, s=s):
+                return dict(v, source_url=s["url"], channel="" if v.get("channel") == "stable" else v.get("channel", ""))
+            apps = [dict(a, versions=[kept_version(v) for v in a["versions"] if mine(v.get("source_url", ""))])
+                    for a in cached if any(mine(v.get("source_url", "")) for v in a.get("versions", []))]
             found = [n for n in old_news if n.get("source_url") == s["url"]]
         # One identifier is one source (AltStore adds a source once by it): a
         # second address of it is kept as the first's (`also`), not listed.
@@ -453,20 +403,19 @@ def refresh():
             existing = merged.get(app["key"])
             if existing is None:
                 merged[app["key"]] = app
-            elif not existing.get("featured"):
-                for v in app["versions"]:
-                    if not any(x["source_url"] == v["source_url"] and x["channel"] == v["channel"]
-                               for x in existing["versions"]):
-                        # The name this source gives it, when it is another
-                        # (Nuvio Enhanced has Nuvio's bundle identifier).
-                        name = v.pop("app_name", None) or app["name"]
-                        if name and name != existing["name"]:
-                            v["app_name"] = name
-                        existing["versions"].append(v)
-                for k in ("icon", "screenshots", "category"):
-                    if not existing.get(k):
-                        existing[k] = app.get(k)
-    listed = kept
+                continue
+            for v in app["versions"]:
+                if not any(x["source_url"] == v["source_url"] and x["channel"] == v["channel"]
+                           for x in existing["versions"]):
+                    # The name this source gives it, when it is another
+                    # (Nuvio Enhanced has Nuvio's bundle identifier).
+                    name = v.pop("app_name", None) or app["name"]
+                    if name and name != existing["name"]:
+                        v["app_name"] = name
+                    existing["versions"].append(v)
+            for k in ("icon", "screenshots", "category"):
+                if not existing.get(k):
+                    existing[k] = app.get(k)
     catalog = [merged[k] for k in sorted(merged)]
     news.sort(key=lambda n: n["date"], reverse=True)
     for name, value in (("catalog.json", catalog), ("news.json", news)):
@@ -474,8 +423,8 @@ def refresh():
             state.write_private(state.path(name), json.dumps(value))
         except OSError:
             pass
-    save_sources(listed)
-    return catalog, listed
+    save_sources(kept)
+    return catalog, kept
 
 
 def cached_catalog():
