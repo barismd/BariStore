@@ -37,6 +37,11 @@ class InstallError(Exception):
     pass
 
 
+class RegistryError(InstallError):
+    """iOS finished installation. Only the local record needs retrying."""
+
+
+
 LIVECONTAINER_COPIES = ("LiveContainer2", "LiveContainer3")
 
 
@@ -77,7 +82,7 @@ FIELDS = {"bundle_id": "", "original_id": "", "name": "", "version": "", "source
           "team": "", "expires": 0, "installed_at": 0, "icon_url": "", "ids": {}, "increased_memory": False,
           "kind": "", "cert_serial": "", "store_key": "", "origin": "", "channel": "", "custom_icon": "",
           "lc_cert": "", "jit_requests": [], "jit_read": False, "version_date": "", "ipa_version": "",
-          "ipa_build": ""}
+          "ipa_build": "", "ipa_id": ""}
 
 
 class Installed:
@@ -211,7 +216,7 @@ def save_installed(entries):
     try:
         state.write_private(registry_path(), json.dumps([e.json() for e in entries], indent=2))
     except OSError as e:
-        log("install: the list of installed apps was not saved: %s" % (e.strerror or e))
+        raise InstallError("Could not save the app list. Check free space and try again.") from e
 
 
 def now():
@@ -843,7 +848,8 @@ def install_signed(session, signed, entry, status):
             os.remove(signed)
         except OSError:
             pass
-    entries = [e for e in installed() if e.bundle_id != entry.bundle_id]
     entry.installed_at = now()
-    entries.append(entry)
-    save_installed(entries)
+    try:
+        save_installed([e for e in installed() if e.bundle_id != entry.bundle_id] + [entry])
+    except InstallError as e:
+        raise RegistryError("Installed, but the app list could not be saved. Check free space.") from e

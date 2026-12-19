@@ -21,6 +21,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import BRANCH, REPOSITORY, ashell, bridge as bridge_mod, icons, install, links, state, store, switch
+from .apple import anisette
 from .device import session as session_mod
 from .log import line as log
 from .sign import bundle
@@ -402,8 +403,12 @@ class Web:
         blank (M16; the owner's white page of 1.3.5). Two misses in a row
         make the listener again too."""
         misses, last, asked, back, there = 0, time.time(), time.time(), 0.0, False
+        feed_check = 0
         while not self.stopped.wait(self.tick):
             now = time.time()
+            if now >= feed_check and self.front():
+                feed_check = now + 600
+                threading.Thread(target=anisette.refresh, daemon=True, name="anisette-list").start()
             if now - last > self.gap:
                 log("web: a-Shell was stopped for %d s" % (now - last))
                 back, there = now, self.asked_at > self.left_at
@@ -680,7 +685,7 @@ def action(app, r, web):
         if name == "install":
             key, index, reuse, opts, signer = _s(r, "key"), _int(r, "version"), _reuse(app, r), _options(r), \
                 _s(r, "signer")
-            return started("Installing %s" % _s(r, "name"), lambda a: a.install_version(key, index, opts, reuse, signer))
+            return started("Installing %s" % _s(r, "name"), lambda a: a.install_version(key, index, opts, reuse, signer, _s(r, "offer")))
         if name == "install_local":
             path, reuse, opts, signer, url = _s(r, "path"), _reuse(app, r), _options(r), _s(r, "signer"), _s(r, "url")
             return started("Installing %s" % _s(r, "name"), lambda a: a.install_local(path, opts, reuse, signer, url))
@@ -692,7 +697,7 @@ def action(app, r, web):
             return started("Downloading the IPA", lambda a: a.fetch_ipa(url), renew=False)
         if name == "lc_install":
             key, index = _s(r, "key"), _int(r, "version")
-            return started("%s to LiveContainer" % _s(r, "name"), lambda a: a.lc_install(key, index))
+            return started("%s to LiveContainer" % _s(r, "name"), lambda a: a.lc_install(key, index, _s(r, "offer")))
         if name == "lc_install_local":
             path = _s(r, "path")
             return started("%s to LiveContainer" % _s(r, "name"), lambda a: a.lc_install_local(path))
@@ -708,13 +713,18 @@ def action(app, r, web):
         if name == "sign_again":
             bid = _s(r, "bundle_id")
             return started("Signing %s again" % _s(r, "name"), lambda a: a.sign_again(bid))
+        if name == "save_records":
+            return started("Saving", lambda a: a.save_records(), renew=False)
+        if name == "clear_offline":
+            return ok(app.clear_offline())
         if name == "clear_cache":
             return ok(app.clear_cache())
         if name == "clear_ipas":
             return ok(app.clear_ipas())
         if name == "cache_size":
             cache, ipas = app.cache_sizes()
-            return {"ok": True, "cache": cache, "ipas": ipas}
+            from .app import dir_size
+            return {"ok": True, "cache": cache, "ipas": ipas, "offline": dir_size(state.path("sources"))}
         if name == "refresh":
             bid = _s(r, "bundle_id")
             return started("Refreshing %s" % _s(r, "name"), lambda a: a.refresh_app(bid))
@@ -743,8 +753,17 @@ def action(app, r, web):
             except Exception as e:
                 return {"ok": False, "message": str(e)}
             return ok()
-        if name == "lc_open":
-            if app.open_app("livecontainer://livecontainer-launch?bundle-name=" + urllib.parse.quote(_s(r, "folder"), safe="")):
+        if name in ("lc_link_add", "lc_link_remove", "lc_link_open", "lc_open"):
+            from . import lcapps
+            if name == "lc_link_add":
+                lcapps.add_bookmark(_s(r, "url"), _s(r, "label"))
+                return ok()
+            if name == "lc_link_remove":
+                lcapps.remove_bookmark(_s(r, "id"))
+                return ok()
+            url = (lcapps.bookmark_url(_s(r, "id")) if name == "lc_link_open" else
+                   "livecontainer://livecontainer-launch?bundle-name=" + urllib.parse.quote(_s(r, "folder"), safe=""))
+            if app.open_app(url):
                 return ok("opened")
             return {"ok": False, "message": "LiveContainer did not open. Is it installed and trusted (Settings › General › "
                                             "VPN & Device Management)?"}
@@ -771,7 +790,7 @@ def action(app, r, web):
             app.check_updates()
             return ok()
         if name == "ipa_info":
-            return {"ok": True, "info": app.ipa_info(_s(r, "key"), _int(r, "version"))}
+            return {"ok": True, "info": app.ipa_info(_s(r, "key"), _int(r, "version"), _s(r, "offer"))}
         if name == "set_channel":
             return ok(app.set_channel(_s(r, "bundle_id"), _s(r, "channel")))
         if name == "anisette":
@@ -783,9 +802,9 @@ def action(app, r, web):
             return ok("removed")
         if name == "update_app":
             bid = _s(r, "bundle_id")
-            return started("Updating %s" % _s(r, "name"), lambda a: a.update_app(bid))
+            return started("Updating %s" % _s(r, "name"), lambda a: a.update_app(bid, _s(r, "offer")))
         if name == "update_all":
-            return started("Updating apps", lambda a: a.update_all())
+            return started("Updating apps", lambda a: a.update_all(r.get("offers") or {}))
         if name == "update":
             return started("Updating BariStore", lambda a: a.update())
         if name == "place_pairing":
@@ -824,10 +843,22 @@ def action(app, r, web):
                 # BariStore's own view follows, from a thread of its own: the page has its answer first.
                 threading.Thread(target=bridge_follows, args=(web,), daemon=True, name="bridge-setting").start()
             return ok("saved")
-        if name == "report":
+        if name in ("report_preview", "report"):
             photos = r.get("photos") if type(r.get("photos")) is int and 0 <= r["photos"] <= PHOTOS else 0
-            opened, message, copied = app.report("bug" if _s(r, "kind") == "bug" else "idea", _s(r, "title"),
-                                                 _s(r, "text"), r.get("logs") is True, photos)
+            args = ("bug" if _s(r, "kind") == "bug" else "idea", _s(r, "title"), _s(r, "text"), r.get("logs") is True, photos)
+            if name == "report_preview":
+                prepared = doctor.issue(app, *args, preview=True)
+                token = os.urandom(16).hex()
+                app.report_draft = (token, args, prepared)
+                return {"ok": True, "preview": prepared[1], "token": token}
+            prepared = None
+            if "token" in r:
+                draft = getattr(app, "report_draft", None)
+                if not draft or draft[:2] != (_s(r, "token"), args):
+                    return {"ok": False, "message": "Try again"}
+                prepared = draft[2]
+                app.report_draft = None
+            opened, message, copied = app.report(*args, prepared=prepared)
             return {"ok": True, "opened": opened, "message": message, "copied": copied}
         if name == "log":
             return ok(doctor.report(app, False))

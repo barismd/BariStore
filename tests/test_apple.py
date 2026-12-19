@@ -440,7 +440,8 @@ def closed_port(test):
 class AnisetteFallback(unittest.TestCase):
     def setUp(self):
         self.servers = []
-        self.saved = (anisette.SERVERS, gsa.URL_BAG, gsa.SERVER_LIST)
+        self.saved = (anisette.SERVERS, gsa.URL_BAG, anisette.SERVER_LIST)
+        anisette.SERVER_LIST = closed_port(self) + "/servers.json"
         self.down = closed_port(self)
         self.refusing, self.refusing_url = self.start("refuse")
         self.ok, self.ok_url = self.start()
@@ -449,7 +450,7 @@ class AnisetteFallback(unittest.TestCase):
         state.save_settings({"anisette": ""})
 
     def tearDown(self):
-        anisette.SERVERS, gsa.URL_BAG, gsa.SERVER_LIST = self.saved
+        anisette.SERVERS, gsa.URL_BAG, anisette.SERVER_LIST = self.saved
         state.save_settings({"anisette": ""})
         for s in self.servers:
             s.shutdown()
@@ -521,10 +522,10 @@ class AnisetteFallback(unittest.TestCase):
         self.assertIn(self.down, str(e.exception))
 
     def test_a_sign_in_without_apple_s_url_bag_says_so(self):
-        gsa.URL_BAG, gsa.SERVER_LIST = closed_port(self) + "/lookup", closed_port(self) + "/servers.json"
+        gsa.URL_BAG, anisette.SERVER_LIST = closed_port(self) + "/lookup", closed_port(self) + "/servers.json"
         anisette.SERVERS = [self.ok_url, self.other_url]
         with self.assertRaises(gsa.Other) as e:
-            gsa.login("someone@example.com", "password", lambda p: None, lambda s: None, gsa.http_client())
+            gsa.login("someone@example.com", "password", lambda p: None, lambda s: None)
         self.assertIn("connection refused", str(e.exception))
         self.assertNotIn("anisette", str(e.exception))
         # Both claims on the first server; no other server is asked.
@@ -535,7 +536,7 @@ class AnisetteFallback(unittest.TestCase):
         _, pc = self.start(client_info="<PC> <Windows;6.2(0,0);9200>")
         state.save_settings({"anisette": pc})
         with self.assertRaises(gsa.Other) as e:
-            gsa.login("someone@example.com", "password", lambda p: None, lambda s: None, gsa.http_client())
+            gsa.login("someone@example.com", "password", lambda p: None, lambda s: None)
         self.assertIn("connection refused", str(e.exception))
 
 

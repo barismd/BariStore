@@ -241,6 +241,8 @@ class Ready:
 class App:
     def __init__(self, reading=False):
         """`reading`: only to read (`baristore log`): nothing is changed, no task found stopped, no file removed."""
+        if not reading:
+            switch.recover()
         self.lock = threading.RLock()
         self.busy_lock = threading.Lock()
         self.session_lock = threading.Lock()
@@ -267,6 +269,7 @@ class App:
         self.link_seq = 0
         if not reading:
             flow.adopt_lab_pairing()
+        self.pending_records = {}
         self.i = self._fresh_inner()
         if not reading:
             task = stopped_task()
@@ -286,24 +289,35 @@ class App:
         if record:
             i["setup"].update(paired=True, udid=record.peer.udid, device_name=record.peer.name)
         account = gsa.Account.load()
-        if account:
+        lines = state.read_text("team").splitlines()
+        if account and lines and lines[0].strip():
             i["setup"].update(signed_in=True, email=account.email, name=account.name())
         i["setup"]["enterprise"] = [e.json() for e in enterprise.load_all()]
-        lines = state.read_text("team").splitlines()
         if lines:
             i["setup"]["team"] = lines[0].strip()
             i["setup"]["team_name"] = lines[1].strip() if len(lines) > 1 else ""
             kind = lines[2].strip() if len(lines) > 2 else ""
             i["setup"]["free"] = True if kind == "free" else False if kind == "paid" else None
+        self.index_catalog(i["catalog"])
         return i
+
+    def index_catalog(self, catalog):
+        self.indexed = catalog
+        self.by_key, self.by_id = {}, {}
+        for a in catalog:
+            self.by_key.setdefault(a["key"], a)
+            self.by_id.setdefault(a.get("bundle_id"), []).append(a)
+            for v in a.get("versions", ()):
+                v["offer"] = store.offer_id(a["key"], v)
 
     # --- what the page shows ----------------------------------------------------------------
 
     def snapshot(self):
-        updates = self.updates()
+        installed = install.installed()
+        updates = self.updates(installed)
         serials = {c["serial"] for c in self.i["setup"]["enterprise"]}
         entries = []
-        for e in install.installed():
+        for e in installed:
             d = e.json()
             # Signed by one of the enterprise certificates (its serial), else by the Apple ID.
             d["signer"] = e.cert_serial if e.cert_serial in serials else ""
@@ -320,9 +334,10 @@ class App:
                     "question": i["question"], "pairing_code": i["pairing_code"],
                     "pairing_waiting": i["pairing_waiting"], "settings": state.settings(), "installed": entries,
                     "updates": updates, "device_apps": i["device_apps"], "app_ids": i["app_ids"],
+                    "lc_links": lcapps.bookmarks(),
                     "lc_apps": lcapps.with_updates(i["lc_apps"], i["catalog"]), "scripts": jsjit.listed(),
                     "self_update": i["self_update"], "updated": i["updated"],
-                    "anisette_defaults": anisette.SERVERS,
+                    "anisette_defaults": anisette.servers(),
                     # The catalog's own answer changed (the page asks for it again), or is being read.
                     "catalog_rev": i["catalog_rev"], "refreshing": i["refreshing"],
                     # A link to show (links.py): what it opens, once made ready.
@@ -459,7 +474,12 @@ class App:
                         if hold:
                             error = "%s\n\niOS stopped a-Shell for %d s meanwhile. %s" % (error, hold.secs, held.WHY)
                         # A follow-up offered with the error (Install beside it) stands for Try again.
-                        t["error"], t["retry"] = error, None if t.get("next") else retry
+                        again = retry
+                        if self.pending_records:
+                            again = {"action": "save_records"}
+                        elif "This version is no longer offered." in error:
+                            again = None
+                        t["error"], t["retry"] = error, None if t.get("next") else again
             except Exception as e:      # after the job: the store is never left busy with a task that never ends
                 log("task: %s crashed at its end:\n%s" % (title, traceback.format_exc()))
                 with self.lock:
@@ -857,12 +877,7 @@ class App:
 
         self.online()
         self.step("Signing in to Apple")
-        gs, account = gsa.login(email.strip(), password, ask, self.step, store.client())
-        try:
-            account.save()
-        except OSError as e:
-            log("apple: the session could not be saved: %s" % e)
-            raise TaskError("Signed in, but the session could not be saved (is the device full?).")
+        gs, account = gsa.login(email.strip(), password, ask, self.step)
         self.step("Loading your team")
         teams = portal_mod.Portal(gs, account).teams()
         if not teams:
@@ -876,6 +891,12 @@ class App:
             if pick not in labels:
                 raise Cancelled()
             team = teams[labels.index(pick)]
+        try:
+            account.save()
+        except OSError as e:
+            log("apple: the session could not be saved: %s" % e)
+            raise TaskError("Signed in, but the session could not be saved (is the device full?).")
+        gsa._save_route(*gs.route)
         save_team(team)
         with self.lock:
             self.i["setup"].update(signed_in=True, email=account.email, name=account.name(), team=team.id,
@@ -966,10 +987,13 @@ class App:
     def show_built(self, built):
         """A catalog built, shown unless one of a newer list already is (two
         threads may build at once: a refresh ending as a source is added)."""
+        if built is None:
+            return
         with self.lock:
             if built.gen >= self.listed_gen:
                 self.i["sources"], self.listed_gen = built.listed, built.gen
             if built.gen >= self.built_gen:
+                self.index_catalog(built.catalog)
                 self.i["catalog"], self.i["news"], self.built_gen = built.catalog, built.news, built.gen
             self.i["catalog_rev"] += 1
 
@@ -978,6 +1002,10 @@ class App:
         BariStore is published."""
         self.refresh_catalog_now()
         self.check_self_update()
+        with self.lock:
+            enabled = [s for s in self.i["sources"] if not s["off"]]
+            if enabled and all(s.get("error") for s in enabled):
+                raise TaskError("Could not load sources.")
 
     def _version(self, key, index):
         with self.lock:
@@ -988,10 +1016,16 @@ class App:
                 raise TaskError("This version is no longer offered.")
             return a, dict(a["versions"][index])
 
-    def ipa_info(self, key, index):
+    def selected(self, key, index, expected):
+        app, v = self._version(key, index)
+        if expected is not None and (not expected or store.offer_id(key, v) != expected):
+            raise TaskError("This version is no longer offered.")
+        return app, v
+
+    def ipa_info(self, key, index, expected=None):
         """For the install sheet's App ID choice: how many extensions a store
         app has, and how many of them Remove extensions takes out."""
-        _, v = self._version(key, index)
+        _, v = self.selected(key, index, expected)
         if v.get("copy"):
             return {"extensions": 0, "removable": 0}       # a LiveContainer copy has none
         extensions, removable = bundle.extension_counts(store.ipa_names(v))
@@ -1022,7 +1056,7 @@ class App:
         if not url:
             state.save_settings({"anisette": ""})
             return "Automatic: BariStore tries its servers in turn."
-        if url not in anisette.SERVERS and url not in anisette.added():
+        if url not in anisette.servers() and url not in anisette.added():
             raise TaskError("Add the server first.")
         return self._choose_anisette(url)
 
@@ -1036,7 +1070,7 @@ class App:
             raise TaskError("Enter the server's address, starting with https://")
         message = self._choose_anisette(url)
         listed = anisette.added()
-        if url not in anisette.SERVERS and url not in listed:
+        if url not in anisette.servers() and url not in listed:
             state.save_settings({"anisette_servers": listed + [url]})
         return message
 
@@ -1076,7 +1110,7 @@ class App:
             try:
                 read = store.read_source(url)
             except store.SourceError as e:
-                log("store: %s: %s" % (url, e))
+                raise TaskError(str(e)) from e
         try:
             store.set_off(url, off, read)
         except store.SourceError as e:
@@ -1103,27 +1137,44 @@ class App:
             raise TaskError("No source addresses to import.")
         if len(urls) > self.IMPORT_MOST:
             raise TaskError("Up to %d sources can be imported at a time." % self.IMPORT_MOST)
-        added, already, failed, lock, done = [], [], [], threading.Lock(), [0]
+        added, already, failed = [], [], []
+        known = {store.address(u) for s in store.sources() for u in [s["url"]] + s["also"]}
         c = store.client()
 
         def one(url):
             if self.cancelled.is_set():
-                return
+                return None
+            if not url.startswith("https://") or any(ch.isspace() for ch in url):
+                return "The address must start with https://"
+            if store.address(url) in known:
+                return False
             try:
-                s = store.add(url, c)
-                with lock:
-                    added.append(s["name"])
+                return store.read_source(url, c)
             except store.SourceError as e:
-                with lock:
-                    (already if str(e).startswith("You have this source already") else failed).append(
-                        {"url": url, "why": str(e)})
-            with lock:
-                done[0] += 1
-                self.progress("Adding sources: %d of %d" % (done[0], len(urls)), done[0] * 100 / len(urls))
+                return str(e)
 
         self.step("Adding sources: 0 of %d" % len(urls))
         with ThreadPoolExecutor(8) as pool:
-            list(pool.map(one, urls))
+            for start in range(0, len(urls), 24):
+                group = urls[start:start + 24]
+                reads = []
+                for url, result in zip(group, pool.map(one, group)):
+                    if result is False:
+                        already.append({"url": url})
+                    elif isinstance(result, str):
+                        failed.append({"url": url, "why": result})
+                    elif result is not None:
+                        reads.append(result)
+                try:
+                    names, dup = store.import_batch(reads)
+                    added.extend(names)
+                    already.extend(dup)
+                except store.SourceError as e:
+                    failed.extend({"url": r["url"], "why": str(e)} for r in reads)
+                if self.cancelled.is_set():
+                    break
+                n = start + len(group)
+                self.progress("Adding sources: %d of %d" % (n, len(urls)), n * 100 / len(urls))
         self.sources_changed()
         with self.lock:
             self.i["imported"] = {"added": added, "already": [x["url"] for x in already], "failed": failed,
@@ -1193,7 +1244,7 @@ class App:
                         app = v.get("app_name") or a["name"]
                         if (not source_url or v.get("source_url") == source_url) and (not name or app == name):
                             found.append((len(app), order.get(v.get("source_url"), len(order)), k, app, a["key"],
-                                          v.get("source_url", "")))
+                                          v.get("source_url", ""), store.offer_id(a["key"], v)))
                 waiting = not found and (self.i["refreshing"] or not self.read_once.is_set())
             if found or attempt or not waiting:
                 break
@@ -1202,11 +1253,11 @@ class App:
         if not found:
             return None
         choices, seen = [], set()
-        for _, _, index, app, key, url in sorted(found):
+        for _, _, index, app, key, url, token in sorted(found):
             if (app, url) not in seen:          # one row for each app of each source (its first version)
                 seen.add((app, url))
-                choices.append({"key": key, "app": app, "version": index, "source": names.get(url, url)})
-        got = {k: choices[0][k] for k in ("key", "app", "version")}
+                choices.append({"key": key, "app": app, "version": index, "source": names.get(url, url), "offer": token})
+        got = {k: choices[0][k] for k in ("key", "app", "version", "offer")}
         return dict(got, choices=choices) if len(choices) > 1 else got
 
     def _resolve_link(self, link):
@@ -1321,7 +1372,7 @@ class App:
             raise TaskError(str(e))
         self.sources_changed()
         got = self._catalog_app(link["parts"][1], s["url"], app) if link["kind"] == "sourceapp" else None
-        got = {k: got[k] for k in ("key", "app", "version")} if got else {}
+        got = {k: got[k] for k in ("key", "app", "version", "offer")} if got else {}
         return {"ok": True, "message": s["name"], "url": s["url"], **got}
 
     def link_done(self, n):
@@ -1441,11 +1492,12 @@ class App:
             if job.enterprise is None:
                 self.cert_kept = (job.team.id, job.shared[0].cert)
 
-    def install_version(self, key, index, opts, reuse, signer=""):
-        entry, v = self._version(key, index)
+    def install_version(self, key, index, opts, reuse, signer="", expected=None):
+        entry, v = self.selected(key, index, expected)
         job = self.job(signer)
         started = time.monotonic()
         ipa_path = self.fetch(v)
+        self.selected(key, index, expected)
         log("install: downloaded in %.1f s" % (time.monotonic() - started))
         e = Installed(original_id=entry["bundle_id"], name=v.get("app_name") or entry["name"], version=v["version"],
                       source_url=v["url"],
@@ -1633,7 +1685,7 @@ class App:
         if not entry.version:
             entry.version = prepared.version
         got = bundle.peek(ipa)
-        entry.ipa_version, entry.ipa_build = got.version, got.build
+        entry.ipa_version, entry.ipa_build, entry.ipa_id = got.version, got.build, got.id
         entry.bundle_id, entry.kind, entry.cert_serial = prepared.main_id, prepared.kind, prepared.cert_serial
         entry.ids, entry.increased_memory = prepared.ids, prepared.increased_memory
         entry.jit_requests, entry.jit_read = prepared.requests, True
@@ -1661,13 +1713,22 @@ class App:
         self.uncancellable = True
         # From here the app is iOS's: Cancel waits for its end (the pairing file too).
         try:
-            install.install_signed(session, prepared.path, entry, status)
+            try:
+                install.install_signed(session, prepared.path, entry, status)
+            except install.RegistryError:
+                self.pending_records[entry.bundle_id] = (entry, moved)
+                raise
+            self.pending_records.pop(entry.bundle_id, None)
             log("install: sent and installed %d MB in %.1f s" % (prepared.size // 1000000,
                                                                      time.monotonic() - started))
             if moved:
                 log("install: %s is %s now; %s, signed by another team, stays until it expires" % (
                     entry.name, entry.bundle_id, moved))
-                install.save_installed([e for e in install.installed() if e.bundle_id != moved])
+                try:
+                    install.save_installed([e for e in install.installed() if e.bundle_id != moved])
+                except install.InstallError:
+                    self.pending_records[entry.bundle_id] = (entry, moved)
+                    raise
                 job.moved.append(entry.name)
             record = flow.load_record()
             if record and install.reads_pairing_file(entry.kind):
@@ -1693,6 +1754,17 @@ class App:
             return "%s is installed.%s%s%s" % (entry.name, old, memory, trust)
         finally:
             self.uncancellable = False
+
+    def save_records(self):
+        if not self.pending_records:
+            return ""
+        replaced = set(self.pending_records) | {old for _, old in self.pending_records.values() if old}
+        kept = [e for e in install.installed() if e.bundle_id not in replaced]
+        install.save_installed(kept + [entry for entry, _ in self.pending_records.values()])
+        self.pending_records.clear()
+        with self.lock:
+            self.i["app_ids"] = None
+        return "Done"
 
     def finish(self, job):
         """The end of an install, update or refresh: LiveContainer, signed by
@@ -1922,6 +1994,11 @@ class App:
         (same_version). `later`: signed only (sign_all)."""
         if not os.path.isfile(entry.ipa_path):
             entry.ipa_path = self.same_version(entry)
+        elif entry.ipa_version:
+            got = bundle.peek(entry.ipa_path)
+            if (got.version, got.build) != (entry.ipa_version, entry.ipa_build) or (
+                    got.id != (entry.ipa_id or entry.original_id) and not entry.options.copy):
+                raise TaskError(NOT_LISTED)
         return self.sign_and_install(job, entry.ipa_path, entry.signing_options(), install.Reuse(), entry, later)
 
     def same_version(self, e):
@@ -1950,17 +2027,18 @@ class App:
         except bundle.BundleError as err:
             got = None
             log("refresh: %s: %s" % (e.name, err))
-        same = got is not None and got.id == e.original_id and (
+        same = got is not None and got.id == (e.ipa_id or e.original_id) and (
             (got.version, got.build) == (e.ipa_version, e.ipa_build) if e.ipa_version else
             store.same_version(got.version, got.build, e.version))
         if not same:
             log("refresh: %s: that is %s, not the version installed (%s): not signed" % (
                 e.name, "%s %s (%s)" % (got.id, got.version, got.build) if got else "no IPA",
                 "%s (%s)" % (e.ipa_version, e.ipa_build) if e.ipa_version else e.version))
-            try:
-                os.remove(path)
-            except OSError:
-                pass
+            if path not in stored_ipas():
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
             raise TaskError(NOT_LISTED)
         return path
 
@@ -1989,7 +2067,12 @@ class App:
         source and channel (older records: the same download address)."""
         with self.lock:
             origin = self.origin(e)
-            for a in self.i["catalog"]:
+            if self.indexed is not self.i["catalog"]:
+                self.index_catalog(self.i["catalog"])
+            matches = [self.by_key.get(e.store_key)] if e.store_key else self.by_id.get(e.original_id, ())
+            for a in matches:
+                if not a:
+                    continue
                 if e.store_key:
                     if a["key"] != e.store_key:
                         continue
@@ -2003,27 +2086,27 @@ class App:
                     return a["key"], at, dict(a["versions"][at])
         return None
 
-    def updates(self):
+    def updates(self, entries=None):
         """Installed apps whose source offers a newer version (store.newer)."""
         out = []
-        for e in install.installed():
+        for e in entries if entries is not None else install.installed():
             o = self.offer(e)
             if o and o[2]["version"] and store.newer(o[2], e.version, e.version_date):
                 out.append({"bundle_id": e.bundle_id, "name": e.name, "icon_url": e.shown_icon(), "from": e.version,
-                            "to": o[2]["version"]})
+                            "to": o[2]["version"], "offer": store.offer_id(o[0], o[2])})
         return out
 
-    def update_app(self, bundle_id):
+    def update_app(self, bundle_id, expected=None):
         """Installs the newer version over the app, keeping its App IDs,
         options and what signed it."""
         e = next((x for x in install.installed() if x.bundle_id == bundle_id), None)
         if e is None:
             raise TaskError("BariStore did not install this app.")
         job = self.jobs()[0](e)
-        done = self.update_one(job, bundle_id)
+        done = self.update_one(job, bundle_id, expected=expected)
         return done + self.finish(job)
 
-    def update_one(self, job, bundle_id, later=False):
+    def update_one(self, job, bundle_id, later=False, expected=None):
         """The newer version over the app, the message for the page; `later`:
         signed only, and its Ready returned (update_all on mobile data, S27). Its old IPA goes once the new one
         is installed (feature 20: an update that fails leaves the app as it
@@ -2036,7 +2119,14 @@ class App:
         if o is None:
             raise TaskError("Its source no longer offers it.")
         v = o[2]
+        token = store.offer_id(o[0], v)
+        if (expected is not None and token != expected) or not v.get("version") or not store.newer(
+                v, e.version, e.version_date):
+            raise TaskError("This version is no longer offered.")
         path = self.fetch(v)
+        current = self.offer(e)
+        if current is None or store.offer_id(current[0], current[2]) != token:
+            raise TaskError("This version is no longer offered.")
         old, e.ipa_path = e.ipa_path, path
         e.version, e.source_url, e.version_date = v["version"], v["url"], v.get("date", "")
 
@@ -2054,11 +2144,13 @@ class App:
         drop_old()
         return "%s is updated to %s." % (e.name, v["version"])
 
-    def update_all(self):
+    def update_all(self, expected=None):
         """Every update in one task: the device, the Apple ID and what Apple
         says for all of them are asked for once. On mobile data (S27) every
         app is downloaded and signed first, then all are installed."""
         listed = self.updates()
+        if expected is not None and expected != {u["bundle_id"]: u["offer"] for u in listed}:
+            raise TaskError("This version is no longer offered.")
         if not listed:
             return "No updates found."
         of, made = self.jobs()
@@ -2071,9 +2163,9 @@ class App:
                     raise TaskError("BariStore did not install this app.")
                 job = of(e)
                 if job.cellular:
-                    readies.append((u, job, self.update_one(job, u["bundle_id"], later=True)))
+                    readies.append((u, job, self.update_one(job, u["bundle_id"], later=True, expected=u["offer"])))
                 else:
-                    self.update_one(job, u["bundle_id"])
+                    self.update_one(job, u["bundle_id"], expected=u["offer"])
             except Cancelled:
                 # What was signed and not installed is not updated: counted with the rest.
                 failed += ["%s: %s" % (x[0]["name"], CANCELLED) for x in readies]
@@ -2142,7 +2234,7 @@ class App:
         log("open: %s %s" % (url.split("?")[0], "opened" if opened else "not opened"))
         return opened
 
-    def report(self, kind, title, text, logs, photos=0):
+    def report(self, kind, title, text, logs, photos=0, prepared=None):
         """Options › Help › Report a problem or Request or suggestion: a new
         GitHub issue with it, opened in the browser (`doctor.issue`). The
         whole report is copied when the address holds less, or when the
@@ -2153,7 +2245,7 @@ class App:
         from . import doctor
         if not (title.strip() or text.strip()):
             raise TaskError("Write what happened first." if kind == "bug" else "Write your request first.")
-        url, whole, left = doctor.issue(self, kind, title, text, logs, photos)
+        url, whole, left = prepared or doctor.issue(self, kind, title, text, logs, photos)
         opened = self.open_app(url)
         copied = (left == doctor.ALL or left and not photos or not opened) and ashell.copy(whole)
         if not opened:
@@ -2184,7 +2276,7 @@ class App:
             raise TaskError("LiveContainer did not open. Is it installed and trusted (Settings › General › VPN & Device "
                             "Management)?")
 
-    def lc_install(self, key, index):
+    def lc_install(self, key, index, expected=None):
         """Install to LiveContainer, for an app from a source. An app from one
         of the user's AltSources goes through LiveContainer's own Sources:
         when LiveContainer does not list that source yet, it gets it
@@ -2192,7 +2284,7 @@ class App:
         from there with a tap. Otherwise LiveContainer downloads the IPA
         itself (livecontainer://install?url=). iOS lets an app open only one
         other app at a time, so both cannot be sent."""
-        app, v = self._version(key, index)
+        app, v = self.selected(key, index, expected)
         source = next((s for s in store.sources() if s["url"] == v["source_url"]), None)
         listed = None
         if source:
@@ -2204,6 +2296,7 @@ class App:
                 listed = self.lc_sources()
             except Exception as e:
                 log("livecontainer: its sources cannot be read (%s); installing %s directly" % (e, app["name"]))
+        self.selected(key, index, expected)
         if listed is not None and not any(u.rstrip("/") == source["url"].rstrip("/") for u in listed):
             self.step("Opening LiveContainer")
             self.open_livecontainer("livecontainer://source?url=" + urllib.parse.quote(source["url"], safe=""))
@@ -2788,31 +2881,62 @@ class App:
         with self.lock:
             self.i["setup"].update(signed_in=False, email="", name="", team="", team_name="", free=None)
 
+    def clear_offline(self):
+        with self.lock:
+            self.built_gen = self.listed_gen = store.clear_catalog()
+            self.i.update(catalog=[], news=[], imported=None, sources=store.sources(), catalog_rev=self.i["catalog_rev"] + 1)
+            self.index_catalog(self.i["catalog"])
+            self.catalog_at = 0
+            self.refresh_again = False
+        return "Offline sources cleared."
+
     def reset(self):
+        if not self.busy_lock.acquire(blocking=False):
+            raise TaskError("BariStore is busy with another task: try again once it ends.")
+        try:
+            self.clear_offline()
+            self._reset()
+        finally:
+            self.busy_lock.release()
+
+    def _reset(self):
         """Forgets everything except installed apps on the device itself."""
         from . import icons
         with self.apple_lock:
             self.apple_pair = None
         self._drop_session()
+        self.report_draft = self.cert_kept = None
+        self.pending_records.clear()
+        remaining = []
         for name in ("account.plist", "team", "pairing.plist", "installed.json", "catalog.json", "sources.json",
                      "settings.json", "signing-key.der", "anisette-server", "host-uuid", "device-port",
-                     "defaults-seen", "live.json", "device-apps.json", "news.json", "lc-apps.json",
+                     "defaults-seen", "live.json", "device-apps.json", "news.json", "lc-apps.json", "lc-links.json",
                      "certificates.json"):
             try:
                 os.remove(state.path(name))
-            except OSError:
+            except FileNotFoundError:
                 pass
+            except OSError:
+                remaining.append(name)
         for d in (state.path("ipas"), state.path("icons"), icons.custom_dir(), lcapps.icon_dir(), jsjit.folder()):
             state.remove_tree(d)
+            if os.path.exists(d):
+                remaining.append(d)
         enterprise.forget()
+        if os.path.exists(state.path(enterprise.DIR)):
+            remaining.append(enterprise.DIR)
         try:
             for name in os.listdir(state.home()):
                 if name.startswith("anisette-"):
                     os.remove(state.path(name))
         except OSError:
-            pass
+            remaining.append("anisette")
         with self.lock:
+            rev = self.i["catalog_rev"] + 1
             self.i = self._fresh_inner()
+            self.i["catalog_rev"] = rev
+        if remaining:
+            raise TaskError("Could not reset all data. Try again.")
 
     def switch_in(self, text, password, path=""):
         """Setup's "Switching from another version?": the file BariStore on
@@ -2833,8 +2957,11 @@ class App:
                 self.apple_pair = None
             self._drop_session()
             switch.put_in_place(files)
+            self.clear_offline()
             with self.lock:
+                rev = self.i["catalog_rev"] + 1
                 self.i = self._fresh_inner()
+                self.i["catalog_rev"] = rev
                 setup = dict(self.i["setup"])
         finally:
             self.busy_lock.release()

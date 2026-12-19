@@ -487,7 +487,8 @@ class Web(unittest.TestCase):
                 for secret in secrets:
                     self.assertNotIn(secret, text.replace("[hidden]", ""))
                     self.assertNotIn(secret.lower(), text.lower().replace("[hidden]", ""))
-                self.assertIn("https://example.com/apps/list.json?…", text)
+                self.assertIn("https://example.com/…", text)
+                self.assertNotIn("list.json", text)
                 self.assertIn("[hidden]", text)
                 self.assertIn("[email]", text)
                 self.assertIn("~/Documents/x.py", text)

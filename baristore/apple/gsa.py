@@ -8,7 +8,6 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import plistlib
 import threading
 import time
@@ -18,8 +17,6 @@ from ..log import line as log
 from . import anisette
 
 URL_BAG = "https://gsa.apple.com/grandslam/GsService2/lookup"
-# The anisette server list SideStore and iloader read.
-SERVER_LIST = "https://servers.sidestore.io/servers.json"
 
 
 def http_client():
@@ -687,29 +684,7 @@ def saved_route():
     return lines[0], claim, adv
 
 
-def candidate_servers(client):
-    """The server chosen in Options alone; else the saved server first, then
-    ours, then macOS- and Windows-library servers from SideStore's live list
-    (kind 2 and 1) we do not know yet."""
-    c = anisette.chosen()
-    if c:
-        return [c]
-    route = saved_route()
-    out = [route[0]] if route else []
-    out += [s for s in anisette.SERVERS if s not in out]
-    try:
-        listed = client.get(SERVER_LIST, timeout=10).json().get("servers") or []
-    except (http.HttpError, AttributeError):
-        listed = []
-    for s in listed:
-        if isinstance(s, dict) and s.get("kind") in (1, 2) and isinstance(s.get("address"), str):
-            a = s["address"].rstrip("/")
-            if a.startswith("https://") and a not in out:
-                out.append(a)
-    return out
-
-
-def login(email, password, ask, status, store_client):
+def login(email, password, ask, status):
     """Signs in through every server and claim in turn until one works.
 
     * HTTP 503 from Apple, or -80045/-80046/-23782/-22410: Apple refused that
@@ -727,7 +702,9 @@ def login(email, password, ask, status, store_client):
     last = Other("no anisette server answered")
     refused, no_code, attempts, no_bag = [], [], 0, 0
     route = saved_route()
-    for server in candidate_servers(store_client):
+    if not anisette.chosen():
+        anisette.refresh()
+    for server in anisette.attempts(route[0] if route else None):
         try:
             adv = anisette.advertised(http_client(), server)
         except RuntimeError as e:
@@ -761,7 +738,7 @@ def login(email, password, ask, status, store_client):
             log("gsa: trying %s as %s (%s)" % (host, claim, gs.info["client_info"]))
             try:
                 account = login_on(gs, email, password, ask)
-                _save_route(server, claim, adv)
+                gs.route = (server, claim, adv)
                 return gs, account
             except ServiceRefused as e:
                 log("gsa: %s as %s: %s" % (host, claim, e.args[0]))
@@ -793,7 +770,7 @@ def resume():
     account = Account.load()
     if account is None:
         raise RuntimeError("not signed in")
-    server, claim, adv = saved_route() or (anisette.chosen() or anisette.SERVERS[0], anisette.ADVERTISED, None)
+    server, claim, adv = saved_route() or (anisette.routes()[0], anisette.ADVERTISED, None)
     if adv is None:
         adv = anisette.advertised_for(http_client(), server, claim)
     gs = GrandSlam(server, adv, claim)
@@ -809,24 +786,3 @@ def resume():
         except OSError:
             pass
     return gs, account
-
-
-def probe(server, claim):
-    """Whether Apple takes `claim` through `server` right now, asked with a
-    made-up account (Options › Run checks): -20970 means Apple read the
-    request and looked the account up; HTTP 503 or -8004x mean it refused the
-    client or identity. No real account or password is involved."""
-    try:
-        gs = GrandSlam(server, anisette.advertised(http_client(), server), claim)
-    except RuntimeError as e:
-        return str(e)
-    email = "baristore.probe%s@icloud.com" % os.urandom(4).hex()
-    try:
-        login_on(gs, email, "not-a-password", lambda prompt: None)
-        return "signed in?"
-    except WrongPassword as e:
-        return "Apple accepts it" if e.args[0].startswith("-20970") else "%s(%s)" % (type(e).__name__, e.args[0])
-    except ServiceRefused as e:
-        return "Apple refuses it (%s)" % e.args[0]
-    except LoginError as e:
-        return "%s(%s)" % (type(e).__name__, e.args[0] if e.args else "")

@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -45,9 +46,16 @@ jobs:
           curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
           (https://barismd.github.io/BariStore/). Coming from Open Minis or rootshell: https://github.com/barismd/BariStore/blob/main/docs/switching.md"
           kind="--latest"; case "$version" in *-*) kind="--prerelease";; esac
-          # v<version>: one release per version; a version published again
-          # replaces its release, so its tag and notes are this build's.
-          if gh release view "v$version" >/dev/null 2>&1; then
-            gh release delete "v$version" --cleanup-tag --yes
+          # Never replace an existing release or tag with different code.
+          test -n "$version"
+          tag="v$version"
+          remote="$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")"
+          if [ -n "$remote" ]; then
+            target="$(printf '%s\n' "$remote" | tail -1 | cut -f1)"
+            if [ "$target" != "$GITHUB_SHA" ]; then
+              echo "::error::Bump VERSION before publishing new code as $tag."
+              exit 1
+            fi
+            if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
           fi
           gh release create "v$version" $kind --title "BariStore $version" --notes "$notes" --target "${GITHUB_SHA}"

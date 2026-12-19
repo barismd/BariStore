@@ -24,29 +24,109 @@ import hashlib
 import json
 import os
 import plistlib
+import re
+import threading
 import time
 import uuid
 
 from .. import http, state
 from ..log import line as log
 
-# Servers on Apple's macOS or Windows library from SideStore's live list,
-# iloader's and SideInstaller's, in the order they answered on 2026-12-10
-# (four sign-in checks of each claim from a fresh identity: the first four
-# every time in about 4 s; ani.iloader.app and mac-ani.jkcoxson.com timed out
-# or answered 502 twice, ani.jkcoxson.com took up to 26 s). Left out:
-# new.ani.sidestore.io (it did not answer a user's signing on 1.4.0, nor
-# here on 2026-12-10) and win.ani.sidestore.io (HTTP 502 since 2026-11-30,
-# issue 40); SideStore's live list still brings them if they are back.
-SERVERS = [
-    "https://ani3.stikstore.app",
-    "https://ani2.stikstore.app",
-    "https://ani2.iloader.app",
-    "https://anisette.lillq.me",
-    "https://ani.iloader.app",
-    "https://ani.jkcoxson.com",
-    "https://mac-ani.jkcoxson.com",
-]
+# Last-resort defaults when both the feed and its cache are unavailable.
+SERVERS = ["https://anisette.lillq.me", "https://ani.iloader.app"]
+SERVER_LIST = "https://raw.githubusercontent.com/barismd/BariStore/anisette/servers.json"
+_feed_lock = threading.Lock()
+_last_attempt = None
+
+
+def valid_feed(data, now):
+    if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != 1:
+        return False
+    stamp, urls = data.get("checked_at"), data.get("servers")
+    if type(stamp) is not int or not -300 <= now - stamp <= 86400:
+        return False
+    if not isinstance(urls, list) or not 1 <= len(urls) <= 32:
+        return False
+    for url in urls:
+        if not (isinstance(url, str) and len(url) <= 253 and re.fullmatch(
+                r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", url)):
+            return False
+        if url.endswith((".localhost", ".internal", ".local", ".home", ".lan", ".arpa")):
+            return False
+    return len(set(urls)) == len(urls)
+
+
+def servers():
+    """A snapshot never does network I/O, including while a refresh is pending."""
+    data = state.read_json(state.path("anisette-list.json"))
+    return data["servers"] if valid_feed(data, time.time()) else SERVERS
+
+
+def _download():
+    # No Apple cookies, identifiers, request headers or redirects.
+    r = http.Client(fresh=True).get(SERVER_LIST, timeout=3, redirects=0,
+                                    headers={"Accept-Encoding": "identity", "Cache-Control": "no-cache"})
+    try:
+        if r.status != 200 or r.headers.get("Content-Encoding", "identity") != "identity":
+            return None
+        body = bytearray()
+        while len(body) <= 16384:
+            piece = r.chunk(4096)
+            if not piece:
+                return json.loads(body)
+            body.extend(piece)
+    finally:
+        r.close()
+
+
+def refresh(failed=False):
+    """Coalesce foreground, login and retry checks. Keep the last valid list on errors."""
+    global _last_attempt
+    if not _feed_lock.acquire(False):
+        return
+    try:
+        now = time.time()
+        path = state.path("anisette-list.json")
+        old = state.read_json(path)
+        current = valid_feed(old, now)
+        if not failed and current and now - old["checked_at"] < 7200:
+            return
+        if _last_attempt and _last_attempt[0] == path and time.monotonic() - _last_attempt[1] < 60:
+            return
+        _last_attempt = (path, time.monotonic())
+        data = _download()
+        if valid_feed(data, time.time()) and (not current or data["checked_at"] > old["checked_at"]):
+            state.write_private(path, json.dumps(data))
+    except (http.HttpError, OSError, ValueError, RecursionError):
+        log("anisette: could not update server list")
+    finally:
+        _feed_lock.release()
+
+
+def routes(preferred=None):
+    selected = chosen()
+    if selected:
+        return [selected]
+    urls = servers()
+    return ([preferred] if preferred in urls else []) + [s for s in urls if s != preferred]
+
+
+def attempts(preferred=None):
+    """Re-read the list once on failure, never retry the same origin in this pass."""
+    selected = chosen()
+    if selected:
+        yield selected
+        return
+    seen = set()
+    while len(seen) < 32:
+        origin = next((s for s in routes(preferred) if s not in seen), None)
+        if not origin or chosen():
+            return
+        seen.add(origin)
+        yield origin
+        if len(seen) == 1:
+            refresh(failed=True)
+
 
 AKD_USER_AGENT = "akd/1.0 CFNetwork/808.1.4"
 # "Mac OS X", not "macOS": since 2026-11-19 Apple answers a client info with
@@ -70,7 +150,7 @@ def added():
     """The servers the user added (with one chosen before that list existed)."""
     out = [u for u in state.settings().get("anisette_servers") or [] if isinstance(u, str)]
     c = chosen()
-    if c and c not in SERVERS and c not in out:
+    if c and c not in servers() and c not in out:
         out.append(c)
     return out
 
@@ -79,10 +159,7 @@ def fallbacks(server):
     """The servers asked for the headers of an identity `server` made when it
     does not answer: in Manual (a server chosen in Options) only that one,
     else BariStore's others."""
-    c = chosen()
-    if c:
-        return [c] if c != server else []
-    return [s for s in SERVERS if s != server]
+    return [s for s in routes() if s != server]
 
 
 def android_adi(info):
@@ -127,8 +204,9 @@ def advertised(client, server):
     """What `server` advertises (/v3/client_info). Servers on Apple's Android
     library are refused: Apple turns down their token (-80046)."""
     try:
-        r = client.get(server + "/v3/client_info", timeout=30)
+        r = client.get(server + "/v3/client_info", timeout=8, redirects=0)
         if not r.ok:
+            r.close()
             raise http.HttpError("HTTP %d" % r.status)
         info = r.json()
     except http.HttpError as e:
@@ -136,6 +214,8 @@ def advertised(client, server):
     if not isinstance(info, dict) or not isinstance(info.get("client_info"), str):
         raise RuntimeError("%s: bad client_info" % server)
     info = {"client_info": info["client_info"], "user_agent": str(info.get("user_agent") or "")}
+    if any(len(v) > 512 or not v.isascii() or not v.isprintable() for v in info.values()):
+        raise RuntimeError("%s: bad client_info" % server)
     if android_adi(info) or not info["client_info"].strip():
         raise RuntimeError("%s runs Apple's Android ADI library, which Apple refuses (-80046)" % server)
     return info
@@ -146,6 +226,8 @@ def advertised_for(client, server, claim):
     kept it; when it does not answer, what a fallback advertises if `claim`
     with it gives an identity `server` made here."""
     try:
+        if server not in routes():
+            raise RuntimeError("no anisette server answered")
         return advertised(client, server)
     except RuntimeError as e:
         first = e
@@ -233,8 +315,12 @@ class Anisette:
     def headers(self, client, gs, sim=None):
         """Fresh headers, provisioning first when needed. With `sim`, the
         server first applies the resync data GrandSlam sent with an hsc 434."""
+        if not chosen():
+            refresh()
         for _ in range(3):
             if self.adi_pb is None:
+                if self.server not in routes():
+                    raise RuntimeError("no anisette server answered")
                 self._provision(gs)
             body = {"identifier": base64.b64encode(self.keychain_id).decode(),
                     "adi_pb": base64.b64encode(self.adi_pb).decode()}
@@ -258,17 +344,19 @@ class Anisette:
         the identity, so the next run asks it first). Only the identity's own
         server can say it is lost (-45061): another that refuses it (a
         different ADI) is passed over."""
-        order = [self.via] + [s for s in [self.server] + fallbacks(self.server) if s != self.via]
         first = None
-        for server in order:
+        for server in attempts(self.via):
             try:
                 reply = self._get_headers(client, server, body)
             except RuntimeError as e:
                 log("anisette: %s" % e)
                 first = first or e
                 continue
-            if server != self.server and reply.get("result") != "Headers":
-                log("anisette: %s cannot use this identity: %s" % (server, reply.get("message") or reply))
+            if reply.get("result") != "Headers":
+                if server == self.server and "-45061" in str(reply.get("message") or ""):
+                    return reply
+                log("anisette: %s cannot use this identity" % server)
+                first = first or RuntimeError("%s: anisette server refused" % server)
                 continue
             if server != self.via:
                 log("anisette: %s answers for %s's identity" % (server, self.server))
@@ -276,23 +364,30 @@ class Anisette:
                 if self.adi_pb is not None:
                     self._save()
             return reply
-        raise first
+        raise first or RuntimeError("no anisette server answered")
 
     def _get_headers(self, client, server, body):
-        """POST /v3/get_headers; a 5xx is asked again twice (servers have
-        answered one request in three with 502 at times)."""
-        for asked in range(1, 4):
+        """Try another endpoint promptly in automatic mode; retry a pinned one."""
+        limit = 3 if len(routes()) == 1 else 1
+        for asked in range(1, limit + 1):
             try:
-                r = client.post(server + "/v3/get_headers", json=body, timeout=20)
-                if r.status >= 500 and asked < 3:
+                r = client.post(server + "/v3/get_headers", json=body, timeout=10, redirects=0)
+                if r.status >= 500 and asked < limit:
                     r.read()
                     log("anisette: %s answered %d; asking again" % (server, r.status))
                     time.sleep(1)
                     continue
                 if not r.ok:
+                    r.close()
                     raise http.HttpError("HTTP %d" % r.status)
                 reply = r.json()
-                return reply if isinstance(reply, dict) else {}
+                if not isinstance(reply, dict) or not reply.get("result"):
+                    raise http.HttpError("bad header response")
+                if reply["result"] == "Headers" and not all(
+                        isinstance(reply.get(key), str) and reply[key].strip() and reply[key].isprintable()
+                        for key in ("X-Apple-I-MD-M", "X-Apple-I-MD")):
+                    raise http.HttpError("incomplete headers")
+                return reply
             except http.HttpError as e:
                 raise RuntimeError("%s: %s" % (server, e)) from e
         raise RuntimeError("%s: no answer" % server)

@@ -206,6 +206,8 @@ class Portal:
                     log("portal: %s: HTTP %d; again in %d s" % (endpoint, r.status, waits[0]))
                     time.sleep(waits.pop(0))
                     continue
+                if endpoint == "listTeams" and r.status == 403:
+                    raise PortalError("Apple denied access to the team list (HTTP 403).")
                 message = "developer services answered HTTP %d: %s" % (r.status, text[:160].decode("utf-8", "replace"))
                 if r.status == 401:
                     self.account.ended = True
