@@ -776,7 +776,16 @@ def resume():
     gs = GrandSlam(server, adv, claim)
     if not account.token_fresh():
         try:
-            app_token(gs, account)
+            try:
+                app_token(gs, account)
+            except ServiceRefused:
+                # A saved session uses one route. Retry only this token request.
+                log("gsa: HTTP 503 renewing the saved token, retrying once in 2 s")
+                time.sleep(2)
+                try:
+                    app_token(gs, account)
+                except ServiceRefused as e:
+                    raise RuntimeError("Apple sign-in is unavailable (HTTP 503). Try again later.") from e
         except (WrongPassword, IdentityRefused, Refused) as e:
             raise SessionEnded(e.args[0] if e.args else type(e).__name__) from e
         except LoginError as e:

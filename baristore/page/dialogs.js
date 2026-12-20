@@ -275,12 +275,18 @@ function taskRing(task, px, inner) {
     <circle class="vl" cx="${px / 2}" cy="${px / 2}" r="${r}" stroke-width="3.5" stroke="var(--acc)" stroke-dasharray="${c.toFixed(1)}"
       stroke-dashoffset="${(c * (known ? 1 - pct / 100 : .72)).toFixed(1)}"/></svg>${inner}</div>`;
 }
+function elapsedTime(start) {
+  const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
 /** The task, in a square in the middle: the app's icon in a ring that turns (or fills), or the ring alone for a
  *  task about no app (owner, 1.4.0-alpha.1: a picture for signing in said nothing), and what BariStore does now
  *  (its percent is in it: it showed twice). Done: a tick or a cross, its title as it ended, what it said, what comes
  *  next. */
 function hudHtml(task) {
   const app = taskApp(task);
+  const measured = task.progress != null && !/%$/.test(task.step || "");
+  const percent = measured ? new Intl.NumberFormat(locale(), { style: "percent" }).format(task.progress / 100) : "";
   const offerPip = pipKind() && !inPip() && (!pipWanted || pipSeen || Date.now() - pipSince > 4000);
   if (task.done) {
     const share = task.next?.share;
@@ -294,6 +300,7 @@ function hudHtml(task) {
   }
   return `<div class="hud">${app ? taskRing(task, 96, iconHtml(app, "i64")) : taskRing(task, 56, "")}<b dir="auto">${esc(tr(task.title))}</b>
     <div role="status" class="msg${task.wait ? " pulse" : ""}">${esc(tr(task.step || "Working…"))}</div>
+    ${task.started_ms && !task.wait ? `<div class="elapsed">${percent ? `<bdi>${percent}</bdi> · ` : ""}<span dir="ltr" role="timer" aria-live="off">${elapsedTime(task.started_ms)}</span></div>` : ""}
     ${task.note ? `<div class="msg">${esc(tr(task.note))}</div>` : ""}
     ${task.wait ? `<div class="acts"><button class="btn" onclick="act('wait_check')">${t("Check")}</button></div>` : ""}
     ${offerPip ? `<div class="acts"><button class="btn sec" onclick="startPip(pipKind())">${t("Show Picture in Picture")}</button>

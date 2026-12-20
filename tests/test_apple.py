@@ -577,6 +577,22 @@ class SavedSession(unittest.TestCase):
             self.assertEqual(isinstance(e.exception, gsa.SessionEnded), ended, error)
         self.assertEqual(made[0], ("https://down.example", MAC, anisette.CURRENT_MAC))
 
+    def test_saved_token_transient_and_persistent_503(self):
+        from unittest.mock import patch
+        gsa._save_route("https://down.example", anisette.CURRENT_MAC, {"client_info": MAC, "user_agent": "akd/1.0"})
+        with patch.object(gsa, "GrandSlam"), patch.object(gsa.time, "sleep"), \
+                patch.object(gsa, "app_token") as token, patch.object(gsa.Account, "save") as save:
+            token.side_effect = [gsa.ServiceRefused("HTTP 503"), None]
+            gsa.resume()
+            self.assertEqual(token.call_count, 2)
+            save.assert_called_once()
+            token.reset_mock()
+            token.side_effect = gsa.ServiceRefused("HTTP 503")
+            with self.assertRaisesRegex(RuntimeError, "HTTP 503"):
+                gsa.resume()
+            self.assertEqual(token.call_count, 2)
+            save.assert_called_once()
+
     def test_a_route_from_before_1_4_4(self):
         state.write_private(state.path("anisette-server"), "https://ani3.stikstore.app\ncurrent-mac")
         self.assertEqual(gsa.saved_route(), ("https://ani3.stikstore.app", anisette.CURRENT_MAC, None))

@@ -117,15 +117,14 @@ async function exportPairing() {
   ask({ title: t("Pairing file"), message: t("SideStore, StikDebug and other tools use this file to reach this device. Keep it private."),
     ok: t("Share"), run: () => shareFile(r.file) });
 }
-VIEWS.install = (p) => {
-  const set = S.settings, details = !!p.details;
+VIEWS.install = () => {
+  const set = S.settings;
   return pageHtml(t("Install options"), `<div class="card ics install-options">
-    ${toggleRow("remove_extensions", t("Remove extensions"), details && t("Removing extensions saves App IDs but disables widgets and sharing extensions."), set.remove_extensions, false, sq("puzzle", COLOURS.purple))}
-    ${!S.setup.signed_in ? "" : toggleRow("install_main_profile", t("Use main profile"), details && t("The app and its extensions share one App ID. On by default for free accounts."), mainProfileOn(), false, sq("idc", COLOURS.blue))}
-    ${toggleRow("increased_memory", t("Raise memory limit"), details && t("More memory for emulators and LiveContainer, where the device supports it."), set.increased_memory, false, sq("cpu", COLOURS.orange))}
-    ${!S.setup.enterprise.length ? "" : toggleRow("keep_id", t("Keep original ID"), details && t("The original ID may be needed for notifications. The App Store copy cannot coexist."), set.keep_id !== false, false, sq("bell", COLOURS.red))}</div>
-    <div class="install-info small"><span class="muted grow">${t("Default for new installs.")}</span>
-      <button aria-expanded="${details}" onclick="toggleSection(this,'details')">${t("Details")}${ic("down", "chev flip" + (details ? " up" : ""))}</button></div>`);
+    ${toggleRow("remove_extensions", t("Remove extensions"), t("Removing extensions saves App IDs but disables widgets and sharing extensions."), set.remove_extensions, false, sq("puzzle", COLOURS.purple))}
+    ${!S.setup.signed_in ? "" : toggleRow("install_main_profile", t("Use main profile"), t("The app and its extensions share one App ID. On by default for free accounts."), mainProfileOn(), false, sq("idc", COLOURS.blue))}
+    ${toggleRow("increased_memory", t("Raise memory limit"), t("More memory for emulators and LiveContainer, where the device supports it."), set.increased_memory, false, sq("cpu", COLOURS.orange))}
+    ${!S.setup.enterprise.length ? "" : toggleRow("keep_id", t("Keep original ID"), t("The original ID may be needed for notifications. The App Store copy cannot coexist."), set.keep_id !== false, false, sq("bell", COLOURS.red))}</div>
+    <div class="install-info muted small">${t("Default for new installs.")}</div>`);
 };
 function setTheme(theme) {
   saveSettings({ theme });

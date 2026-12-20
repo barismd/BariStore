@@ -163,7 +163,18 @@ function readLast() {
   await fresh;
   check();
   act("front");
-  setInterval(() => { if (S || failures || closed) poll(); }, 900);
+  // Keep the elapsed time moving even when iOS sends no new percentage.
+  function tick() {
+    const active = S?.task && !S.task.done && !closed;
+    if (active && S.task.started_ms) {
+      const timer = $("#ovl .elapsed [role=timer]");
+      const elapsed = elapsedTime(S.task.started_ms);
+      if (timer && timer.textContent !== elapsed) timer.textContent = elapsed;
+    }
+    if (S || failures || closed) poll();
+    setTimeout(tick, active && !document.hidden && !S.task.wait && !failures ? 300 : 900);
+  }
+  setTimeout(tick, 300);
   setInterval(refreshTimes, 60000);
   // Hidden: another app came in front (BariStore knows then that LiveContainer or Shortcuts opened). Left: for
   // a-Shell's terminal or a reload. From the exit screen: BariStore quits if a-Shell's terminal took its place

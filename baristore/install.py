@@ -82,7 +82,7 @@ FIELDS = {"bundle_id": "", "original_id": "", "name": "", "version": "", "source
           "team": "", "expires": 0, "installed_at": 0, "icon_url": "", "ids": {}, "increased_memory": False,
           "kind": "", "cert_serial": "", "store_key": "", "origin": "", "channel": "", "custom_icon": "",
           "lc_cert": "", "jit_requests": [], "jit_read": False, "version_date": "", "ipa_version": "",
-          "ipa_build": "", "ipa_id": ""}
+          "ipa_build": "", "ipa_id": "", "profile_groups": {}}
 
 
 class Installed:
@@ -456,6 +456,7 @@ class Prepared:
         self.path, self.size, self.main_id, self.expires, self.version = path, size, main_id, expires, version
         self.ids, self.increased_memory, self.kind, self.cert_serial = ids, increased_memory, kind, cert_serial
         self.requests = sorted(requests)
+        self.profile_groups = {}
 
 
 INTERMEDIATES = ("AppleWWDRCAG3.cer", "AppleWWDRCAG4.cer", "AppleWWDRCAG5.cer", "AppleWWDRCAG6.cer",
@@ -634,8 +635,10 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     status("Packing the app")
     size = ipa.write(packing)
     log("install: signed and packed in %.1f s" % (time.monotonic() - started))
-    return Prepared(signed_path(), size, ids[main.dir], expires or 0, main.version, ids, increased_memory, kind,
-                    cert.serial, packing.requests)
+    prepared = Prepared(signed_path(), size, ids[main.dir], expires or 0, main.version, ids, increased_memory, kind,
+                        cert.serial, packing.requests)
+    prepared.profile_groups = {ids[d]: list(p[2].get(bundle.APP_GROUPS) or []) for d, p in profiles.items()}
+    return prepared
 
 
 def alt_certificate(bundles, main, cert, udid, info_edits):
@@ -690,6 +693,7 @@ def fetch_profiles(portal, team, entries, sh, status):
     is signed or sent. This is its part with Apple: every profile asked for
     at the same time. What install_profiles takes."""
     cert, existing = sh.cert, sh.app_ids
+    required = {}
     plans = []
     for e in entries:
         if not signed_with(e, cert, team):
@@ -700,9 +704,26 @@ def fetch_profiles(portal, team, entries, sh, status):
         apps = []
         for i in wanted_ids:
             a = next((x for x in existing if x.identifier == i), None)
+            if (a is None and e.team == team and e.bundle_id in sh.on_device and e.original_id
+                    and "*" not in i and i and not e.source_url and not os.path.isfile(e.ipa_path)
+                    and (i == e.bundle_id or i.startswith(e.bundle_id + "."))):
+                # A local IPA may be gone. Register only the exact identifier
+                # already signed by this team, never a replacement or a wildcard.
+                try:
+                    name = app_id_name(e.original_id, e.bundle_id, i, e.name, team)
+                    restored = portal.add_app_id(team, i, name)
+                    if restored.identifier == i and restored.id:
+                        existing.append(restored)
+                        a = restored
+                        log("refresh: restored App ID %s without an IPA" % i)
+                except portal_mod.SessionEnded:
+                    raise
+                except portal_mod.PortalError as err:
+                    log("refresh: could not restore %s: %s" % (i, err))
             if a is None:
                 apps = ("its App ID %s expired and is registered again" % i, APP_ID_EXPIRED)
                 break
+            required[a.id] = (e.profile_groups.get(i, []), i == e.bundle_id and e.increased_memory)
             apps.append(a)
         plans.append(apps)
     wanted = {a.id: a for p in plans if isinstance(p, list) for a in p}
@@ -712,8 +733,29 @@ def fetch_profiles(portal, team, entries, sh, status):
 
     def fetch(app):
         try:
+            groups, memory = required[app.id]
             profile = portal.profile(team, app)
             p = bundle.profile_plist(profile)
+            ent = p.get("Entitlements") or {}
+            missing = [g for g in groups if g not in (ent.get(bundle.APP_GROUPS) or [])]
+            increase = memory and not ent.get(INCREASED_MEMORY)
+            if missing or increase:
+                for group in missing:
+                    gid = portal.group_id(team, group)
+                    if not gid or not portal.assign_group(team, app, gid):
+                        return None, "could not restore the app group"
+                if increase:
+                    portal.add_increased_memory(team, app)
+                profile = portal.profile(team, app)
+                p = bundle.profile_plist(profile)
+                ent = p.get("Entitlements") or {}
+            if (ent.get("application-identifier") != team + "." + app.identifier or
+                    der.unix(p.get("ExpirationDate")) <= now() or
+                    any(g not in (ent.get(bundle.APP_GROUPS) or []) for g in groups) or
+                    (memory and not ent.get(INCREASED_MEMORY))):
+                return None, "profile does not match the installed app"
+        except portal_mod.SessionEnded:
+            raise
         except (portal_mod.PortalError, bundle.BundleError) as e:
             return None, str(e)
         if not any(c == cert.der for c in p.get("DeveloperCertificates") or []):
@@ -839,10 +881,27 @@ def signed_path():
     return state.path("signed.ipa")
 
 
-def install_signed(session, signed, entry, status):
+def install_signed(session, signed, entry, status, confirm=None):
     """Installs the signed IPA, removes it, and remembers the app."""
     try:
-        services.install(session, signed, status)
+        try:
+            services.install(session, signed, status)
+        except services.InstallUnconfirmed:
+            # A lost reply is not permission to send the package twice. Only
+            # reconcile a new install when its exact build appeared on device.
+            if confirm is None or not entry.ipa_build or not entry.ipa_version:
+                raise
+            try:
+                found = confirm()
+            except Exception as error:
+                log("install: could not check the new app: %s" % error)
+                found = []
+            if not any(a.get("CFBundleIdentifier") == entry.bundle_id and
+                       a.get("CFBundleVersion") == entry.ipa_build and
+                       a.get("CFBundleShortVersionString") == entry.ipa_version and
+                       a.get("ProfileValidated") is True for a in found):
+                raise
+            log("install: confirmed the new build on device after a lost reply")
     finally:
         try:
             os.remove(signed)
