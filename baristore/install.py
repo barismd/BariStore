@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from . import der, icons, package, state, store
 from .apple import portal as portal_mod
 from .device import services
+from .device.session import OpenError
 from .log import line as log
 from .sign import bundle, codesign, p12
 
@@ -370,6 +371,39 @@ def shared(portal, team, udid, device_name, session, ask):
         return Shared(cert.result(), app_ids.result(), list(session) if on_device is None else on_device.result())
 
 
+def in_watch(dir):
+    """Whether the bundle in this folder of an app runs on the Apple Watch."""
+    return "/Watch/" in dir + "/"
+
+
+def paired_watches(session):
+    """The UDIDs of the Apple Watches paired with the device; none when it does not say (an iPad has none)."""
+    if session is None or isinstance(session, list):
+        log("install: the device is not reached yet: its watches are not known")
+        return []
+    try:
+        watches = services.paired_watches(session)
+    except (services.ServiceError, OpenError, OSError, ValueError) as e:
+        log("install: the paired watches could not be read: %s" % e)
+        return []
+    log("install: %d paired watch%s" % (len(watches), "" if len(watches) == 1 else "es"))
+    return watches
+
+
+def register_watches(portal, team, watches):
+    """Registers the paired Apple Watches with the team: watchOS refuses a watch app whose profile does not list the
+    watch ("its integrity could not be verified"). The device's own app installs without them, so what fails here is
+    only logged."""
+    for udid in watches:
+        try:
+            new = portal.ensure_device(team, udid, "Apple Watch", watch=True)
+            log("install: a watch %s" % ("is registered now" if new else "was registered already"))
+        except portal_mod.SessionEnded:
+            raise
+        except portal_mod.PortalError as e:
+            log("install: a watch could not be registered: %s" % e)
+
+
 def date(unix):
     return time.strftime("%Y-%m-%d", time.gmtime(unix))
 
@@ -490,6 +524,7 @@ class Prepared:
         self.ids, self.increased_memory, self.kind, self.cert_serial = ids, increased_memory, kind, cert_serial
         self.requests = sorted(requests)
         self.profile_groups = {}
+        self.for_watch = False      # whether its watch app is signed for a paired watch
 
 
 INTERMEDIATES = ("AppleWWDRCAG3.cer", "AppleWWDRCAG4.cer", "AppleWWDRCAG5.cer", "AppleWWDRCAG6.cer",
@@ -650,7 +685,10 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     ipa, main = read_ipa(ipa_path, opts, team, status, progress)
     bundles = ipa.bundles()
     apps = sorted((b for b in bundles if b.kind != bundle.FRAMEWORK), key=lambda b: b.depth())
-    own = [b for b in apps if b.dir == main.dir or not opts.main_profile]
+    watches = paired_watches(ctx.session) if any(in_watch(b.dir) for b in apps) else []
+    for_watch = lambda b: bool(watches) and in_watch(b.dir)
+    # With a watch to install on, its app never takes the main profile: watchOS wants its own App ID's, for the watch.
+    own = [b for b in apps if b.dir == main.dir or not opts.main_profile or for_watch(b)]
     if ctx.previous:
         main_new = ctx.previous[1].get(main.dir) or ctx.previous[0]
     else:
@@ -693,6 +731,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     group_id = portal.group_id(team, group) if group else None
     if group:
         log("install: app group %s%s" % (group, "" if group_id else " refused"))
+    register_watches(portal, team, watches)
     status("Profile%s for %s" % ("" if len(own) == 1 else "s", main.name))
 
     def profile_for(b):
@@ -703,7 +742,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
                 portal.add_increased_memory(team, app_id)
             except portal_mod.PortalError as e:
                 log("install: increased memory refused: %s" % e)
-        return grouped, portal.profile(team, app_id)
+        return grouped, portal.profile(team, app_id, watch=for_watch(b))
 
     with ThreadPoolExecutor(min(len(own), 8)) as pool:
         answers = [f.result() for f in [pool.submit(profile_for, b) for b in own]]
@@ -717,6 +756,10 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
         entitlements = p.get("Entitlements")
         if not isinstance(entitlements, dict):
             raise InstallError("the profile has no entitlements")
+        if for_watch(b):
+            listed = p.get("ProvisionedDevices") or []
+            log("install: the profile of %s lists %d of %d paired watches" % (
+                ids[b.dir], sum(1 for w in watches if w in listed), len(watches)))
         profiles[b.dir] = (grouped, profile, entitlements, ids[b.dir])
     increased_memory = profiles[main.dir][2].get(INCREASED_MEMORY) is True
     if opts.increased_memory and not increased_memory:
@@ -758,6 +801,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     log("install: signed and packed in %.1f s" % (time.monotonic() - started))
     prepared = Prepared(signed_path(), size, ids[main.dir], expires or 0, main.version, ids, increased_memory, kind,
                         cert.serial, packing.requests)
+    prepared.for_watch = bool(watches)
     prepared.profile_groups = {ids[d]: list(p[2].get(bundle.APP_GROUPS) or []) for d, p in profiles.items()}
     return prepared
 
@@ -1060,9 +1104,10 @@ def store_licence(ipa_path):
         return out
 
 
-def install_signed(session, signed, entry, status, confirm=None):
+def install_signed(session, signed, entry, status, confirm=None, to_watch=None):
     """Installs the signed IPA, removes it, and remembers the app. `confirm`: asks the device whether the app is
-    there after all when the answer to the install was lost."""
+    there after all when the answer to the install was lost. `to_watch`: given the IPA once the app is in place and
+    remembered."""
     try:
         try:
             services.install(session, signed, status,
@@ -1072,13 +1117,15 @@ def install_signed(session, signed, entry, status, confirm=None):
             if confirm is None or not confirm():
                 raise
             log("install: confirmed the new build on device after a lost reply")
+        entry.installed_at = now()
+        try:
+            save_installed([e for e in installed() if e.bundle_id != entry.bundle_id] + [entry])
+        except InstallError as e:
+            raise RegistryError("Installed, but the app list could not be saved. Check free space.") from e
+        if to_watch:
+            to_watch(signed)
     finally:
         try:
             os.remove(signed)
         except OSError:
             pass
-    entry.installed_at = now()
-    try:
-        save_installed([e for e in installed() if e.bundle_id != entry.bundle_id] + [entry])
-    except InstallError as e:
-        raise RegistryError("Installed, but the app list could not be saved. Check free space.") from e

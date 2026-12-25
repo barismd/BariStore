@@ -16,6 +16,7 @@ AFC = ("com.apple.afc.shim.remote",)
 INSTALL = ("com.apple.mobile.installation_proxy.shim.remote",)
 HOUSE_ARREST = ("com.apple.mobile.house_arrest.shim.remote",)
 MISAGENT = ("com.apple.misagent.shim.remote",)
+COMPANION = ("com.apple.companion_proxy.shim.remote",)
 
 
 class ServiceError(Exception):
@@ -85,6 +86,28 @@ def developer_mode(session):
         s.close()
     v = reply.get("Value")
     return v if isinstance(v, bool) else None
+
+
+# --- companion_proxy -------------------------------------------------------------
+
+def companion(session, request):
+    """companion_proxy's answer. It answers one request on a connection and closes it (1.6.8-alpha.2, on device)."""
+    s = ServiceConn.open(session, COMPANION)
+    try:
+        return s.request(request)
+    finally:
+        s.close()
+
+
+def paired_watches(session):
+    """The UDIDs of the Apple Watches paired with this iPhone."""
+    reply = companion(session, {"Command": "GetDeviceRegistry"})
+    udids = reply.get("PairedDevicesArray")
+    if isinstance(udids, list):
+        return [u for u in udids if isinstance(u, str) and u]
+    if reply.get("Error") == "NoPairedWatches":
+        return []
+    raise ServiceError("the device did not list its watches: %r" % (reply.get("Error"),))
 
 
 # --- AFC -----------------------------------------------------------------------
