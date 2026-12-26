@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import helpers  # noqa: E402,F401  (a scratch BARISTORE_HOME)
 from baristore import app as app_mod, crypto, http as bhttp, srp, state  # noqa: E402
 from baristore.apple import anisette, gsa, portal  # noqa: E402
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 
 
 class Headers:
@@ -58,6 +59,8 @@ class Response:
 class Apple:
     """GrandSlam's two SRP requests, and the second factor's endpoints."""
 
+    SESSION_KEY = b"k" * 32
+
     def __init__(self, password, status=None, protocol="s2k", key_on_hash=False, numbers=(), no_devices=False):
         self.password, self.status, self.protocol, self.key_on_hash = password, status or {}, protocol, key_on_hash
         self.numbers, self.no_devices = list(numbers), no_devices
@@ -76,6 +79,13 @@ class Apple:
 
     def plist_post(self, url, body, extra=None):
         r = body["Request"]
+        if r["o"] == "apptokens":       # the Xcode token, sealed with the session's key
+            whole = b"000123com.apple.gs.xcode.auth"
+            assert r["checksum"] == hmac.new(self.SESSION_KEY, b"apptokens" + whole, hashlib.sha256).digest()
+            token = plistlib.dumps({"status-code": 200, "t": {"com.apple.gs.xcode.auth": {
+                "token": "xcode-token", "expiry": 4102444800000}}})
+            sealed = AESGCM(self.SESSION_KEY).encrypt(b"n" * 16, token, b"XYZ")
+            return {"Status": {"ec": 0}, "et": b"XYZ" + b"n" * 16 + sealed}
         # As Apple since 2026-12-25: an exchange that does not name its app is turned away, whatever the account.
         if not (extra or {}).get("X-Apple-Client-App-Name") or r["u"] == "nobody@example.com":
             return {"Status": {"ec": -20970, "em": "Your account information was entered incorrectly."}}
@@ -96,7 +106,7 @@ class Apple:
         base = hashlib.sha256(session.premaster).digest() if self.key_on_hash else session.premaster
         key = hmac.new(base, b"extra data key:", hashlib.sha256).digest()
         iv = hmac.new(base, b"extra data iv:", hashlib.sha256).digest()[:16]
-        spd = plistlib.dumps({"adsid": "000123", "GsIdmsToken": "token", "fn": "Test"})
+        spd = plistlib.dumps({"adsid": "000123", "GsIdmsToken": "token", "fn": "Test", "sk": self.SESSION_KEY, "c": b"c"})
         return {"M2": session.server_proof, "spd": crypto.aes_cbc(key, iv, crypto.pkcs7_pad(spd), True),
                 "Status": dict({"ec": 0}, **self.status)}
 
@@ -137,6 +147,23 @@ def _json(v):
 class SignIn(unittest.TestCase):
     def login(self, apple, password="right"):
         return gsa.srp_login(apple, "a@example.com", password)
+
+    def test_a_whole_sign_in_ends_with_the_xcode_token(self):
+        """The password, a code from the devices, the password again and the token the developer services take, which a
+        refresh renews with no password (issue 124: 1.7.0 could not open it)."""
+        apple = Apple("right", status={"au": "trustedDeviceSecondaryAuth"})
+        asked = []
+
+        def ask(prompt):
+            asked.append(prompt)
+            apple.status = {}       # Apple wants no code once it took one
+            return "123456"
+        account = gsa.login_on(apple, "a@example.com", "right", ask)
+        self.assertEqual((len(asked), account.adsid, account.xcode_token), (1, "000123", "xcode-token"))
+        self.assertTrue(account.token_fresh())
+        account.xcode_token = ""
+        gsa.app_token(apple, account)
+        self.assertEqual(account.xcode_token, "xcode-token")
 
     def test_logged_in_and_the_session_data(self):
         for protocol in ("s2k", "s2k_fo"):
