@@ -291,6 +291,7 @@ class Anisette:
         self.server = server      # made the identity, names its file, provisions
         self.via = server         # the server that answered last, kept with the identity
         self.info = info
+        self.account = state.account        # whose identity it is (accounts.py)
         self.keychain_id = os.urandom(16)
         self.adi_pb = None
         try:
@@ -314,7 +315,7 @@ class Anisette:
     def state_path(self):
         host = self.server.removeprefix("https://").replace("/", "_").replace(":", "_")
         kind = hashlib.sha256(self.info["client_info"].encode()).hexdigest()[:8]
-        return state.path("anisette-%s-%s.plist" % (host, kind))
+        return state.mine("anisette-%s-%s.plist" % (host, kind), self.account)
 
     def device_id(self):
         return str(uuid.UUID(bytes=self.keychain_id))

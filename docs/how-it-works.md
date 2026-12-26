@@ -62,6 +62,8 @@ their Options › Switch to a-Shell made instead of setting up: [switching.md](s
 |---|---|
 | `baristore` | the store (or, when one runs, its page) |
 | `baristore refresh` | Refresh all, without the page (or in the running store); one line of answer |
+| `baristore refresh MODULE` | the apps on a module's devices |
+| `baristore expiry [--json]` | when each app expires |
 | `baristore openjit APP [script]` | an app with JIT |
 | `baristore openjit lc APP [script]` | an app inside LiveContainer with JIT |
 | `baristore update` | the newest build |
@@ -220,7 +222,11 @@ A session stays open while BariStore runs and is checked before it is used again
   sent, then the two-factor code. The code goes to your Apple devices or a trusted number; the page offers every
   other way (each number texted or called, the devices, the same way again). An Apple ID with no second factor
   (`au=repair`) is signed in at once. Apple also asks for anisette data, the identity of the "computer" signing in,
-  which an anisette server makes from a random identifier; it never sees your Apple ID.
+  which an anisette server makes from a random identifier; it never sees your Apple ID. The sign-in names the app it
+  is for, as Xcode's does: since 2026-12-25 Apple answers one that names none with -20970. Apple then refuses many
+  new identities (-29004), so BariStore makes others until one is taken, which can take a few minutes.
+- **More than one Apple ID** (Options › Apple ID › Add another Apple ID; `accounts.py`): each keeps its own session,
+  team, key and identity. The one in use signs what you install; every app is refreshed with the one that signed it.
 - **Developer services**, the free provisioning Xcode uses: BariStore registers the device, gets a development
   certificate (the key is made on the device and never leaves it), registers App IDs and app groups, and gets
   provisioning profiles.
@@ -276,6 +282,8 @@ A free Apple ID's profiles last 7 days. **Refresh all** (My Apps, `baristore ref
   the version and build the app was signed from (an address whose file changed, as a nightly's does, gives
   another version). When the version is gone, the app is left as it is and the answer says to update it.
 - Apps deleted on the device are forgotten.
+- Once the new profiles are there, the same App ID's older ones of your team are removed from the device: iOS never does
+  it, and they add up in Settings.
 - The answer is one line, in the page's language, as a Shortcut shows it: "3 apps refreshed, valid for 6 days.
   Not refreshed: X (why)." Apps signed with a certificate need no refresh (they last as long as its profile) and
   are counted apart.
@@ -391,7 +399,7 @@ closes the new one. The `test` branch alone has a page of test links, `docs/dev/
 
 Everything stays in a-Shell's Documents folder, in `~/Documents/.baristore`, which the Files app does not show: the
 pairing record, the Apple session, the signing key and certificate (or the enterprise certificate and profile,
-in `enterprise/`), the list of installed apps and their App IDs,
+in `enterprise/`), other Apple IDs (`accounts/`), the list of installed apps and their App IDs,
 the sources, the settings, the kept IPAs, the picture cache, LiveContainer's apps as last read (`lc-apps.json`,
 their icons in `lc-icons/`), your imported JIT scripts (`jit-scripts/`), the log, and BariStore itself (`app/`). The command
 is `~/Documents/bin/baristore`. Files you export (the pairing file, the certificate) go to the share sheet, or, when

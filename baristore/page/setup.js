@@ -26,10 +26,11 @@ function oldIos() {
   return major > 0 && major < 27 ? S.ios : "";
 }
 /** Setup's connection check: its last answer, and whether one runs (one at a time; a failing one takes under 2 s). */
-let vpnMessage = "", checking = false;
+let vpnMessage = "", checking = false, checkedAt = 0;
 async function check(tapped) {
   if (checking) return;
   checking = true;
+  checkedAt = Date.now();
   if (tapped) render();
   try { const r = await act("check"); vpnMessage = r.ok ? "" : r.message; }
   finally { checking = false; render(); }

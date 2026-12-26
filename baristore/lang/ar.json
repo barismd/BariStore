@@ -1272,5 +1272,19 @@
  "Keeps its own signature. No refresh needed.": "يحتفظ بتوقيعه. لا حاجة إلى التجديد.",
  "Its paired devices are removed too. Installed apps stay.": "تُزال أجهزتها المقترنة أيضًا. تبقى التطبيقات المثبّتة.",
  "On the same Wi-Fi.": "على شبكة Wi-Fi نفسها.",
- "Install here from an app's Other Installs.": "ثبّت هنا من «طرق تثبيت أخرى» في صفحة التطبيق."
+ "Install here from an app's Other Installs.": "ثبّت هنا من «طرق تثبيت أخرى» في صفحة التطبيق.",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "لا تعرف Apple معرف Apple هذا ({0}). تحقق من عنوان البريد الإلكتروني.",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "رفضت Apple كل هوية جديدة لتسجيل الدخول ({0}). معرف Apple سليم: حاول لاحقًا.",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "جارٍ تسجيل الدخول إلى Apple (المحاولة {0}). قد يستغرق ذلك بضع دقائق.",
+ "Pair a device first.": "اقرن جهازًا أولًا.",
+ "Add another Apple ID": "إضافة معرف Apple آخر",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "تُوقَّع التثبيتات الجديدة بمعرف Apple الموجود في الأعلى. ويُحدَّث كل تطبيق بالمعرف الذي وقّعه.",
+ "Nothing here yet.": "لا يوجد شيء هنا بعد.",
+ "Renews the apps on its devices, also while this device is locked.": "يجدد التطبيقات على أجهزة الوحدة، حتى عندما يكون هذا الجهاز مقفلًا.",
+ "Run without asking": "التشغيل دون سؤال",
+ "Shortcuts use this module with no question.": "تستخدم الاختصارات هذه الوحدة دون سؤال.",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "قد يعرض التطبيق نفسه تاريخًا أقدم. هذا هو الصحيح: التحديث يجدد ملف التعريف، لا التطبيق.",
+ "Turn on Run without asking in the module's settings first.": "فعّل أولًا «التشغيل دون سؤال» في إعدادات الوحدة.",
+ "Use this Apple ID": "استخدام معرف Apple هذا",
+ "What's New in {0}": "الجديد في {0}"
 }

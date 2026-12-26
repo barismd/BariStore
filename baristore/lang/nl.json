@@ -1228,5 +1228,19 @@
  "Keeps its own signature. No refresh needed.": "Behoudt zijn eigen handtekening. Vernieuwen is niet nodig.",
  "Its paired devices are removed too. Installed apps stay.": "De gekoppelde apparaten worden ook verwijderd. Geïnstalleerde apps blijven.",
  "On the same Wi-Fi.": "Op hetzelfde wifinetwerk.",
- "Install here from an app's Other Installs.": "Installeer hier via Andere installaties van een app."
+ "Install here from an app's Other Installs.": "Installeer hier via Andere installaties van een app.",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "Apple kent deze Apple ID niet ({0}). Controleer het e-mailadres.",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple weigerde elke nieuwe inlogidentiteit ({0}). Met je Apple ID is niets mis: probeer het later opnieuw.",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "Inloggen bij Apple (poging {0}). Dit kan een paar minuten duren.",
+ "Pair a device first.": "Koppel eerst een apparaat.",
+ "Add another Apple ID": "Nog een Apple ID toevoegen",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "Nieuwe installaties worden ondertekend met de Apple ID bovenaan. Elke app wordt vernieuwd met de Apple ID waarmee die is ondertekend.",
+ "Nothing here yet.": "Hier is nog niets.",
+ "Renews the apps on its devices, also while this device is locked.": "Vernieuwt de apps op de apparaten van de module, ook als dit apparaat vergrendeld is.",
+ "Run without asking": "Uitvoeren zonder te vragen",
+ "Shortcuts use this module with no question.": "Opdrachten gebruikt deze module zonder iets te vragen.",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "De app zelf kan een eerdere datum tonen. Deze klopt: bij het vernieuwen verandert het profiel, niet de app.",
+ "Turn on Run without asking in the module's settings first.": "Zet eerst Uitvoeren zonder te vragen aan in de instellingen van de module.",
+ "Use this Apple ID": "Deze Apple ID gebruiken",
+ "What's New in {0}": "Nieuw in {0}"
 }

@@ -7,10 +7,10 @@ import re
 REQUIRED = """
 certs/AppleRootCA.cer certs/AppleRootCAG3.cer certs/AppleWWDRCAG2.cer certs/AppleWWDRCAG3.cer
 certs/AppleWWDRCAG4.cer certs/AppleWWDRCAG5.cer certs/AppleWWDRCAG6.cer
-__init__.py app.py apple/__init__.py apple/anisette.py apple/gsa.py apple/portal.py ashell.py awake.py bridge.py
-command.py crypto.py der.py device/__init__.py device/jit.py device/jsjit.py device/rppairing.py
+__init__.py accounts.py app.py apple/__init__.py apple/anisette.py apple/gsa.py apple/portal.py ashell.py awake.py bridge.py
+changes.json command.py crypto.py der.py device/__init__.py device/jit.py device/jsjit.py device/rppairing.py
 device/services.py device/session.py device/tcp.py device/tls_psk.py device/xpc.py doctor.py enterprise.py
-held.py home.py http.py icon.png icons.py install.py lang/ar.json lang/es.json lang/fr.json lang/ja.json lang/nl.json
+held.py home.py http.py icon.png icons.py install.py lang/ar.json lang/es.json lang/fr.json lang/it.json lang/ja.json lang/nl.json
 lang/pt.json lang/ru.json lang/tr.json lang/zh-Hant.json lang/zh.json launcher.py lcapps.py links.py log.py
 logo.png main.py page/base.css page/boot.js page/core.js page/dialogs.js page/index.html page/links.js
 page/mine.js page/nav.js page/options.js page/screens.css page/setup.js page/sources.js page/store.js

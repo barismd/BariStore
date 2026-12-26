@@ -324,6 +324,17 @@ def install_profile(session, profile):
         raise ServiceError("the device refused the profile (status %r)" % (status,))
 
 
+def remove_profile(session, ident):
+    """Removes the provisioning profile whose UUID is `ident`."""
+    s = ServiceConn.open(session, MISAGENT)
+    try:
+        reply = s.request({"MessageType": "Remove", "ProfileID": ident, "ProfileType": "Provisioning"})
+    finally:
+        s.close()
+    if reply.get("Status") != 0:
+        raise ServiceError("the device kept the profile (status %r)" % (reply.get("Status"),))
+
+
 def installed_profiles(session):
     """Every provisioning profile on the device, whoever installed it."""
     s = ServiceConn.open(session, MISAGENT)

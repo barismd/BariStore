@@ -669,7 +669,7 @@ QUIET = frozenset((
     "ipa_info", "check_self_update", "check_updates", "lc_apps", "certificates", "kept_certificates", "switch_files",
     "catalog_refresh", "copy", "dismiss", "wait_check", "link_done", "open_link", "open_shortcuts", "clashmi_profile",
     "pair", "login", "reauthenticate", "sources_import", "install", "install_local", "ipa_fetch", "lc_install", "lc_install_local",
-    "sign_again", "refresh", "refresh_all", "delete", "jit", "add_home", "update_app", "update_all", "update", "place_pairing",
+    "sign_again", "refresh", "refresh_all", "refresh_module", "delete", "jit", "add_home", "update_app", "update_all", "update", "place_pairing",
     "revoke_certificate", "export_certificate", "import_certificate", "lc_certificate"))
 BUSY = "BariStore is busy with another task: try again once it ends."
 
@@ -777,7 +777,14 @@ def action(app, r, web):
             email, password = _s(r, "email"), _s(r, "password")
             if not email or not password:
                 return {"ok": False, "message": "Enter your Apple ID email and password"}
+            if r.get("add") is True:
+                return started("Signing in", lambda a: a.add_account(email, password), retry=False, renew=False)
             return started("Signing in", lambda a: a.login(email, password), retry=False, renew=False)
+        if name == "account_use":
+            if app.busy():
+                return {"ok": False, "message": BUSY}
+            app.use_account(_s(r, "id"))
+            return ok()
         if name == "enterprise":
             try:
                 return ok(app.use_enterprise(_s(r, "p12"), _s(r, "password"), _s(r, "profile")))
@@ -798,7 +805,9 @@ def action(app, r, web):
             app.stop_enterprise(_s(r, "serial"))
             return ok("stopped")
         if name == "sign_out":
-            app.sign_out()
+            if app.busy():
+                return {"ok": False, "message": BUSY}
+            app.sign_out(_s(r, "id") if "id" in r else None)
             return ok("signed out")
         if name == "answer":
             value = r.get("value")
@@ -818,7 +827,7 @@ def action(app, r, web):
             return ok()
         if name == "link":
             # `baristore open …` found this store running (links.py, main.open_link).
-            return ok(web.take_link(links.again(r.get("link")), _s(r, "window")))
+            return ok(web.take_link(dict(links.again(r.get("link")), unasked=r.get("unasked") is True), _s(r, "window")))
         if name == "link_add":
             return app.link_add(_int(r, "id"), _s(r, "app"))
         if name == "link_done":
@@ -895,6 +904,9 @@ def action(app, r, web):
         if name == "refresh":
             bid = _s(r, "bundle_id")
             return started("Refreshing %s" % _s(r, "name"), lambda a: a.refresh_app(bid))
+        if name == "refresh_module":
+            from . import devices
+            return started("Refreshing all apps", lambda a: devices.refresh_all(a, _s(r, "id")))
         if name == "refresh_all":
             return started("Refreshing all apps", lambda a: a.refresh_all())
         if name == "delete":
@@ -950,6 +962,15 @@ def action(app, r, web):
         if name == "app_ids":
             app.load_app_ids()
             return ok()
+        if name == "whats_new_seen":
+            from . import update
+            update.saw()
+            with app.lock:
+                app.i["whats_new"] = None
+            return ok()
+        if name == "changes":
+            from . import update
+            return {"ok": True, "list": update.next_changes() if r.get("next") is True else update.changes()}
         if name == "check_self_update":
             app.check_self_update()
             return ok()

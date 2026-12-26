@@ -1228,5 +1228,19 @@
  "Keeps its own signature. No refresh needed.": "Conserva su propia firma. No hace falta renovarla.",
  "Its paired devices are removed too. Installed apps stay.": "También se eliminan sus dispositivos emparejados. Las apps instaladas se quedan.",
  "On the same Wi-Fi.": "En la misma Wi-Fi.",
- "Install here from an app's Other Installs.": "Instala aquí desde Otras instalaciones de una app."
+ "Install here from an app's Other Installs.": "Instala aquí desde Otras instalaciones de una app.",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "Apple no conoce este ID de Apple ({0}). Comprueba el correo electrónico.",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple rechazó todas las identidades de inicio de sesión nuevas ({0}). Tu ID de Apple está bien: inténtalo más tarde.",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "Iniciando sesión en Apple (intento {0}). Puede tardar unos minutos.",
+ "Pair a device first.": "Enlaza primero un dispositivo.",
+ "Add another Apple ID": "Añadir otro ID de Apple",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "Las instalaciones nuevas se firman con el ID de Apple de arriba. Cada app se renueva con el que la firmó.",
+ "Nothing here yet.": "Aquí no hay nada todavía.",
+ "Renews the apps on its devices, also while this device is locked.": "Renueva las apps de sus dispositivos, también con este dispositivo bloqueado.",
+ "Run without asking": "Ejecutar sin preguntar",
+ "Shortcuts use this module with no question.": "Atajos usa este módulo sin preguntar.",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "La propia app puede mostrar una fecha anterior. Esta es la correcta: al renovar se cambia el perfil, no la app.",
+ "Turn on Run without asking in the module's settings first.": "Activa primero Ejecutar sin preguntar en los ajustes del módulo.",
+ "Use this Apple ID": "Usar este ID de Apple",
+ "What's New in {0}": "Novedades de {0}"
 }

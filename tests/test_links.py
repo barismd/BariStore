@@ -385,6 +385,19 @@ class Opened(unittest.TestCase):
         got = self.ready(["thing"])
         self.assertEqual((got["kind"], got["error"]), ("", "This link's kind is not known: thing."))
 
+    def test_a_modules_command_with_no_question(self):
+        """Only a Shortcut's, and only where the user turned it on for that module; an action's is always asked."""
+        from unittest.mock import patch
+        from baristore import modules
+        with patch.object(modules, "unasked", lambda mid: mid == "org.example.on"):
+            for mid, shortcut, answer in (("org.example.on", True, True), ("org.example.on", False, False),
+                                          ("org.example.off", True, False)):
+                link = {"kind": "module", "parts": [mid, "go"], "unasked": shortcut}
+                with patch.object(links, "steps", return_value=[]):
+                    self.assertIs(self.ready(link)["unasked"], answer)
+            with patch.object(links, "steps", return_value=[]):
+                self.assertFalse(self.ready({"kind": "action", "parts": ["org.example.on"], "unasked": True})["unasked"])
+
     def test_an_ipa(self):
         got = self.ready(["ipa", "https://example.org/a.ipa"])
         self.assertEqual(got["url"], "https://example.org/a.ipa")

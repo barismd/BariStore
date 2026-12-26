@@ -763,12 +763,12 @@ class MainProfile(unittest.TestCase):
         services.install_profile = lambda session, profile: sent.append(profile)
         self.addCleanup(setattr, services, "install_profile", saved)
         sh = install.Shared(self.cert, [portal.AppId("id", main, "A", {}, 1)], [main])
-        out = install.install_profiles(lambda: None, install.fetch_profiles(self.portal, self.TEAM, [e], sh, lambda s: None), lambda s: None)
+        out = install.install_profiles(lambda: None, install.fetch_profiles(self.portal, self.TEAM, [e], sh, lambda s: None), lambda s: None, self.TEAM)
         self.assertEqual(out[0][0], "ok")
         self.assertEqual((self.portal.profiles, len(sent)), ([main], 1))
         # Without it each extension's App ID is wanted: one gone needs the full refresh.
         e.options = install.Options()
-        self.assertEqual(install.install_profiles(lambda: None, install.fetch_profiles(self.portal, self.TEAM, [e], sh, lambda s: None), lambda s: None)[0][0], "full")
+        self.assertEqual(install.install_profiles(lambda: None, install.fetch_profiles(self.portal, self.TEAM, [e], sh, lambda s: None), lambda s: None, self.TEAM)[0][0], "full")
 
     def test_expired_local_app_without_ipa(self):
         from unittest.mock import patch
@@ -778,7 +778,7 @@ class MainProfile(unittest.TestCase):
         sh = install.Shared(self.cert, [portal.AppId("id", main, "A", {}, 1)], [main])
         def refresh():
             fetched = install.fetch_profiles(self.portal, self.TEAM, [entry], sh, lambda s: None)
-            return install.install_profiles(lambda: None, fetched, lambda s: None)[0]
+            return install.install_profiles(lambda: None, fetched, lambda s: None, self.TEAM)[0]
         with patch.object(services, "install_profile") as send:
             self.assertEqual(refresh()[0], "ok")
             send.assert_called_once()
@@ -797,7 +797,7 @@ class MainProfile(unittest.TestCase):
         sh = install.Shared(self.cert, [], [main])
         def refresh():
             fetched = install.fetch_profiles(self.portal, self.TEAM, [entry], sh, lambda s: None)
-            return install.install_profiles(lambda: None, fetched, lambda s: None)[0]
+            return install.install_profiles(lambda: None, fetched, lambda s: None, self.TEAM)[0]
         with patch.object(services, "install_profile") as send:
             self.assertEqual(refresh()[0], "ok")
             self.assertEqual(self.portal.added, [main])
@@ -1654,7 +1654,7 @@ class Refreshes(unittest.TestCase):
         plans = [[], ("its App ID b.TEAM expired and is registered again", install.APP_ID_EXPIRED),
                  ("it is signed with another certificate", install.ANOTHER_CERTIFICATE)]
         install.fetch_profiles = lambda portal_, team, entries, sh, status: (cert, plans[:len(entries)], {})
-        install.install_profiles = lambda device, fetched, status: [
+        install.install_profiles = lambda device, fetched, status, team: [
             ("ok", now + 6 * self.DAY + 3600, "C1") if p == [] else ("full",) + p for p in fetched[1]]
 
         def restore():
@@ -2318,7 +2318,7 @@ class MobileData(NetCase):
         install.fetch_profiles = lambda p, team, es, sh, status: events.append("profiles from Apple") or (
             cert, [[], ("signed with another", install.ANOTHER_CERTIFICATE)], {})
 
-        def put_profiles(device, fetched, status):
+        def put_profiles(device, fetched, status, team):
             events.append("profiles on the device: %s" % device())
             return [("ok", 0, "C1"), ("full", "signed with another", install.ANOTHER_CERTIFICATE)]
         install.install_profiles = put_profiles
@@ -2516,6 +2516,47 @@ class SelfUpdate(unittest.TestCase):
             update.published = lambda: published
             a.check_self_update()
             self.assertEqual(a.snapshot()["self_update"], shown)
+
+    def test_what_is_new(self):
+        """Shown once after an update, with the news of every version in between; never at a first start (issue 111)."""
+        from unittest.mock import patch
+        from baristore import update
+        news = update.listed_changes({"9.0.0": {"en": ["c", 1], "tr": ["ç"]}, "9.1.0": {"en": ["d"]}, "8.0.0": {"en": ["b"]},
+                                      "x": {"en": ["?"]}, "6.0.0": {"tr": ["?"]}, "5.0.0": 1})
+        self.assertEqual([c["version"] for c in news], ["9.1.0", "9.0.0", "8.0.0"])
+        self.assertEqual(news[1]["notes"], {"en": ["c"], "tr": ["ç"]})
+        self.assertEqual(update.listed_changes([1]), [])
+        self.addCleanup(state.save_settings, {"version_seen": "", "setup_done": False})
+        for version, seen, done, shown in (
+                ("9.1.0", "8.0.0", True, ["9.1.0", "9.0.0"]), ("9.1.0", "9.1.0", True, []),
+                ("9.1.0", "", True, ["9.1.0"]),                       # updated from one that kept no version
+                ("9.1.0-alpha.2", "9.1.0-alpha.1", True, ["9.1.0"]),  # each test build
+                ("9.2.0", "9.1.0", True, []), ("9.1.0", "", False, [])):
+            state.save_settings({"version_seen": seen, "setup_done": done})
+            with patch.object(update, "VERSION", version), patch.object(update, "listed_changes", return_value=news):
+                self.assertEqual([c["version"] for c in update.unseen() or []], shown, (version, seen))
+        self.assertEqual(state.settings()["version_seen"], "9.1.0", "a first start has seen its own")
+
+    def test_when_the_apps_expire(self):
+        """`baristore expiry`, for a widget or a Shortcut (issue 65): the first to expire first, no network."""
+        import json
+        from unittest.mock import patch
+        from baristore import main
+        self.addCleanup(install.save_installed, [])
+        now, out = int(time.time()), []
+        install.save_installed([install.Installed(bundle_id="b", name="B", expires=now + 3 * 86400 + 60),
+                                install.Installed(bundle_id="a", name="A", expires=now + 60),
+                                install.Installed(bundle_id="n", name="N")])
+        with patch.object(main, "say", out.append):
+            self.assertEqual((main.expiry(False), main.expiry(True)), (0, 0))
+            install.save_installed([])
+            main.expiry(False)
+            main.expiry(True)
+        at = time.strftime("%Y-%m-%d %H:%M", time.localtime(now + 60))
+        self.assertEqual(out[0], "A: " + at)
+        self.assertTrue(out[1].startswith("B: "))
+        self.assertEqual([(x["name"], x["device"], x["days"]) for x in json.loads(out[2])], [("A", "", 0), ("B", "", 3)])
+        self.assertEqual(json.loads(out[4]), [])
 
 
 class ReadJson(unittest.TestCase):

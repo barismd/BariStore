@@ -716,6 +716,7 @@ function render() {
   checkTyping();
   watchExpiry();
   checkLink();
+  showWhatsNew();
   checkAdded();
 }
 /** The floating tab bar (an iPad's sidebar), made once; a redraw moves its lens and its badges only. */

@@ -1165,5 +1165,19 @@
  "Keeps its own signature. No refresh needed.": "保留自己的签名，无需刷新。",
  "Its paired devices are removed too. Installed apps stay.": "其配对的设备也会移除。已安装的 App 会保留。",
  "On the same Wi-Fi.": "在同一 Wi-Fi 上。",
- "Install here from an app's Other Installs.": "在 App 的“其他安装方式”中安装到这里。"
+ "Install here from an app's Other Installs.": "在 App 的“其他安装方式”中安装到这里。",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "Apple 不认识此 Apple ID（{0}）。请检查电子邮件地址。",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple 拒绝了每个新的登录身份（{0}）。你的 Apple ID 没有问题：请稍后再试。",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "正在登录 Apple（第 {0} 次尝试）。这可能需要几分钟。",
+ "Pair a device first.": "请先配对一台设备。",
+ "Add another Apple ID": "添加另一个 Apple ID",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "新安装的 App 使用顶部的 Apple ID 签名。每个 App 使用为其签名的 Apple ID 刷新。",
+ "Nothing here yet.": "这里还没有内容。",
+ "Renews the apps on its devices, also while this device is locked.": "续期该模块设备上的 App，本设备锁定时也可以。",
+ "Run without asking": "运行时不询问",
+ "Shortcuts use this module with no question.": "快捷指令使用此模块时不会询问。",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "App 自身可能显示较早的日期。以此日期为准：刷新续期的是描述文件，而不是 App。",
+ "Turn on Run without asking in the module's settings first.": "请先在模块设置中打开“运行时不询问”。",
+ "Use this Apple ID": "使用此 Apple ID",
+ "What's New in {0}": "{0} 的新内容"
 }

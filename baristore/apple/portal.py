@@ -123,7 +123,7 @@ def spki_matches(spki, pkcs1_public):
 
 def load_key():
     try:
-        with open(state.path("signing-key.der"), "rb") as f:
+        with open(state.mine("signing-key.der"), "rb") as f:
             return crypto.rsa_from_der(f.read())
     except (OSError, ValueError, TypeError):
         return None
@@ -135,7 +135,7 @@ def load_or_create_key():
         return key
     log("portal: generating a 2048-bit signing key")
     key = crypto.rsa_generate(2048)
-    state.write_private(state.path("signing-key.der"), crypto.rsa_to_der(key))
+    state.write_private(state.mine("signing-key.der"), crypto.rsa_to_der(key))
     return key
 
 
@@ -319,7 +319,7 @@ class Portal:
         if listed is None:
             raise PortalError("This Apple ID does not list that certificate: it belongs to another Apple ID, or it "
                               "was revoked. Export it again where BariStore signs with it.")
-        state.write_private(state.path("signing-key.der"), crypto.rsa_to_der(key))
+        state.write_private(state.mine("signing-key.der"), crypto.rsa_to_der(key))
         return DevCert.listed(listed, cert_der, key).serial
 
     def app_ids(self, team):

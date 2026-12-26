@@ -1228,5 +1228,19 @@
  "Keeps its own signature. No refresh needed.": "Mantém a própria assinatura. Não precisa renovar.",
  "Its paired devices are removed too. Installed apps stay.": "Os dispositivos pareados também são removidos. Os apps instalados ficam.",
  "On the same Wi-Fi.": "No mesmo Wi-Fi.",
- "Install here from an app's Other Installs.": "Instale aqui em Outras instalações de um app."
+ "Install here from an app's Other Installs.": "Instale aqui em Outras instalações de um app.",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "A Apple não conhece este ID Apple ({0}). Verifique o e-mail.",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "A Apple recusou todas as novas identidades de início de sessão ({0}). Seu ID Apple está bem: tente mais tarde.",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "Iniciando sessão na Apple (tentativa {0}). Pode levar alguns minutos.",
+ "Pair a device first.": "Emparelhe um dispositivo primeiro.",
+ "Add another Apple ID": "Adicionar outro ID Apple",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "As novas instalações são assinadas com o ID Apple no topo. Cada app é renovado com o que o assinou.",
+ "Nothing here yet.": "Nada aqui ainda.",
+ "Renews the apps on its devices, also while this device is locked.": "Renova os apps nos dispositivos dele, mesmo com este dispositivo bloqueado.",
+ "Run without asking": "Executar sem perguntar",
+ "Shortcuts use this module with no question.": "O app Atalhos usa este módulo sem perguntar.",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "O próprio app pode mostrar uma data anterior. Esta é a certa: a renovação troca o perfil, não o app.",
+ "Turn on Run without asking in the module's settings first.": "Ative primeiro Executar sem perguntar nos ajustes do módulo.",
+ "Use this Apple ID": "Usar este ID Apple",
+ "What's New in {0}": "Novidades da versão {0}"
 }

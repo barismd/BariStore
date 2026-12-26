@@ -194,6 +194,8 @@ function readLast() {
     poll();
     refreshTimes();
     act("front");
+    // Another tool may have refreshed an app meanwhile (issue 116): the device's dates are read again.
+    if (S?.setup.paired && !(S.task && !S.task.done) && Date.now() - checkedAt > 30000) check();
   });
   addEventListener("pagehide", () => { endProgram(); saveNav(); keepLast(); hidden(true); });
   // Setup's first step moves on by itself once the loopback VPN answers.

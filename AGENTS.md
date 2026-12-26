@@ -65,12 +65,12 @@ and its tasks), `web.py` (the page's server, its watch, shares), `page/` (the pa
 (a-Shell's web view and windows, from inside its process), `links.py` (the `ashell://` links), `home.py` (Home Screen
 profiles), `ashell.py` (a-Shell's commands), `held.py` (iOS stopping a-Shell), `awake.py` (silent audio while JIT is
 served), `update.py`, `store.py` (sources, catalog, downloads), `install.py` (signing plans, the installed apps),
-`enterprise.py` (certificates), `modules.py`, `package.py`, `programs.py`, `devices.py`, `buttons.py` (§ Modules), `icons.py`,
+`enterprise.py` (certificates), `accounts.py` (the Apple IDs), `modules.py`, `package.py`, `programs.py`, `devices.py`, `buttons.py` (§ Modules), `icons.py`,
 `png.py` (PNGs without Pillow), `lcapps.py` (LiveContainer's apps), `doctor.py` (the report), `texts.py` (answers in
 the page's language), `switch.py`, `state.py`, `log.py`, `http.py`, `der.py`, `crypto.py`, `srp.py`; `apple/`
 (anisette, GrandSlam, developer portal); `sign/` (code signature, bundles, zip, PKCS#12); `device/` (RemotePairing,
 TLS-PSK, TCP, RemoteXPC, session, services, JIT, imported JIT scripts); `pairing/` (the pairable host, its ways, the
-Pair flow, `netinfo.py`); `lang/` (the page's languages); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/`
+Pair flow, `netinfo.py`); `lang/` (the page's languages); `changes.json` (What's New); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/`
 (Linux), `tests/peers/` (the Rust peers). `docs/`: the website (`index.html`, `links.html` the link maker, `lang/`,
 `strait.svg`, `screens/`, `readme/`, `logo.png`, `icon.png`), `install.sh`, `loopback.yaml` (Clash Mi's profile), the
 guides, and on test only `dev/`. `.github/workflows/`: `release.yml`, `altsource.yml` (BariStore's source every hour),
@@ -100,11 +100,10 @@ guides, and on test only `dev/`. `.github/workflows/`: `release.yml`, `altsource
 - **Messages short and plain** (owner: "kısa ve öz olmalı. Lazımda logdan bakar zaten"): what happened and what to
   do; the log has the rest. A command's answer (`refresh`, `openjit`) is one plain line: a Shortcut shows it.
   The page and messages say "device", never "iPhone". What goes to the device is "Sending", never "Uploading".
-- **Languages** (owner, 2026-12-04): English, Spanish, Portuguese, French, Dutch (1.6.8, Rudi Timmermans),
-  Turkish, Russian, Arabic, Chinese (Simplified, and Traditional `zh-Hant`, Taiwan's iOS words), Japanese, on the
-  page and the website. The page's
-  in `baristore/lang/<code>.json`, keyed by the English text: `t()`, `plural()` (each language's forms; a count
-  in Spanish, Portuguese, French, Dutch, Russian and Arabic is always a set of forms) and `tr()` for what BariStore
+- **Languages** (owner, 2026-12-04): English, Spanish, Portuguese, French, Italian (1.7.0), Dutch (1.6.8,
+  Rudi Timmermans), Turkish, Russian, Arabic, Chinese (Simplified, and Traditional `zh-Hant`, Taiwan's iOS words),
+  Japanese, on the page and the website. The page's in `baristore/lang/<code>.json`, keyed by the English text: `t()`, `plural()` (each language's forms; a count
+  in Spanish, Portuguese, French, Italian, Dutch, Russian and Arabic is always a set of forms) and `tr()` for what BariStore
   says (the whole text, else a key with {0}…, else sentence by sentence); `texts.py` the same for commands.
   **Every message the page or a command shows is in the chosen language, whole** (E14): an error is made of
   whole sentences that are keys (`store.why`: "It answered HTTP 404."), never a lower-case English cause after
@@ -370,6 +369,25 @@ pairing is tried three times (a device restored from another one needs it).
 - **A repository's module that is here** says Installed and opens its settings; one added from there has to be
   the file whose SHA-256 the repository lists (1.6.9).
 - A row's words wrap before they are cut (owner, 2026-12-23): check long names at 320 px.
+
+## 1.7.0 (untested on device)
+
+- **Apple's sign-in** (issues 118, 121): since 2026-12-25 GrandSlam answers a password exchange that names no app with
+  -20970, so BariStore names one (`gsa.APP`); most new anisette identities then get -29004, and another new one has a new
+  chance (`gsa.IDENTITIES`). Tried at Apple with made-up addresses only (`@example.com` is always refused, with -1).
+- **Several Apple IDs** (`accounts.py`): settings' `account` is the one in use; a task works as the one whose team
+  signed the app (`App.account_of`, `work_as`), in memory only, and `spawn` goes back to the one in use however it ends.
+  What an Apple ID keeps is named by `state.mine`, never `state.path`.
+- **A Shortcut on a module's devices**: `baristore refresh MODULE` is BariStore's own work, none of the module's program
+  (programs need the page, which iOS does not run while locked). Only with the module's Run without asking, off at first
+  and kept over its updates; that switch also skips Review actions for a Shortcut's `baristore module ID COMMAND`, never
+  for a link.
+- **Old profiles** (issue 117): once new ones are installed, the same App ID's older ones of that team are removed
+  (`install.tidy_profiles`).
+- **What's New** (issue 111): `changes.json` holds each version's news in every language, one plain sentence each: write
+  it with every release, under the base version (its alphas show it too).
+- `baristore expiry [--json]` (issue 65) is all a widget can have: a-Shell gives scripts none.
+- The keyboard's layout (issue 104) is iOS's choice: a page cannot set it.
 
 ## 1.6.4-1.6.5 (87 and 89 confirmed, the rest untested on device)
 

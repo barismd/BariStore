@@ -1228,5 +1228,19 @@
  "Keeps its own signature. No refresh needed.": "Conserve sa propre signature. Aucun renouvellement nécessaire.",
  "Its paired devices are removed too. Installed apps stay.": "Ses appareils jumelés sont aussi supprimés. Les apps installées restent.",
  "On the same Wi-Fi.": "Sur le même Wi-Fi.",
- "Install here from an app's Other Installs.": "Installez ici depuis Autres installations d’une app."
+ "Install here from an app's Other Installs.": "Installez ici depuis Autres installations d’une app.",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "Apple ne connaît pas ce compte Apple ({0}). Vérifiez l’adresse e-mail.",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple a refusé chaque nouvelle identité de connexion ({0}). Votre compte Apple n’est pas en cause : réessayez plus tard.",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "Connexion à Apple (tentative {0}). Cela peut prendre quelques minutes.",
+ "Pair a device first.": "Jumelez d’abord un appareil.",
+ "Add another Apple ID": "Ajouter un autre compte Apple",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "Les nouvelles installations sont signées avec le compte Apple du haut. Chaque app est renouvelée avec celui qui l’a signée.",
+ "Nothing here yet.": "Rien ici pour l’instant.",
+ "Renews the apps on its devices, also while this device is locked.": "Renouvelle les apps de ses appareils, même quand cet appareil est verrouillé.",
+ "Run without asking": "Exécuter sans demander",
+ "Shortcuts use this module with no question.": "Raccourcis utilise ce module sans poser de question.",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "L’app elle-même peut afficher une date antérieure. Celle-ci est la bonne : un renouvellement change le profil, pas l’app.",
+ "Turn on Run without asking in the module's settings first.": "Activez d’abord Exécuter sans demander dans les réglages du module.",
+ "Use this Apple ID": "Utiliser ce compte Apple",
+ "What's New in {0}": "Nouveautés de la version {0}"
 }

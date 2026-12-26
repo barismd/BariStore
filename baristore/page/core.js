@@ -311,7 +311,7 @@ function morphNode(a, b) {
  *  is a number) has a translation for each of the language's plural forms. What a catalog lacks stays English, as
  *  do the log, the terminal and the Shortcuts' answers. */
 const LANGUAGES = [["en", "English"], ["es", "Español"], ["pt", "Português (Brasil)"], ["fr", "Français"],
-  ["nl", "Nederlands"], ["tr", "Türkçe"], ["ru", "Русский"], ["ar", "العربية"], ["zh", "简体中文"], ["zh-Hant", "繁體中文"], ["ja", "日本語"]];
+  ["it", "Italiano"], ["nl", "Nederlands"], ["tr", "Türkçe"], ["ru", "Русский"], ["ar", "العربية"], ["zh", "简体中文"], ["zh-Hant", "繁體中文"], ["ja", "日本語"]];
 let LANG = {}, LANG_CODE = "en", LANG_PATTERNS = [], pluralRules = new Intl.PluralRules("en");
 /** The first of `list` (BCP 47 tags, best first) that BariStore speaks; English when none. Chinese written in
  *  Taiwan, Hong Kong and Macau, or marked Hant, is Traditional (issue 42); other Chinese is Simplified. */

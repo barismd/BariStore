@@ -7,13 +7,34 @@ function confirmEnterpriseStop(serial) {
       if (cur().kind === "certificate") goBack();
     } });
 }
-function confirmSignOut() {
+function confirmSignOut(id) {
   ask({ title: "Sign out?", message: "BariStore forgets this Apple ID session. Installed apps stay.", ok: "Sign out", danger: true,
-    run: () => act("sign_out") });
+    run: () => actShown("sign_out", id == null ? {} : { id }) });
 }
 function confirmReset() {
   ask({ title: "Reset BariStore?", message: "BariStore forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.",
     ok: "Reset", danger: true, run: reset });
+}
+/** Another Apple ID that is signed in here: used from now on, or signed out. */
+function chooseAccount(id) {
+  const a = S.accounts.find((x) => x.id === id);
+  if (!a) return;
+  modulePick(a.email, [
+    { name: t("Use this Apple ID"), icon: sq("person", COLOURS.blue), run: () => actShown("account_use", { id }) },
+    { name: t("Sign out"), icon: sq("trash", COLOURS.red), run: () => confirmSignOut(id) }]);
+}
+/** One more Apple ID, with a certificate and App IDs of its own. */
+function addAccount() {
+  let email, password;
+  ask({ title: t("Add another Apple ID"), ok: t("Sign in"),
+    html: `<input class="field" id="newmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${t("Apple ID email")}">
+      <input class="field" id="newpass" type="password" autocomplete="off" placeholder="${t("Password")}">`,
+    check: () => {
+      email = $("#newmail").value.trim(); password = $("#newpass").value;
+      if (!email || !password) toast("Enter your Apple ID email and password.", true);
+      return !!(email && password);
+    },
+    run: () => actShown("login", { email, password, add: true }) });
 }
 /** The account at the top of Options: its initials, the Apple ID and its team. */
 function accountCard() {
@@ -103,6 +124,10 @@ VIEWS.account = () => {
   const anisette = navRow("push({kind:'anisette'})", sq("server", COLOURS.grey), t("Anisette server"),
     esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : t("Automatic")));
   const body = st.signed_in ? `<div class="card"><div class="li"><div class="grow"><div class="ell b" dir="auto">${esc(st.name || st.email)}</div><div class="muted small ell" dir="auto">${esc(st.name ? st.email : st.team_name || st.team)}</div></div></div></div>
+    <div class="card ics" style="margin-top:22px">${(S.accounts || []).filter((a) => !a.used).map((a) => `<button class="li tap" data-id="${esc(a.id)}" onclick="chooseAccount(this.dataset.id)">${sq("person", COLOURS.grey)}
+      <div class="grow"><div class="ell" dir="auto">${esc(a.name || a.email)}</div><div class="muted small ell" dir="auto">${esc(a.name ? a.email : a.team_name || a.team)}</div></div>${chev()}</button>`).join("")}
+      ${navRow("addAccount()", sq("plus", COLOURS.green), t("Add another Apple ID"))}</div>
+    ${foot(t("New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it."))}
     <div class="card ics" style="margin-top:22px">${navRow("push({kind:'certs'})", sq("cert", COLOURS.purple), t("Apple certificates"))}${anisette}</div>
     <div class="card" style="margin-top:22px"><button class="li tap" onclick="actShown('reauthenticate')"><span class="grow t center">${t("Sign in again")}</span></button>
       <button class="li tap danger" onclick="confirmSignOut()"><span class="grow t center">${t("Sign out")}</span></button></div>`
@@ -537,10 +562,27 @@ VIEWS.donate = () => pageHtml(t("Support BariStore"), `<div class="card"><div cl
       ${navRow(`openOut('${DONATE.sponsors}')`, sq("heart", COLOURS.pink), "GitHub Sponsors")}</div>
     ${supporterRows()}
     ${foot(t("Thank you! Telling a friend about BariStore helps too."))}`);
+/** What came with each version (changes.json), in the page's language: Options › About › What's New, the newer build's
+ *  from its row in My Apps › Updates (`next`), and once by itself after an update (issues 81, 111). */
+const changesHtml = (list) => list.map((c) => `<ul class="news">${(c.notes[LANG_CODE] || c.notes.en).map((x) => `<li dir="auto">${esc(x)}</li>`).join("")}</ul>`);
+OPEN.changes = (p) => act("changes", { next: !!p.next }).then((r) => { p.list = r.ok ? r.list : []; p.error = r.ok ? "" : r.message; render(); });
+VIEWS.changes = (p) => pageHtml(t("What's New"), !p.list ? `<div class="card"><div class="empty">${t("Loading…")}</div></div>`
+  : !p.list.length ? `<div class="card"><div class="empty">${p.error ? esc(tr(p.error)) : t("Nothing here yet.")}</div></div>`
+  : changesHtml(p.list).map((x, i) => `${lab(ver(p.list[i].version))}<div class="card">${x}</div>`).join(""));
+/** After an update, once nothing else is over the page. */
+let newsShown = false;
+function showWhatsNew() {
+  const news = S?.whats_new;
+  if (!news || newsShown || needsSetup() || closed || S.link || S.task || S.question || adding || viewer || menu || exitOpen || alertBox) return;
+  newsShown = true;
+  act("whats_new_seen");
+  inform({ title: t("What's New in {0}", S.version), html: `<div class="mbox">${changesHtml(news).join("")}</div>` });
+}
 VIEWS.about = () => pageHtml(t("About"), `<div class="card"><div class="li"><img src="logo.png" alt="" width="44" height="44" style="border-radius:11px">
       <div class="grow"><div class="b">BariStore</div><div class="muted small">${ver(S.version)} · ${esc(APP)}</div></div></div></div>
     <div class="card ics" style="margin-top:22px">
-      <button class="li tap act" onclick="actShown('update')">${sq("update", COLOURS.blue)}<span class="grow t">${t("Update BariStore")}</span></button></div>
+      <button class="li tap act" onclick="actShown('update')">${sq("update", COLOURS.blue)}<span class="grow t">${t("Update BariStore")}</span></button>
+      ${navRow("push({kind:'changes'})", sq("sparkle", COLOURS.yellow), t("What's New"))}</div>
     <div class="card" style="margin-top:22px">
       <button class="li tap danger" onclick="confirmReset()"><span class="grow t">${t("Reset BariStore")}</span></button>
       <button class="li tap danger" onclick="quit()"><span class="grow t">${t("Quit BariStore")}</span></button></div>

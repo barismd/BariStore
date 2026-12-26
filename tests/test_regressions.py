@@ -92,7 +92,7 @@ class Changes(unittest.TestCase):
 
     def test_another_tools_refresh_is_seen(self):
         """iLoader X or SideStore renewed an app's profiles (issue 89): My Apps shows until when they last now. One of
-        another certificate, an older one, or one for only some of its App IDs changes nothing."""
+        another certificate or an older one changes nothing, nor does an extension it left as it was hold it back."""
         import datetime
         import plistlib
         from baristore import der
@@ -113,16 +113,55 @@ class Changes(unittest.TestCase):
             entry("two", ids={"a": "two", "b": "two.widget"}), entry("half", ids={"a": "half", "b": "half.widget"}),
             entry("old"), entry("theirs")])
         profiles = [b"junk", profile("lc", 5), profile("lc", 8), profile("two", 9), profile("two.widget", 8),
-                    profile("half", 9), profile("old", 3), profile("theirs", 9, other.leaf)]
+                    profile("half", 9), profile("half.widget", 6), profile("old", 3), profile("theirs", 9, other.leaf)]
         with patch.object(self.app, "device", return_value=object()), \
                 patch.object(services, "installed_apps", return_value=[
                     dict(CFBundleIdentifier=e.bundle_id) for e in install.installed()]), \
                 patch.object(services, "installed_profiles", return_value=profiles) as listed:
             self.app.load_device_apps()
             days = {e.bundle_id: e.expires // 86400 for e in install.installed()}
-            self.assertEqual(days, {"lc": 8, "two": 8, "half": 6, "old": 6, "theirs": 6})
+            self.assertEqual(days, {"lc": 8, "two": 8, "half": 9, "old": 6, "theirs": 6})
             listed.side_effect = services.ServiceError("no")
             self.app.load_device_apps()
+
+    def test_old_profiles_go_once_a_new_one_is_there(self):
+        """Issue 117: of a free team's profiles only the newest of each App ID stays; one that has a certificate, an
+        entitlement or a group the newest lacks, another team's and a paid one are left."""
+        import datetime
+        import plistlib
+        from baristore.device import services
+
+        def profile(uuid, app_id, day, certs=(b"a",), local=True, **ents):
+            at = lambda d: datetime.datetime(2026, 12, 1) + datetime.timedelta(days=d)
+            return b"\x30\x80" + plistlib.dumps({
+                "UUID": uuid, "DeveloperCertificates": list(certs), "LocalProvision": local, "CreationDate": at(day - 7),
+                "ExpirationDate": at(day), "Entitlements": {"application-identifier": app_id, **ents}}) + b"\0\0"
+        g = lambda *names: {"com.apple.security.application-groups": list(names)}
+        there = [
+            profile("new", "TEAM.lc", 9, (b"a", b"b"), **g("x", "y")), profile("old1", "TEAM.lc", 8, **g("x")),
+            profile("old2", "TEAM.lc", 3, **g("x")), profile("cert", "TEAM.lc", 8, (b"c",), **g("x")),
+            profile("group", "TEAM.lc", 8, **g("z")), profile("memory", "TEAM.lc", 8, more=True),
+            profile("only", "TEAM.other", 2), profile("t1", "TEAMX.lc", 2), profile("t2", "TEAMX.lc", 3),
+            profile("p1", "TEAM.paid", 2, local=False), profile("p2", "TEAM.paid", 3, local=False), b"junk"]
+        sent = []
+
+        class Conn:
+            open = classmethod(lambda cls, session, names: cls())
+            close = lambda self: None
+
+            def request(self, r):
+                sent.append(r)
+                return {"Status": 0, "Payload": there} if r["MessageType"] == "CopyAll" else {"Status": status}
+        with patch.object(services, "ServiceConn", Conn):
+            status = 0
+            install.tidy_profiles(object(), "TEAM")
+            self.assertEqual(sent[1:], [{"MessageType": "Remove", "ProfileID": u, "ProfileType": "Provisioning"}
+                                        for u in ("old2", "old1")])
+            status = 1          # refused: the install it follows went well all the same
+            install.tidy_profiles(object(), "TEAM")
+            sent.clear()
+            install.tidy_profiles(object(), "")
+            self.assertEqual(sent, [])
 
     def test_lc_link_is_not_an_installation(self):
         raw = "livecontainer://livecontainer-launch?bundle-name=Demo +.app&container-folder-name=Work"

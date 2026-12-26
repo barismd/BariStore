@@ -1165,5 +1165,19 @@
  "Keeps its own signature. No refresh needed.": "元の署名のままです。更新は不要です。",
  "Its paired devices are removed too. Installed apps stay.": "ペアリングしたデバイスも削除されます。インストール済みのAppは残ります。",
  "On the same Wi-Fi.": "同じWi-Fiで。",
- "Install here from an app's Other Installs.": "Appの「その他のインストール」からここにインストールします。"
+ "Install here from an app's Other Installs.": "Appの「その他のインストール」からここにインストールします。",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "Apple はこの Apple ID を認識していません（{0}）。メールアドレスを確認してください。",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple が新しいサインイン ID をすべて拒否しました（{0}）。Apple ID に問題はありません。後でもう一度お試しください。",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "Apple にサインイン中（{0} 回目）。数分かかることがあります。",
+ "Pair a device first.": "先にデバイスをペアリングしてください。",
+ "Add another Apple ID": "別の Apple ID を追加",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "新しいインストールは一番上の Apple ID で署名されます。各 App は署名した Apple ID で更新されます。",
+ "Nothing here yet.": "まだ何もありません。",
+ "Renews the apps on its devices, also while this device is locked.": "このデバイスがロック中でも、モジュールのデバイスにある App を更新します。",
+ "Run without asking": "確認せずに実行",
+ "Shortcuts use this module with no question.": "ショートカットは確認なしでこのモジュールを使います。",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "App 自体には古い日付が表示されることがあります。正しいのはこの日付です。更新で新しくなるのはプロファイルで、App ではありません。",
+ "Turn on Run without asking in the module's settings first.": "先にモジュールの設定で「確認せずに実行」をオンにしてください。",
+ "Use this Apple ID": "この Apple ID を使用",
+ "What's New in {0}": "{0} の新機能"
 }

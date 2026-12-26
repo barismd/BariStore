@@ -108,6 +108,8 @@ A program with `"access": ["devices"]` can also use these requests, from a comma
 
 A command returns `{"message":"Done"}`, shown as plain text. Its input is `{"event":"command","command","preferences"}`. Commands with access need BariStore's page open.
 
+To refresh your module's devices from a Shortcut, use `baristore refresh ID` instead: BariStore does it itself, with no page and none of your program, also while the device is locked. The user first turns on **Run without asking** in the module's settings.
+
 ## Add buttons to your apps
 
 `appActions` puts buttons on the page and in the menu of the apps your module installed or changed, never on others.

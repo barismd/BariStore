@@ -1270,5 +1270,19 @@
  "Keeps its own signature. No refresh needed.": "Сохраняет свою подпись. Продлевать не нужно.",
  "Its paired devices are removed too. Installed apps stay.": "Его пары с устройствами тоже удалятся. Установленные приложения останутся.",
  "On the same Wi-Fi.": "В той же сети Wi-Fi.",
- "Install here from an app's Other Installs.": "Устанавливайте сюда через «Другие способы» на странице приложения."
+ "Install here from an app's Other Installs.": "Устанавливайте сюда через «Другие способы» на странице приложения.",
+ "Apple does not know this Apple ID ({0}). Check the email address.": "Apple не знает этот Apple ID ({0}). Проверьте адрес почты.",
+ "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple отклонила все новые удостоверения для входа ({0}). С Вашим Apple ID всё в порядке: повторите попытку позже.",
+ "Signing in to Apple (attempt {0}). This can take a few minutes.": "Вход в Apple (попытка {0}). Это может занять несколько минут.",
+ "Pair a device first.": "Сначала создайте пару с устройством.",
+ "Add another Apple ID": "Добавить другой Apple ID",
+ "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "Новые установки подписываются Apple ID, указанным вверху. Каждое приложение обновляется с тем, которым оно подписано.",
+ "Nothing here yet.": "Здесь пока ничего нет.",
+ "Renews the apps on its devices, also while this device is locked.": "Продлевает приложения на устройствах модуля, даже когда это устройство заблокировано.",
+ "Run without asking": "Запускать без запроса",
+ "Shortcuts use this module with no question.": "«Быстрые команды» используют этот модуль без вопросов.",
+ "The app itself may show an earlier date. This one is right: a refresh renews the profile, not the app.": "Само приложение может показывать более раннюю дату. Верна эта: при обновлении меняется профиль, а не приложение.",
+ "Turn on Run without asking in the module's settings first.": "Сначала включите «Запускать без запроса» в настройках модуля.",
+ "Use this Apple ID": "Использовать этот Apple ID",
+ "What's New in {0}": "Что нового в {0}"
 }

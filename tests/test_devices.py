@@ -428,6 +428,39 @@ class Devices(unittest.TestCase):
                          "This app is not signed: it cannot be installed as it is.")
         self.assertEqual(self.fakes.sent, [])
 
+    def test_a_shortcut_refreshes_every_device(self):
+        """`baristore refresh MODULE`: only once the user turned it on for the module; no program of its, no page; one
+        line for all its devices, one that does not answer named in it. A module's update keeps the switch."""
+        from baristore import main, modules
+        out = []
+
+        def run(*args):
+            out.clear()
+            with patch.object(main, "say", out.append), patch.object(main, "held"), \
+                    patch.object(app_mod, "App", lambda: self.app):
+                return main.refresh_command(list(args), None, False), out[-1]
+        self.assertEqual(run(MID), (1, "Couldn't refresh the apps. " + modules.UNASKED))
+        self.app.modules.request(self.app, {"op": "unasked", "id": MID, "value": True})
+        self.assertEqual(run("org.example.none"), (1, "Couldn't refresh the apps. Module disabled."))
+        self.assertEqual(run(MID)[0], 1)            # never allowed to use other devices: asked on the page alone
+        tv, pad = self.paired(), self.with_pad()
+        self.assertEqual(run(MID), (0, "No apps to refresh."))
+        for d in (tv, pad):
+            d.save_apps([install.Installed(bundle_id="org." + d.kind, name=d.kind, cert_serial="x")])
+        seen = []
+
+        def renew(app, d, report, only=""):
+            seen.append(d.name)
+            if d.tv:
+                raise devices.DeviceError(devices.SAME_WIFI % d.name)
+            report.done(d.apps()[0])
+        with patch.object(devices, "renew", renew):
+            self.assertEqual(run(MID), (1, "1 app refreshed. Not refreshed: Living Room (Living Room does not answer. "
+                                           "Turn it on, on the same Wi-Fi as this device)."))
+        self.assertEqual(sorted(seen), ["Ada's iPad", "Living Room"])
+        self.add(version="9.0.0")
+        self.assertTrue(modules.unasked(MID))
+
     def test_a_refresh_with_an_apple_id(self):
         """New profiles alone where they do; one whose certificate changed is signed and sent again; one whose IPA is
         gone, or that fails, is named and stops none of the others; Cancel keeps what was done."""
@@ -454,7 +487,7 @@ class Devices(unittest.TestCase):
         with patch.object(self.app, "job", lambda signer, other, s: Is(session=s, team=Is(id="T"), shared=[Is()])), \
                 patch.object(self.app, "ensure_shared", lambda job: None), patch.object(self.app, "portal", lambda job: None), \
                 patch.object(install, "fetch_profiles", lambda *a: None), patch.object(devices, "put", sent), \
-                patch.object(install, "install_profiles", lambda device, fetched, step: [
+                patch.object(install, "install_profiles", lambda device, fetched, step, team: [
                     ("ok", later, "new"), again, again, again]):
             said["all"] = self.run_task(lambda a: devices.refresh(a, devices.find(MID, d.id)))
             self.assertEqual([(e.name, e.expires == later) for e in d.apps()][:1], [("A", True)])

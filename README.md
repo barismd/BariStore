@@ -61,6 +61,8 @@ Coming from Open Minis or rootshell? [Switching to a-Shell](docs/switching.md).
 |---|---|
 | `baristore` | Opens the store. |
 | `baristore refresh` | Refreshes all apps, without opening the store. |
+| `baristore refresh MODULE` | Refreshes the apps on a module's devices, such as an Apple TV. |
+| `baristore expiry` | Says when each app expires (`--json` for a widget or a script). |
 | `baristore openjit APP` | Opens an app with JIT (`APP`: its identifier, as My Apps shows it). |
 | `baristore openjit lc APP` | Opens an app inside LiveContainer with JIT (`APP`: its identifier, as My Apps › In LiveContainer shows it). |
 | `baristore update` | Updates BariStore. |
@@ -94,6 +96,7 @@ you like) and Open an app with JIT.
   once.
 - **iPhone and iPad with one Apple ID:** export the certificate on one (a .bscert, which AirDrop hands to Files, not
   to Settings), import it on the other.
+- **More than one Apple ID:** each app is refreshed with the one that signed it.
 - **Certificates:** sign with a .p12 and its profile, beside your Apple ID or instead of it: Install asks which.
   Apps keep their own identifier there, so their notifications come; profiles of your own for their extensions.
 - **Works with the other tools:** SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the
@@ -102,8 +105,8 @@ you like) and Open an app with JIT.
   Options › Modules. Browse [Community Modules](https://github.com/barismd/BariStore-Modules) or import a .bsm file.
   [Review module permissions and file transfers](docs/modules/README.md#before-you-install) before installing.
   Run `baristore --safe-mode` to pause all modules and keep their settings.
-- **In your language:** the store and the website speak English, Spanish, Portuguese, French, Dutch, Turkish,
-  Russian, Arabic, Chinese (Simplified and Traditional) and Japanese.
+- **In your language:** the store and the website speak English, Spanish, Portuguese, French, Italian, Dutch,
+  Turkish, Russian, Arabic, Chinese (Simplified and Traditional) and Japanese.
 - **Help from the store:** report a problem or suggest something in Options › Help: it opens on GitHub, with the
   log if you want.
 

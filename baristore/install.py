@@ -888,11 +888,11 @@ def fetch_profiles(portal, team, entries, sh, status):
         return cert, plans, dict(zip(wanted, pool.map(fetch, wanted.values())))
 
 
-def install_profiles(device, fetched, status):
+def install_profiles(device, fetched, status, team):
     """The quick refresh's part on the device (fetch_profiles' `fetched`). Per app: ("ok", expires, cert serial)
     or ("full", why it needs a full refresh, for the log; why in short, for the answer: ANOTHER_CERTIFICATE,
     APP_ID_EXPIRED or NO_NEW_PROFILE). `device()`: the session, asked for once the profiles came (on mobile data:
-    in Airplane Mode, S27)."""
+    in Airplane Mode, S27). `team`: whose old profiles are removed then."""
     cert, plans, profiles = fetched
     done, out, session = {}, [], None
     for plan in plans:
@@ -920,13 +920,56 @@ def install_profiles(device, fetched, status):
             elif t:
                 until = t if until is None else min(until, t)
         out.append(("full", failed, NO_NEW_PROFILE) if failed else ("ok", until or 0, cert.serial))
+    if session is not None:
+        tidy_profiles(session, team)
     return out
+
+
+def superseded(profiles, team):
+    """The UUIDs of the free profiles of `team` a newer one on the device replaces whole: the same App ID, every
+    certificate and every entitlement of the old one in it. iOS keeps them until they expire, and dozens make
+    Settings › VPN & Device Management slow to open (issue 117)."""
+    def within(old, new):
+        return set(map(str, old)) <= set(map(str, new)) if isinstance(old, list) and isinstance(new, list) else old == new
+
+    newest, out = {}, []
+    for data in profiles:
+        try:
+            p = bundle.profile_plist(data)
+            ents, certs = p["Entitlements"], set(p["DeveloperCertificates"])
+            app_id, at = ents["application-identifier"], (der.unix(p["ExpirationDate"]), der.unix(p["CreationDate"]))
+            if p.get("LocalProvision") is not True or not app_id.startswith(team + ".") or not isinstance(p["UUID"], str):
+                continue
+        except (bundle.BundleError, KeyError, ValueError, TypeError, AttributeError):
+            continue
+        newest.setdefault(app_id, []).append((at, p["UUID"], certs, ents))
+    for same in newest.values():
+        same.sort(key=lambda x: x[0])
+        _, kept, certs, ents = same.pop()
+        out += [u for _, u, c, e in same if u != kept and c <= certs and all(
+            k in ents and within(v, ents[k]) for k, v in e.items())]
+    return out
+
+
+def tidy_profiles(session, team):
+    """Removes what is `superseded`, once the new profile is in place. Never fails the task."""
+    if not team:
+        return
+    try:
+        old = superseded(services.installed_profiles(session), team)
+        for ident in old:
+            services.remove_profile(session, ident)
+        if old:
+            log("profiles: %d old one%s removed" % (len(old), "" if len(old) == 1 else "s"))
+    except Exception as e:
+        log("profiles: the old ones were not removed: %s" % e)
 
 
 def renewed_elsewhere(entries, profiles):
     """`entries` whose profiles another tool renewed (issue 89: iLoader X, SideStore), with the date that is true now;
     `profiles`: the device's. An app runs while each of its App IDs has a profile that names the certificate it is
-    signed with. Only a later date is taken: iOS may keep an app's own profile out of this list."""
+    signed with. Only a later date is taken: iOS may keep an app's own profile out of this list. An extension the
+    other tool left out, or signed with the app's own profile, does not hold the app back (issue 116)."""
     number = lambda cert: int.from_bytes(der.read(der.cert_info(cert).serial)[0].content, "big")
     until = {}
     for data in profiles:
@@ -946,9 +989,11 @@ def renewed_elsewhere(entries, profiles):
             serial = int(e.cert_serial, 16)
         except ValueError:
             continue
-        ends = [until.get(("%s.%s" % (e.team, i), serial), 0) for i in ids]
-        if min(ends) > e.expires:
-            out.append(e.copy(expires=min(ends)))
+        ends = {i: until.get(("%s.%s" % (e.team, i), serial), 0) for i in ids}
+        main = ends.get(e.bundle_id, 0)
+        end = min((x for x in ends.values() if x > e.expires), default=0) if main > e.expires else 0
+        if end:
+            out.append(e.copy(expires=end))
     return out
 
 

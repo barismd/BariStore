@@ -78,8 +78,11 @@ class Apple:
     def base_headers(self, as_json):
         return {}
 
-    def plist_post(self, url, body):
+    def plist_post(self, url, body, extra=None):
         r = body["Request"]
+        # As Apple since 2026-12-25: an exchange that does not name its app is turned away, whatever the account.
+        if not (extra or {}).get("X-Apple-Client-App-Name") or r["u"] == "nobody@example.com":
+            return {"Status": {"ec": -20970, "em": "Your account information was entered incorrectly."}}
         if r["o"] == "init":
             self.email = r["u"]
             self.salt, iterations = os.urandom(16), 1000
@@ -149,6 +152,11 @@ class SignIn(unittest.TestCase):
     def test_wrong_password(self):
         with self.assertRaises(gsa.WrongPassword):
             self.login(Apple("right"), "wrong")
+
+    def test_an_unknown_address_is_not_called_a_wrong_password(self):
+        with self.assertRaises(gsa.UnknownAccount) as e:
+            gsa.srp_login(Apple("right"), "nobody@example.com", "right")
+        self.assertIn("Check the email address", str(e.exception))
 
     def test_what_comes_next(self):
         self.assertEqual(self.login(Apple("right", {"au": "trustedDeviceSecondaryAuth"}))[::2],
@@ -527,13 +535,14 @@ class AnisetteFallback(unittest.TestCase):
         self.assertNotIsInstance(e.exception, anisette.IdentityLost)
 
     def test_an_identity_apple_calls_a_mismatch_is_made_anew(self):
-        """-29004 stays with an identity: each is forgotten, and a chosen server makes another for each claim."""
+        """-29004 stays with an identity: each is forgotten and another made, 20 on each of two servers, all on a
+        chosen one; the one Apple takes is kept."""
         from unittest.mock import patch
-        state.save_settings({"anisette": self.ok_url})
-        used = []
+        used, bags = [], []
 
         class Gs:
             def __init__(self, server, adv, claim):
+                bags.append((server, claim))
                 self.anisette_lock, self.info = threading.Lock(), anisette.claim_info(claim, adv)
                 self.anisette = anisette.Anisette.for_claim(server, adv, claim)
 
@@ -544,16 +553,32 @@ class AnisetteFallback(unittest.TestCase):
             used.append(gs.anisette.keychain_id)
             if len(used) <= refusals:
                 gsa.check({"Status": {"ec": -29004, "em": "possible environment mismatch"}})
+            if fails:
+                raise gsa.Other("anisette provisioning socket: closed")
             return "account"
-        for refusals in (3, 9):
-            used.clear()
-            with patch.object(gsa, "GrandSlam", Gs), patch.object(gsa, "login_on", login_on):
-                if refusals == 3:
-                    self.assertEqual(gsa.login("someone@example.com", "password", None, lambda s: None)[1], "account")
-                else:
-                    with self.assertRaises(gsa.IdentityRefused):
-                        gsa.login("someone@example.com", "password", None, lambda s: None)
-            self.assertEqual((len(used), len(set(used))), (4, 4))
+        anisette.SERVERS = [self.ok_url, self.other_url, self.down]
+        first, second = (self.ok_url, anisette.CURRENT_MAC), (self.other_url, anisette.CURRENT_MAC)
+        for chosen, refusals, fails, tries, where in (
+                ("", 3, False, 4, [first]), ("", 25, False, 26, [first, second]), ("", 99, False, 40, [first, second]),
+                (self.ok_url, 99, False, 40, [first]), (self.ok_url, 5, True, 6, [first])):
+            with self.subTest(chosen=chosen, refusals=refusals, fails=fails):
+                state.save_settings({"anisette": chosen})
+                used.clear()
+                bags.clear()
+                said = []
+                with patch.object(gsa, "GrandSlam", Gs), patch.object(gsa, "login_on", login_on):
+                    if tries > refusals and not fails:
+                        gs, account = gsa.login("someone@example.com", "password", None, said.append)
+                        self.assertEqual(account, "account")
+                        self.assertEqual(anisette.Anisette(gs.route[0], gs.info).keychain_id, used[-1])
+                        gs.anisette.forget()
+                    else:
+                        with self.assertRaises(gsa.Other if fails else gsa.IdentityRefused) as e:
+                            gsa.login("someone@example.com", "password", None, said.append)
+                        if not fails:
+                            self.assertIn("Your Apple ID is fine", str(e.exception))
+                self.assertEqual((len(used), len(set(used)), bags), (tries, tries, where))
+                self.assertEqual(said[1], "Signing in to Apple (attempt 2). This can take a few minutes.")
 
     def test_a_sign_in_without_apple_s_url_bag_says_so(self):
         gsa.URL_BAG, anisette.SERVER_LIST = closed_port(self) + "/lookup", closed_port(self) + "/servers.json"

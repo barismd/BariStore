@@ -129,7 +129,7 @@ baristore module org.example.labels configure
 baristore --safe-mode
 ```
 
-Shortcuts lists declared commands. They open host UI and use the same permission checks. For links use the [link maker](../links.html). A direct example is `ashell://baristore%20module%20add%20https%3A%2F%2Fexample.org%2Flabels.bsm`.
+Shortcuts lists declared commands. They open host UI and use the same permission checks. A Shortcut skips Review actions where the user turned on Run without asking for the module; a link never does. For links use the [link maker](../links.html). A direct example is `ashell://baristore%20module%20add%20https%3A%2F%2Fexample.org%2Flabels.bsm`.
 
 An action link uses `baristore open action.<base64url>` with an unpadded UTF-8 JSON array. The encoded part has a limit of 4096 characters. Each step contains one key. Include up to 12 steps, with an optional final app or ipa. A module is optional.
 
