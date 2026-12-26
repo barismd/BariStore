@@ -1,11 +1,14 @@
 """Regression checks for catalog changes, interrupted writes and report previews."""
 
+import ast
+import importlib
 import os
 from pathlib import Path
 import shutil
 import sys
 import threading
 import time
+import types
 import unittest
 from unittest.mock import Mock, patch
 
@@ -21,6 +24,42 @@ def source(name="A", url=URL):
     a = dict(name=name, bundleIdentifier="example.app", versions=[v])
     apps = store.parse_source({"apps": [a]}, store.source(url, name))[1]
     return dict(url=url, name=name, identifier=name, apps=apps, news=[], at=100)
+
+
+class Names(unittest.TestCase):
+    def test_every_name_taken_from_a_module_is_there(self):
+        """A function taken out while something still calls it shows only once that runs (issue 124: 1.7.0 took out
+        crypto.aes_gcm_open, and no sign-in could end)."""
+        root, missing, seen = Path(app.__file__).parent, [], 0
+        for file in sorted(root.rglob("*.py")):
+            if file.name == "command.py":
+                continue        # runs as it is imported
+            name = ".".join(("baristore", *file.relative_to(root).with_suffix("").parts)).removesuffix(".__init__")
+            package = name if file.name == "__init__.py" else name.rpartition(".")[0]
+            tree = ast.parse(file.read_text("utf-8"))
+            own = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            own |= {n.arg for n in ast.walk(tree) if isinstance(n, ast.arg)}
+            here = {}
+            for n in ast.walk(tree):
+                if not isinstance(n, ast.ImportFrom) or not n.level:
+                    continue
+                source = importlib.import_module("." * n.level + (n.module or ""), package)
+                for x in n.names:
+                    if not hasattr(source, x.name):
+                        try:
+                            importlib.import_module(source.__name__ + "." + x.name)
+                        except ImportError:
+                            missing.append("%s:%d %s" % (name, n.lineno, x.name))
+                            continue
+                    if isinstance(getattr(source, x.name), types.ModuleType) and (x.asname or x.name) not in own:
+                        here[x.asname or x.name] = getattr(source, x.name)
+            for n in ast.walk(tree):
+                if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in here:
+                    seen += 1
+                    if not hasattr(here[n.value.id], n.attr):
+                        missing.append("%s:%d %s.%s" % (name, n.lineno, n.value.id, n.attr))
+        self.assertEqual(missing, [])
+        self.assertGreater(seen, 1000)
 
 
 class Changes(unittest.TestCase):
