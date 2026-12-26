@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "iOSによるアプリのインストールを待機中",
  "Finishing installation": "インストールを完了中",
  "Checking installation": "インストールを確認中",
+ "Installing on the Apple Watch": "Apple Watchにインストール中",
+ "Tap Trust on the Apple Watch": "Apple Watchで“信頼”をタップしてください",
+ "Its Apple Watch app was not installed.": "Apple Watch用のアプリはインストールされませんでした。",
+ "Unlock the watch and try again.": "Apple Watchのロックを解除して、もう一度お試しください。",
  "Downloaded {0} MB": "{0} MB ダウンロード済み",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "Appleにサインインできません（HTTP 503）。あとで再試行してください。",
  "Could not confirm installation. Check the device before retrying.": "インストールを確認できませんでした。再試行する前にデバイスを確認してください。",
@@ -1159,5 +1163,12 @@
  "Continue with an existing pairing file": "既存のペアリングファイルで続ける",
  "Import from SideStore": "SideStoreから読み込む",
  "The password it was exported with.": "書き出したときのパスワード。",
- "SideStore did not open. Is it installed?": "SideStoreが開きませんでした。インストールされていますか？"
+ "SideStore did not open. Is it installed?": "SideStoreが開きませんでした。インストールされていますか？",
+ "Install on Apple Watch": "Apple Watchにインストール",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Apple Watch Series 9、Ultra 2、SE 3以降が必要です。",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "App IDをより多く使用します。更新してもWatch上のAppは更新されません。7日ごとにAppをインストールし直してください。",
+ "No paired Apple Watch was found.": "ペアリング済みのApple Watchが見つかりませんでした。",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "このApple Watch AppにはSeries 9、Ultra 2、SE 3以降が必要です。",
+ "Install on Apple Watch needs more of them.": "「Apple Watchにインストール」にはさらに多く必要です。",
+ "For apps that have an Apple Watch app.": "Apple Watch AppがあるAppに適用されます。"
 }

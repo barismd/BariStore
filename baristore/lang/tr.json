@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "iOS’un uygulamayı yüklemesi bekleniyor",
  "Finishing installation": "Yükleme tamamlanıyor",
  "Checking installation": "Yükleme kontrol ediliyor",
+ "Installing on the Apple Watch": "Apple Watch'a yükleniyor",
+ "Tap Trust on the Apple Watch": "Apple Watch'ta Güven'e dokun",
+ "Its Apple Watch app was not installed.": "Apple Watch uygulaması yüklenmedi.",
+ "Unlock the watch and try again.": "Saatin kilidini aç ve tekrar dene.",
  "Downloaded {0} MB": "{0} MB indirildi",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "Apple ile giriş yapılamıyor (HTTP 503). Daha sonra tekrar dene.",
  "Could not confirm installation. Check the device before retrying.": "Kurulum doğrulanamadı. Tekrar denemeden önce cihazı kontrol et.",
@@ -1222,5 +1226,12 @@
  "Continue with an existing pairing file": "Hazır eşleme dosyasıyla devam et",
  "Import from SideStore": "SideStore'dan içe aktar",
  "The password it was exported with.": "Dosya dışa aktarılırken belirlenen parola.",
- "SideStore did not open. Is it installed?": "SideStore açılmadı. Yüklü mü?"
+ "SideStore did not open. Is it installed?": "SideStore açılmadı. Yüklü mü?",
+ "Install on Apple Watch": "Apple Watch'a yükle",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Apple Watch Series 9, Ultra 2, SE 3 veya daha yenisi gerekir.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "Daha fazla App ID kullanır. Yenileme saatteki uygulamayı yenilemez: uygulamayı 7 günde bir yeniden yükle.",
+ "No paired Apple Watch was found.": "Eşleşmiş bir Apple Watch bulunamadı.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "Apple Watch uygulaması için Series 9, Ultra 2, SE 3 veya daha yenisi gerekir.",
+ "Install on Apple Watch needs more of them.": "Apple Watch'a yükle seçeneği daha fazlasını gerektirir.",
+ "For apps that have an Apple Watch app.": "Apple Watch uygulaması olan uygulamalar için."
 }

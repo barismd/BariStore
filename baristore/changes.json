@@ -1,4 +1,54 @@
 {
+ "1.7.1": {
+  "en": [
+   "Fixes signing in and refreshing with an Apple ID: in 1.7.0 both could fail after Apple accepted them.",
+   "Installs an app's Apple Watch app on the watch, with a free Apple ID too: Install on Apple Watch, in the app's options (Series 9, Ultra 2, SE 3 or newer)."
+  ],
+  "es": [
+   "Corrige el inicio de sesión y la renovación con un ID de Apple: en la 1.7.0 ambos podían fallar después de que Apple los aceptara.",
+   "Instala en el reloj la app para Apple Watch de una app, también con un ID de Apple gratuito: Instalar en el Apple Watch, en las opciones de la app (Series 9, Ultra 2, SE 3 o posterior)."
+  ],
+  "pt": [
+   "Corrige o início de sessão e a renovação com um ID Apple: na 1.7.0 ambos podiam falhar depois de a Apple os aceitar.",
+   "Instala no relógio a app para Apple Watch de uma app, também com um ID Apple gratuito: Instalar no Apple Watch, nas opções da app (Series 9, Ultra 2, SE 3 ou mais recente)."
+  ],
+  "fr": [
+   "Corrige la connexion et le renouvellement avec un compte Apple : dans la 1.7.0, les deux pouvaient échouer après l’accord d’Apple.",
+   "Installe sur la montre l’app Apple Watch d’une app, même avec un compte Apple gratuit : Installer sur l’Apple Watch, dans les options de l’app (Series 9, Ultra 2, SE 3 ou plus récente)."
+  ],
+  "it": [
+   "Corregge l'accesso e il rinnovo con un Apple ID: nella 1.7.0 entrambi potevano fallire dopo l'approvazione di Apple.",
+   "Installa sull'orologio l'app per Apple Watch di un'app, anche con un Apple ID gratuito: Installa su Apple Watch, nelle opzioni dell'app (Series 9, Ultra 2, SE 3 o successivo)."
+  ],
+  "nl": [
+   "Herstelt inloggen en vernieuwen met een Apple ID: in 1.7.0 konden beide mislukken nadat Apple ze had goedgekeurd.",
+   "Installeert de Apple Watch-app van een app op het horloge, ook met een gratis Apple ID: Installeren op Apple Watch, in de opties van de app (Series 9, Ultra 2, SE 3 of nieuwer)."
+  ],
+  "tr": [
+   "Apple Kimliği ile giriş ve yenileme düzeltildi: 1.7.0'da ikisi de Apple onayladıktan sonra başarısız olabiliyordu.",
+   "Bir uygulamanın Apple Watch uygulamasını saate yükler, ücretsiz Apple Kimliği ile de: uygulamanın seçeneklerinde Apple Watch'a yükle (Series 9, Ultra 2, SE 3 veya daha yenisi)."
+  ],
+  "ru": [
+   "Исправлены вход и продление с Apple ID: в 1.7.0 они могли завершиться ошибкой уже после одобрения Apple.",
+   "Устанавливает на часы приложение Apple Watch, в том числе с бесплатным Apple ID: «Установить на Apple Watch» в параметрах приложения (Series 9, Ultra 2, SE 3 или новее)."
+  ],
+  "ar": [
+   "إصلاح تسجيل الدخول والتجديد بمعرف Apple: في الإصدار 1.7.0 كان كلاهما قد يفشل بعد قبول Apple.",
+   "يثبّت تطبيق Apple Watch الخاص بالتطبيق على الساعة، حتى بمعرف Apple مجاني: التثبيت على Apple Watch، في خيارات التطبيق (Series 9 أو Ultra 2 أو SE 3 أو أحدث)."
+  ],
+  "zh": [
+   "修复了使用 Apple ID 登录和刷新的问题：在 1.7.0 中，两者都可能在 Apple 通过后失败。",
+   "可将 App 的 Apple Watch App 安装到手表，免费 Apple ID 也可以：在该 App 的选项中打开“安装到 Apple Watch”（Series 9、Ultra 2、SE 3 或更新机型）。"
+  ],
+  "zh-Hant": [
+   "修正了使用 Apple ID 登入和重新整理的問題：在 1.7.0 中，兩者都可能在 Apple 通過後失敗。",
+   "可將 App 的 Apple Watch App 安裝到手錶，免費 Apple ID 也可以：在該 App 的選項中開啟「安裝到 Apple Watch」（Series 9、Ultra 2、SE 3 或更新機型）。"
+  ],
+  "ja": [
+   "Apple ID でのサインインと更新を修正しました。1.7.0 では、Apple が承認した後に失敗することがありました。",
+   "AppのApple Watch AppをWatchにインストールできます。無料のApple IDでも使えます。Appのオプションの「Apple Watchにインストール」（Series 9、Ultra 2、SE 3以降）。"
+  ]
+ },
  "1.7.0": {
   "en": [
    "Signing in works again where Apple refused it (-20970).",

@@ -1243,5 +1243,16 @@
  "Continue with an existing pairing file": "Continua con un file di abbinamento esistente",
  "Import from SideStore": "Importa da SideStore",
  "The password it was exported with.": "La password con cui è stato esportato.",
- "SideStore did not open. Is it installed?": "SideStore non si è aperto. È installato?"
+ "SideStore did not open. Is it installed?": "SideStore non si è aperto. È installato?",
+ "Installing on the Apple Watch": "Installazione su Apple Watch",
+ "Tap Trust on the Apple Watch": "Tocca Autorizza su Apple Watch",
+ "Its Apple Watch app was not installed.": "La sua app per Apple Watch non è stata installata.",
+ "Unlock the watch and try again.": "Sblocca l'orologio e riprova.",
+ "Install on Apple Watch": "Installa su Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Serve un Apple Watch Series 9, Ultra 2, SE 3 o successivo.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "Usa più App ID. L'aggiornamento della firma non la rinnova sull'orologio: installa di nuovo l'app ogni 7 giorni.",
+ "No paired Apple Watch was found.": "Non è stato trovato alcun Apple Watch abbinato.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "La sua app per Apple Watch richiede Series 9, Ultra 2, SE 3 o successivo.",
+ "Install on Apple Watch needs more of them.": "\"Installa su Apple Watch\" ne richiede di più.",
+ "For apps that have an Apple Watch app.": "Per le app che hanno un'app per Apple Watch."
 }

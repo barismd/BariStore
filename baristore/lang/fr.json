@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "En attente de l’installation de l’app par iOS",
  "Finishing installation": "Finalisation de l’installation",
  "Checking installation": "Vérification de l’installation",
+ "Installing on the Apple Watch": "Installation sur l’Apple Watch",
+ "Tap Trust on the Apple Watch": "Touchez Se fier sur l’Apple Watch",
+ "Its Apple Watch app was not installed.": "Son app Apple Watch n’a pas été installée.",
+ "Unlock the watch and try again.": "Déverrouillez la montre et réessayez.",
  "Downloaded {0} MB": "{0} Mo téléchargés",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "La connexion à Apple est indisponible (HTTP 503). Réessayez plus tard.",
  "Could not confirm installation. Check the device before retrying.": "Impossible de confirmer l’installation. Vérifiez l’appareil avant de réessayer.",
@@ -1222,5 +1226,12 @@
  "Continue with an existing pairing file": "Continuer avec un fichier de jumelage existant",
  "Import from SideStore": "Importer depuis SideStore",
  "The password it was exported with.": "Le mot de passe choisi lors de l’exportation.",
- "SideStore did not open. Is it installed?": "SideStore ne s’est pas ouvert. Est-il installé ?"
+ "SideStore did not open. Is it installed?": "SideStore ne s’est pas ouvert. Est-il installé ?",
+ "Install on Apple Watch": "Installer sur l’Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Nécessite une Apple Watch Series 9, Ultra 2, SE 3 ou plus récente.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "Utilise plus d’App ID. L’actualisation ne la renouvelle pas sur la montre : réinstallez l’app tous les 7 jours.",
+ "No paired Apple Watch was found.": "Aucune Apple Watch jumelée n’a été trouvée.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "Son app Apple Watch nécessite une Series 9, Ultra 2, SE 3 ou plus récente.",
+ "Install on Apple Watch needs more of them.": "« Installer sur l’Apple Watch » en demande davantage.",
+ "For apps that have an Apple Watch app.": "Pour les apps qui ont une app Apple Watch."
 }

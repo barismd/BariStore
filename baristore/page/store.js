@@ -153,10 +153,11 @@ function searched(q) {
 // ---------------------------------------------------------------- an app's page
 /** reuse_id: the App ID choice the user tapped (null: the first one, see idChoices); custom_id: one typed for
  *  Custom App ID; icon: a picture BariStore keeps for the app's icon ("": the app's own), icon_url to show it;
- *  main_profile: Use main profile (its extensions on the app's App ID and profile). */
+ *  main_profile: Use main profile (its extensions on the app's App ID and profile); watch_app: its Apple Watch app
+ *  goes on the paired watch. */
 function freshOpts() {
   return { remove_extensions: !!S.settings.remove_extensions, increased_memory: !!S.settings.increased_memory,
-           main_profile: mainProfileOn(), keep_id: S.settings.keep_id !== false, reuse_id: null, reuse_extensions: false,
+           main_profile: mainProfileOn(), watch_app: !!S.settings.watch_app, keep_id: S.settings.keep_id !== false, reuse_id: null, reuse_extensions: false,
            custom_id: "", icon: "",
            icon_url: "" };
 }
@@ -180,6 +181,7 @@ function copyDefaults(app, p) {
   o.increased_memory = !!(copy.options.increased_memory || copy.increased_memory);
   o.remove_extensions = !!copy.options.remove_extensions;
   o.main_profile = !!copy.options.main_profile;
+  o.watch_app = !!copy.options.watch_app;
   o.icon = copy.options.icon || "";
   o.icon_url = o.icon ? "custom:" + o.icon : "";
 }
@@ -373,6 +375,9 @@ function advancedHtml(app, p) {
       ${!S.setup.signed_in || info?.state === "ok" && !info.extensions ? "" : toggleRow("opt:main_profile", t("Use main profile"),
         t("Its extensions use the app's App ID and profile: one App ID for all. A few extensions may not work."),
         o.main_profile && !o.remove_extensions, o.remove_extensions, sq("idc", COLOURS.blue))}
+      ${!S.setup.signed_in || !info?.watch ? "" : toggleRow("opt:watch_app", t("Install on Apple Watch"),
+        watchNote(),
+        o.watch_app && !o.remove_extensions, o.remove_extensions, sq("watch", COLOURS.teal))}
       ${ours("rename", navRow("renameApp()", sq("idc", COLOURS.indigo), t("Rename App"), esc(o.rename || app.name)))}
       ${toggleRow("opt:increased_memory",t("Increased Memory Limit"),t("More memory for emulators and LiveContainer, where the device supports it."),
         o.increased_memory, !S.setup.signed_in && !S.setup.enterprise.some(c=>c.memory && c.expires*1000>Date.now()) && !o.increased_memory, sq("cpu",COLOURS.orange))}
@@ -385,12 +390,18 @@ function advancedHtml(app, p) {
         <button class="get" onclick="choosePageIcon()">${t("Choose")}</button></div>`)}</div>
     ${processorRows(p)}${appIds}</div>`;
 }
+/** What Install on Apple Watch takes, here and in Options › Install options. */
+function watchNote() {
+  return t("Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.")
+    + (freeTeam() ? " " + t("Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.") : "");
+}
 /** Advanced, closed: what it holds in one line. */
 function advancedSummary(app, p) {
   const parts = [signers().length > 1 ? t("Sign with") + "…" :
     S.setup.signed_in ? t("Apple ID") : S.setup.enterprise[0]?.team_name || ""];
   if (S.setup.signed_in) parts.push(idChoice(app, p.opts).title);
   if (p.opts.remove_extensions) parts.push(t("Remove extensions"));
+  else if (p.opts.watch_app && p.info?.watch) parts.push(t("Install on Apple Watch"));
   if (p.opts.increased_memory) parts.push(t("Increased Memory Limit"));
   if (p.opts.icon) parts.push(t("Your picture"));
   return parts.join(" · ");
@@ -538,7 +549,7 @@ function installOpts(app, p) {
     return null;
   }
   return { rename: o.rename || "", processors: installSelection(p), remove_extensions: o.remove_extensions, increased_memory: o.increased_memory, icon: o.icon,
-           main_profile: !!o.main_profile && !o.remove_extensions, keep_id: !!o.keep_id,
+           main_profile: !!o.main_profile && !o.remove_extensions, watch_app: !!o.watch_app && !o.remove_extensions, keep_id: !!o.keep_id,
            reuse_id: c?.custom ? "" : c?.id || "", custom_id: c?.custom ? o.custom_id.trim() : "",
            reuse_extensions: !!(o.reuse_extensions && extensionsToo(c, p)?.ok) };
 }
