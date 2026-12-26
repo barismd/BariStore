@@ -389,7 +389,14 @@ pairing is tried three times (a device restored from another one needs it).
   and `App.import_pairing` keeps it once the device took it. A lockdown file is refused, never converted. Below 26.4 the
   JIT disk image is the personalised one (`mounter.py`; its ticket is proven at Apple's server for A10 to A16 with a
   made-up ECID, the mounting is not). Execute Long Command is iOS 27's: below it the Shortcuts are Execute Command with
-  Open the app: Yes. Below 17.4 setup refuses.
+  Open the app: Yes. Below 17.4 setup refuses. A new pairing is still the first thing offered on iOS 27; a file that is
+  there already is a small link under it (owner).
+- **From SideStore** (`links.sidestore_url`, `App.ask_sidestore`): its certificate (Options › Apple certificates; the
+  Apple ID in use has to list it) and its pairing file (0.6.4 or newer; older ones do not read `urlname`), handed over by
+  SideStore opening a `baristore open sidestore …` link with a one-time key. Neither goes to the page or the log.
+- **Sign in again** is offered (a task's button, `SignInNeeded`) only when the saved sign-in is over: Apple ended it, or
+  servers that answer refuse its identity; never for a server, a network or an HTTP 503 (owner, 2026-12-26).
+- **No Telegram community** (issue 114; owner, 2026-12-26): no time to moderate one. Do not propose it.
 - **What's New** (issue 111): `changes.json` holds each version's news in every language, one plain sentence each: write
   it with every release, under the base version (its alphas show it too).
 - `baristore expiry [--json]` (issue 65) is all a widget can have: a-Shell gives scripts none.

@@ -185,7 +185,8 @@ VIEWS.pairing = () => {
     <div class="card ics" style="margin-top:22px">
       ${st.paired ? `<button class="li tap act" onclick="exportPairing()">${sq("share", COLOURS.blue)}<span class="grow t">${t("Export pairing file")}</span></button>` : ""}
       ${pairsByFile() ? "" : `<button class="li tap act" onclick="startPairing()">${sq("refresh", COLOURS.green)}<span class="grow t">${t("Pair again")}</span></button>`}
-      <button class="li tap act" onclick="choosePairingFile()">${sq("plus", COLOURS.indigo)}<span class="grow t">${t("Choose the pairing file")}</span></button></div>
+      <button class="li tap act" onclick="choosePairingFile()">${sq("plus", COLOURS.indigo)}<span class="grow t">${t("Choose the pairing file")}</span></button>
+      <button class="li tap act" onclick="fromSideStore('pairing')">${sq("bag", COLOURS.purple)}<span class="grow t">${t("Import from SideStore")}</span></button></div>
     ${pairsByFile() ? `${lab(t("Pair again"))}<div class="card" style="padding:0 10px">${pairingFileSteps()}</div>` : ""}`);
 };
 async function exportPairing() {
@@ -350,7 +351,8 @@ VIEWS.certs = (p) => {
     <div class="card ics" style="margin-top:22px">
       <button class="li tap act" onclick="act('export_certificate',{bscert:true})">${sq("share", COLOURS.blue)}<span class="grow t">${t("Export to BariStore on another device")}</span></button>
       <button class="li tap act" onclick="act('export_certificate')">${sq("share", COLOURS.indigo)}<span class="grow t">${t("Export BariStore's certificate")}</span></button>
-      <button class="li tap act" onclick="pickP12()">${sq("plus", COLOURS.green)}<span class="grow t">${t("Import a certificate")}</span></button></div>`);
+      <button class="li tap act" onclick="pickP12()">${sq("plus", COLOURS.green)}<span class="grow t">${t("Import a certificate")}</span></button>
+      <button class="li tap act" onclick="fromSideStore('certificate')">${sq("bag", COLOURS.purple)}<span class="grow t">${t("Import from SideStore")}</span></button></div>`);
 };
 /** Import: a .bscert or .p12 exported by BariStore on another device, and its password. Any file can be picked (iOS
  *  may not offer one whose kind it does not know): the store checks it. */
@@ -358,7 +360,7 @@ function pickP12() {
   pickFile("", (name, base64) => {
     let password = "";
     ask({ title: t("Import a certificate"), ok: t("Import"),
-      html: `<p class="ell b">${esc(name)}</p><p class="muted">${t("The password BariStore showed when it exported the file.")}</p>
+      html: `<p class="ell b">${esc(name)}</p><p class="muted">${t("The password it was exported with.")}</p>
         <input class="field" id="p12pass" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${t("Password")}">`,
       check: () => { password = ($("#p12pass")?.value || "").trim(); if (!password) toast("Enter the file's password.", true); return !!password; },
       run: () => actShown("import_certificate", { base64, password }) });

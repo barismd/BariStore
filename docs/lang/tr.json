@@ -15,7 +15,7 @@
  "App": "Uygulama",
  "My Apps": "Uygulamalarım",
  "No computer": "Bilgisayar gerekmez",
- "Everything happens on the device.": "Tüm işlemler aygıtınızda yapılır.",
+ "On iOS 27 and later, everything happens on the device.": "iOS 27 ve sonrasında her şey aygıtta olur.",
  "Free Apple ID": "Ücretsiz Apple Kimliği",
  "None of your 3 app slots used.": "BariStore uygulama kotanızdan yer kullanmaz.",
  "Seconds to refresh": "İmzaları yenileyin",
@@ -31,7 +31,7 @@
  "iPhone and iPad, one Apple ID": "iPhone ve iPad, tek Apple Kimliği",
  "Export the certificate on one, import it on the other.": "Sertifikayı birinde dışa aktarın, diğerinde içe aktarın.",
  "Works with your other tools": "Diğer araçlarınızla çalışır",
- "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate.": "SideStore, AltStore, LiveContainer ve StikDebug eşleme dosyasını veya sertifikayı alır.",
+ "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate; BariStore also imports them from SideStore.": "SideStore, AltStore, LiveContainer ve StikDebug eşleme dosyasını veya sertifikayı alır; BariStore bunları SideStore'dan içe de aktarır.",
  "In your language": "Kendi dilinizde",
  "Help from the store": "Mağazanın içinden yardım",
  "A few minutes, once.": "Birkaç dakika, bir kez.",
@@ -147,5 +147,9 @@
  "<b>No BariStore account</b>Optional providers handle sign-in on their own websites.": "<b>BariStore hesabı gerekmez</b>İsteğe bağlı sağlayıcılarda oturum açma işlemi kendi sitelerinde yapılır.",
  "<b>Review module permissions</b>Modules cannot read your Apple ID, signing keys or pairing file. Check proposed changes before signing.": "<b>Modül izinlerini inceleyin</b>Modüller Apple Kimliğinizi, imzalama anahtarlarınızı ve eşleme dosyanızı okuyamaz. İmzalamadan önce değişiklikleri inceleyin.",
  "<b>You choose who receives files</b>Each module request to send a certificate or pairing file needs your approval. Only choose an app you trust.": "<b>Alıcıyı siz seçersiniz</b>Modüllerin her sertifika veya eşleme dosyası gönderme isteği için onayınız gerekir. Yalnızca güvendiğiniz bir uygulamayı seçin.",
- "Menu": "Menü"
+ "Menu": "Menü",
+ "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "iOS 27'den eski sürümlerde, bilgisayarda bir kez yapılan eşleme dosyasını içe aktarın. <a href=\"#pairing-file\">Nasıl yapılır?</a>",
+ "How do I install it below iOS 27?": "iOS 27'den eski sürümlere nasıl kurulur?",
+ "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Bilgisayarda <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> uygulamasını indirin, aygıtı kabloyla bağlayın, Remote pairing'i seçin, Create, sonra Save to file düğmesine tıklayın. Dosyayı aygıta gönderin ve BariStore eşleme isteyince seçin. SideStore veya StikDebug'daki remote pairing dosyası da olur.",
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27'den eski sürümlerde Execute Command'i Open the app: Yes ile kullanın, Bildirim Göster'i eklemeyin."
 }

@@ -15,7 +15,7 @@
  "App": "App",
  "My Apps": "我的 App",
  "No computer": "無需電腦",
- "Everything happens on the device.": "一切都在裝置上完成。",
+ "On iOS 27 and later, everything happens on the device.": "在 iOS 27 及更高版本上，一切都在裝置上完成。",
  "Free Apple ID": "免費 Apple ID",
  "None of your 3 app slots used.": "不佔用你的 3 個 App 名額。",
  "Seconds to refresh": "幾秒完成重新整理",
@@ -31,7 +31,7 @@
  "iPhone and iPad, one Apple ID": "iPhone 和 iPad，一個 Apple ID",
  "Export the certificate on one, import it on the other.": "在一台裝置上匯出憑證，在另一台上匯入。",
  "Works with your other tools": "與你的其他工具配合使用",
- "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate.": "SideStore、AltStore、LiveContainer 和 StikDebug 可取得配對檔案或憑證。",
+ "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate; BariStore also imports them from SideStore.": "SideStore、AltStore、LiveContainer 和 StikDebug 可取得配對檔案或憑證；BariStore 也可從 SideStore 匯入它們。",
  "In your language": "使用你的語言",
  "Help from the store": "商店內的幫助",
  "A few minutes, once.": "幾分鐘，只需一次。",
@@ -147,5 +147,9 @@
  "<b>No BariStore account</b>Optional providers handle sign-in on their own websites.": "<b>無需 BariStore 帳號</b>選用服務的登入程序在供應商網站上完成。",
  "<b>Review module permissions</b>Modules cannot read your Apple ID, signing keys or pairing file. Check proposed changes before signing.": "<b>檢查模組權限</b>模組無法讀取你的 Apple ID、簽署金鑰或配對檔案。簽署前請查看變更。",
  "<b>You choose who receives files</b>Each module request to send a certificate or pairing file needs your approval. Only choose an app you trust.": "<b>由你選擇接收方</b>模組每次要求傳送憑證或配對檔案時都需要你的許可。請只選擇可信任的 App。",
- "Menu": "選單"
+ "Menu": "選單",
+ "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "iOS 27 之前，請匯入在電腦上製作一次的配對檔案。 <a href=\"#pairing-file\">製作方式</a>",
+ "How do I install it below iOS 27?": "iOS 27 之前如何安裝？",
+ "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "在電腦上下載 <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a>，用傳輸線連接裝置，選擇 Remote pairing、Create，然後選擇 Save to file。將檔案傳送到裝置，並在 BariStore 要求配對時選擇它。SideStore 或 StikDebug 的 remote pairing 檔案也可以。",
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27 之前，請使用 Execute Command 並設為 Open the app: Yes，不要加入顯示通知。"
 }

@@ -157,8 +157,9 @@ details.feat p { padding-inline-start: 62px; margin-top: -4px; }
 /* Install */
 .need { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .need span { background: var(--card); border-radius: 9px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
-.elsewhere { display: none; margin-top: 16px; padding: 12px 16px; border-radius: 16px; background: var(--soft); color: var(--acc); font-size: 15px; }
-.not-ios .elsewhere { display: block; }
+.elsewhere, .older { margin-top: 16px; padding: 12px 16px; border-radius: 16px; background: var(--soft); color: var(--acc); font-size: 15px; }
+.older a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html:not(.not-ios) .elsewhere { display: none; }
 .steps { list-style: none; margin: 24px 0 0; padding: 0; counter-reset: s; }
 .steps > li { counter-increment: s; position: relative; padding: 20px; padding-inline-start: 68px; }
 .steps > li + li::before { content: ""; position: absolute; top: 0; inset-inline-start: 68px; inset-inline-end: 0; height: .5px; background: var(--line); }
@@ -396,7 +397,7 @@ section > :not(.head) { grid-column:2; min-width:0; }
 </div>
 <div class="wrap">
   <div class="card facts">
-    <div><span class="sq" style="background:#0A84FF"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg></span><b data-t>No computer</b><p data-t>Everything happens on the device.</p></div>
+    <div><span class="sq" style="background:#0A84FF"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg></span><b data-t>No computer</b><p data-t>On iOS 27 and later, everything happens on the device.</p></div>
     <div><span class="sq" style="background:#30B158"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 14v6M14 17h6"/></svg></span><b data-t>Free Apple ID</b><p data-t>None of your 3 app slots used.</p></div>
     <div><span class="sq" style="background:#FF9500"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></span><b data-t>Seconds to refresh</b><p data-t>Apps keep their data.</p></div>
     <div><span class="sq" style="background:#F2B300"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><b data-t>JIT in one tap</b><p data-t>For emulators and more.</p></div>
@@ -408,6 +409,7 @@ section > :not(.head) { grid-column:2; min-width:0; }
       <p data-t>A few minutes, once.</p>
     </div>
     <div class="need"><span data-t>iPhone or iPad, iOS 17.4 or newer</span><span>Wi-Fi</span><span data-t>A free Apple ID or a certificate</span></div>
+    <p class="older" data-t>Below iOS 27, import a pairing file made once on a computer. <a href="#pairing-file">How to make it</a></p>
     <p class="elsewhere" data-t>Open this page on your iPhone or iPad: BariStore is installed there.</p>
     <div class="quick"><a href="#migration" data-t>I use BariStore in Open Minis or rootshell.</a>
       <a href="links.html" data-t>Create a link</a></div>
@@ -500,7 +502,7 @@ section > :not(.head) { grid-column:2; min-width:0; }
       </div>
       <div class="card">
         <details class="feat"><summary><span class="sq" style="background:#30A8C2"><svg viewBox="0 0 24 24"><path d="M9 7H6a4 4 0 0 0 0 8h3M15 7h3a4 4 0 0 1 0 8h-3M8 11h8"/></svg></span><h3 data-t>Works with your other tools</h3></summary>
-          <p data-t>SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate.</p></details>
+          <p data-t>SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate; BariStore also imports them from SideStore.</p></details>
         <details class="feat"><summary><span class="sq" style="background:#15337F"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/></svg></span><h3 data-t>In your language</h3></summary>
           <p data-t>The store and this page speak English, Spanish, Portuguese, French, Italian, Dutch, Turkish, Russian, Arabic, Chinese (Simplified and Traditional) and Japanese.</p></details>
         <details class="feat"><summary><span class="sq" style="background:#FF3B30"><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.3 7.6L3 21l1.4-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M12 8v4M12 15.5h.01"/></svg></span><h3 data-t>Help from the store</h3></summary>
@@ -542,6 +544,7 @@ section > :not(.head) { grid-column:2; min-width:0; }
         <li data-t>Execute Long Command: <code>baristore refresh</code></li>
         <li data-t>Show Notification: the result of Execute Long Command</li>
         </ol>
+        <p data-t>Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.</p>
         <div class="links"><a class="btn small" href="shortcuts://" data-t>Open Shortcuts</a>
           <a class="btn small quiet" href="https://github.com/barismd/BariStore/blob/main/docs/shortcut.md#refresh-all" data-t>Full guide</a></div>
       </div>
@@ -587,6 +590,8 @@ section > :not(.head) { grid-column:2; min-width:0; }
       <div>
         <h2 data-t>Questions</h2>
         <div class="faq card">
+          <details id="pairing-file"><summary data-t>How do I install it below iOS 27?</summary>
+            <p data-t>Get <a href="https://github.com/jkcoxson/idevice_pair">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.</p></details>
           <details><summary data-t>Do apps still expire after 7 days?</summary>
             <p data-t>Yes, on a free Apple ID. Refresh all renews every app in seconds and keeps its data; the <a href="#shortcuts" data-sc-go="refresh">Refresh all Shortcut</a> can do it every day by itself.</p></details>
           <details><summary data-t>How many apps can I install?</summary>
@@ -715,8 +720,9 @@ document.querySelector(".seg").addEventListener("keydown", e => {
   showShot(shot + ((e.key === "ArrowRight") === (document.dir !== "rtl") ? 1 : -1));
   segs[shot].focus();
 });
-document.querySelector('a[href="#migration"]').addEventListener("click", () => {
-  document.getElementById("migration").open = true;
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href="#migration"], a[href="#pairing-file"]');
+  if (a) document.querySelector(a.hash).open = true;
 });
 const phone = document.getElementById("phone");
 let x0 = null;

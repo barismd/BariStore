@@ -250,7 +250,6 @@
  "The .p12's password": "Le mot de passe du .p12",
  "Use it": "L’utiliser",
  "Import a certificate": "Importer un certificat",
- "The password BariStore showed when it exported the file.": "Le mot de passe que BariStore a affiché lors de l’export du fichier.",
  "Import": "Importer",
  "Revoke {0}?": "Révoquer {0} ?",
  "Apps signed with it stop opening until they are installed again.": "Les apps signées avec ne s’ouvrent plus tant qu’elles ne sont pas réinstallées.",
@@ -1255,5 +1254,9 @@
  "This is a lockdown pairing file. BariStore needs a remote pairing file.": "C’est un fichier de jumelage lockdown. BariStore a besoin d’un fichier remote pairing.",
  "The device does not accept this pairing file. Make a new one.": "L’appareil n’accepte pas ce fichier de jumelage. Créez-en un nouveau.",
  "Below iOS 27, pairing needs a pairing file.": "Avant iOS 27, le jumelage nécessite un fichier de jumelage.",
- "The developer disk image does not support this device.": "L’image disque développeur ne prend pas en charge cet appareil."
+ "The developer disk image does not support this device.": "L’image disque développeur ne prend pas en charge cet appareil.",
+ "Continue with an existing pairing file": "Continuer avec un fichier de jumelage existant",
+ "Import from SideStore": "Importer depuis SideStore",
+ "The password it was exported with.": "Le mot de passe choisi lors de l’exportation.",
+ "SideStore did not open. Is it installed?": "SideStore ne s’est pas ouvert. Est-il installé ?"
 }

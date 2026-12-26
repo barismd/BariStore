@@ -250,7 +250,6 @@
  "The .p12's password": "كلمة سر ملف ‎.p12",
  "Use it": "استخدامها",
  "Import a certificate": "استيراد شهادة",
- "The password BariStore showed when it exported the file.": "كلمة السر التي عرضها BariStore عند تصدير الملف.",
  "Import": "استيراد",
  "Revoke {0}?": "إبطال {0}؟",
  "Apps signed with it stop opening until they are installed again.": "تتوقف التطبيقات الموقّعة بها عن الفتح حتى تُثبَّت مرة أخرى.",
@@ -1299,5 +1298,9 @@
  "This is a lockdown pairing file. BariStore needs a remote pairing file.": "هذا ملف إقران من نوع lockdown. يحتاج BariStore إلى ملف remote pairing.",
  "The device does not accept this pairing file. Make a new one.": "لا يقبل الجهاز ملف الإقران هذا. أنشئ ملفًا جديدًا.",
  "Below iOS 27, pairing needs a pairing file.": "قبل iOS 27، يحتاج الإقران إلى ملف إقران.",
- "The developer disk image does not support this device.": "صورة قرص المطور لا تدعم هذا الجهاز."
+ "The developer disk image does not support this device.": "صورة قرص المطور لا تدعم هذا الجهاز.",
+ "Continue with an existing pairing file": "المتابعة بملف إقران موجود",
+ "Import from SideStore": "استيراد من SideStore",
+ "The password it was exported with.": "كلمة السر التي صُدّر بها الملف.",
+ "SideStore did not open. Is it installed?": "لم يُفتح SideStore. هل هو مثبّت؟"
 }

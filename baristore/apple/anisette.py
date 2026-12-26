@@ -345,11 +345,16 @@ class Anisette:
         """Fresh headers, provisioning first when needed. With `sim`, the
         server first applies the resync data GrandSlam sent with an hsc 434."""
         refresh_routes()
+        forgotten = False
         for _ in range(3):
             if self.adi_pb is None:
                 if self.server not in routes(self.server):
                     raise IdentityLost("%s made the identity and is no longer used" % self.server)
-                self._provision(gs)
+                try:
+                    self._provision(gs)
+                except RuntimeError as e:
+                    # The identity a saved sign-in was made with is gone, whatever keeps a new one from being made.
+                    raise (IdentityLost(str(e)) if forgotten else e) from e
             body = {"identifier": base64.b64encode(self.keychain_id).decode(),
                     "adi_pb": base64.b64encode(self.adi_pb).decode()}
             if sim is not None:
@@ -362,9 +367,10 @@ class Anisette:
             log("anisette: %s get_headers: %s" % (self.server, message))
             if "-45061" in message:
                 self.forget()
+                forgotten = True
                 continue
             raise RuntimeError("anisette server refused: %s" % message)
-        raise RuntimeError("anisette provisioning kept failing")
+        raise IdentityLost("anisette provisioning kept failing")
 
     def _ask(self, client, body):
         """The reply of the server that answered last, else of the identity's

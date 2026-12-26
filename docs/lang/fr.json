@@ -15,7 +15,7 @@
  "App": "App",
  "My Apps": "Mes apps",
  "No computer": "Sans ordinateur",
- "Everything happens on the device.": "Tout se passe sur l’appareil.",
+ "On iOS 27 and later, everything happens on the device.": "Avec iOS 27 et ultérieur, tout se passe sur l’appareil.",
  "Free Apple ID": "Identifiant Apple gratuit",
  "None of your 3 app slots used.": "Aucune de vos 3 places d’app n’est utilisée.",
  "Seconds to refresh": "Quelques secondes pour renouveler",
@@ -31,7 +31,7 @@
  "iPhone and iPad, one Apple ID": "iPhone et iPad, un seul identifiant Apple",
  "Export the certificate on one, import it on the other.": "Exportez le certificat sur l’un, importez-le sur l’autre.",
  "Works with your other tools": "Fonctionne avec vos autres outils",
- "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate.": "SideStore, AltStore, LiveContainer et StikDebug reçoivent le fichier de jumelage ou le certificat.",
+ "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate; BariStore also imports them from SideStore.": "SideStore, AltStore, LiveContainer et StikDebug reçoivent le fichier de jumelage ou le certificat ; BariStore les importe aussi depuis SideStore.",
  "In your language": "Dans votre langue",
  "Help from the store": "De l’aide dans la boutique",
  "A few minutes, once.": "Quelques minutes, une seule fois.",
@@ -147,5 +147,9 @@
  "<b>No BariStore account</b>Optional providers handle sign-in on their own websites.": "<b>Sans compte BariStore</b>La connexion aux services facultatifs se fait sur leur site.",
  "<b>Review module permissions</b>Modules cannot read your Apple ID, signing keys or pairing file. Check proposed changes before signing.": "<b>Vérifiez les autorisations</b>Les modules ne peuvent lire ni votre identifiant Apple, ni vos clés de signature, ni votre fichier de jumelage. Vérifiez les modifications avant la signature.",
  "<b>You choose who receives files</b>Each module request to send a certificate or pairing file needs your approval. Only choose an app you trust.": "<b>Choisissez le destinataire</b>Chaque envoi de certificat ou de fichier de jumelage demandé par un module exige votre accord. Choisissez une app de confiance.",
- "Menu": "Menu"
+ "Menu": "Menu",
+ "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "Avant iOS 27, importez un fichier de jumelage créé une fois sur un ordinateur. <a href=\"#pairing-file\">Comment le créer</a>",
+ "How do I install it below iOS 27?": "Comment l’installer avant iOS 27 ?",
+ "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Téléchargez <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> sur un ordinateur, connectez l’appareil par câble, choisissez Remote pairing, Create, puis Save to file. Envoyez le fichier à l’appareil et choisissez-le quand BariStore demande le jumelage. Un fichier remote pairing de SideStore ou StikDebug convient aussi.",
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "Avant iOS 27, utilisez Execute Command avec Open the app: Yes, sans Afficher la notification."
 }

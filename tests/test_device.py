@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import helpers  # noqa: E402,F401  (a scratch BARISTORE_HOME)
 import mock_pairing_device  # noqa: E402
-from baristore import awake, crypto  # noqa: E402
+from baristore import app as app_mod, awake, crypto  # noqa: E402
 from baristore.device import jit, mounter, rppairing, services, session, tls_psk, xpc  # noqa: E402
 from baristore.pairing import flow, identity, tlv8  # noqa: E402
 
@@ -636,6 +636,22 @@ class OldDiskImage(unittest.TestCase):
         for version, old in (("17.4", True), ("18.7.2", True), ("26", True), ("26.3.1", True), ("26.4", False),
                              ("27.2.1", False), ("", False), (None, False), ("?", False)):
             self.assertEqual(mounter.needed(version), old, version)
+
+    def test_what_jit_takes_on_each_ios(self):
+        """The image and the way into the app, from iOS 17.4 on: attach and detach wherever there is no TXM, whatever
+        the app asks for; TXM came with iOS 26, the cryptex with 26.4."""
+        old, new = mounter.IMAGE, jit.CRYPTEX
+        for product, version, image, way in (
+                ("iPhone12,1", "17.4", old, jit.DETACH), ("iPhone16,1", "17.7.2", old, jit.DETACH),
+                ("iPhone17,1", "18.7.3", old, jit.DETACH), ("iPad16,3", "18.6", old, jit.DETACH),
+                ("iPhone12,1", "26.0", old, jit.DETACH), ("iPhone16,1", "26.3.1", old, jit.UNIVERSAL_JS),
+                ("iPhone12,1", "26.4", new, jit.DETACH), ("iPhone16,1", "26.5", new, jit.UNIVERSAL_JS),
+                ("iPhone12,1", "27.0", new, jit.UNIVERSAL_JS)):
+            with self.subTest(product=product, version=version):
+                a = app_mod.App()
+                a.facts = {"ProductType": product, "OSVersion": version}
+                self.assertIs(a.disk_image(), image)
+                self.assertEqual(jit.choose("MeloNX", "x.melonx", ["universal"], a.facts), way)
 
     def test_signed_and_mounted(self):
         device, sent = ImageMounter(), []

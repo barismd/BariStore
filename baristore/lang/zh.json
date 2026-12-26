@@ -250,7 +250,6 @@
  "The .p12's password": ".p12 的密码",
  "Use it": "使用",
  "Import a certificate": "导入证书",
- "The password BariStore showed when it exported the file.": "BariStore 导出该文件时显示的密码。",
  "Import": "导入",
  "Revoke {0}?": "吊销“{0}”？",
  "Apps signed with it stop opening until they are installed again.": "用它签名的 App 将无法打开，直到重新安装。",
@@ -1192,5 +1191,9 @@
  "This is a lockdown pairing file. BariStore needs a remote pairing file.": "这是 lockdown 配对文件。BariStore 需要 remote pairing 文件。",
  "The device does not accept this pairing file. Make a new one.": "设备不接受此配对文件。请重新制作一个。",
  "Below iOS 27, pairing needs a pairing file.": "iOS 27 之前，配对需要配对文件。",
- "The developer disk image does not support this device.": "开发者磁盘映像不支持这台设备。"
+ "The developer disk image does not support this device.": "开发者磁盘映像不支持这台设备。",
+ "Continue with an existing pairing file": "使用已有的配对文件继续",
+ "Import from SideStore": "从 SideStore 导入",
+ "The password it was exported with.": "导出时使用的密码。",
+ "SideStore did not open. Is it installed?": "SideStore 未打开。是否已安装？"
 }

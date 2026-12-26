@@ -886,6 +886,8 @@ def resume():
             raise SignInLost(str(e)) from e
     gs = GrandSlam(server, adv, claim)
     if not account.token_fresh():
+        if gs.anisette.adi_pb is None:
+            raise SignInLost("the identity it was made with is gone")
         try:
             try:
                 app_token(gs, account)

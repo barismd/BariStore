@@ -15,7 +15,7 @@
  "App": "App",
  "My Apps": "Mijn apps",
  "No computer": "Geen computer",
- "Everything happens on the device.": "Alles gebeurt op het apparaat.",
+ "On iOS 27 and later, everything happens on the device.": "Vanaf iOS 27 gebeurt alles op het apparaat.",
  "Free Apple ID": "Gratis Apple ID",
  "None of your 3 app slots used.": "Geen van je 3 appplekken wordt gebruikt.",
  "Seconds to refresh": "In seconden vernieuwd",
@@ -31,7 +31,7 @@
  "iPhone and iPad, one Apple ID": "iPhone en iPad, één Apple ID",
  "Export the certificate on one, import it on the other.": "Exporteer het certificaat op het ene apparaat en importeer het op het andere.",
  "Works with your other tools": "Werkt met je andere tools",
- "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate.": "SideStore, AltStore, LiveContainer en StikDebug krijgen het koppelbestand of het certificaat.",
+ "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate; BariStore also imports them from SideStore.": "SideStore, AltStore, LiveContainer en StikDebug krijgen het koppelbestand of het certificaat; BariStore importeert ze ook uit SideStore.",
  "In your language": "In je eigen taal",
  "Help from the store": "Hulp vanuit de winkel",
  "A few minutes, once.": "Een paar minuten, één keer.",
@@ -147,5 +147,9 @@
  "<b>No BariStore account</b>Optional providers handle sign-in on their own websites.": "<b>Geen BariStore-account</b>Optionele aanbieders regelen het inloggen op hun eigen website.",
  "<b>Review module permissions</b>Modules cannot read your Apple ID, signing keys or pairing file. Check proposed changes before signing.": "<b>Bekijk de bevoegdheden van modules</b>Modules kunnen je Apple ID, ondertekeningssleutels of koppelbestand niet lezen. Controleer voorgestelde wijzigingen voordat je ondertekent.",
  "<b>You choose who receives files</b>Each module request to send a certificate or pairing file needs your approval. Only choose an app you trust.": "<b>Jij kiest wie bestanden ontvangt</b>Elk verzoek van een module om een certificaat of koppelbestand te versturen vereist je goedkeuring. Kies alleen een app die je vertrouwt.",
- "Menu": "Menu"
+ "Menu": "Menu",
+ "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "Vóór iOS 27 importeer je een koppelbestand dat één keer op een computer is gemaakt. <a href=\"#pairing-file\">Zo maak je het</a>",
+ "How do I install it below iOS 27?": "Hoe installeer ik het vóór iOS 27?",
+ "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Download <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> op een computer, sluit het apparaat aan met een kabel, kies Remote pairing, Create en dan Save to file. Stuur het bestand naar het apparaat en kies het wanneer BariStore om koppelen vraagt. Een remote pairing-bestand van SideStore of StikDebug werkt ook.",
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "Gebruik vóór iOS 27 Execute Command met Open the app: Yes en laat Toon melding weg."
 }

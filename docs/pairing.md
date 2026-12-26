@@ -247,7 +247,10 @@ pair-verify, the TCP tunnel with TLS-PSK), so there a computer makes the same fi
 3. Send the file to the device (AirDrop, iCloud Drive…) and choose it in BariStore: the pairing step of setup, or
    Options › Pairing.
 
-A file StikDebug or SideStore already uses works too, when it is of this kind. A *lockdown* file (with `HostID` and
+A file StikDebug or SideStore already uses works too, when it is of this kind, on iOS 27 as well (setup's **Continue
+with an existing pairing file**). **Import from SideStore** (0.6.4 or newer) opens SideStore, which hands its file over
+and opens BariStore again (`links.sidestore_url`; `App.from_sidestore` takes one answer, to its own question, within 10
+minutes). A *lockdown* file (with `HostID` and
 `DeviceCertificate`) is of another one and is refused (`flow.read_file`). BariStore keeps the file only once the device
 took it (`App.import_pairing`). It is lost when the device is erased, its
 pairings are reset or its passcode is removed: make a new one then. Below iOS 17.4 the

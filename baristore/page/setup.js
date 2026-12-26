@@ -20,6 +20,14 @@ async function setLanguage(code) {
   const r = await saved;
   if (!r.ok) toast(r.message, true);
 }
+/** SideStore hands over its certificate (it asks first) or its pairing file, and opens BariStore again with it. */
+const fromSideStore = (what) => actShown("sidestore", { what });
+/** A pairing file that is there already stands for pairing in Settings. */
+function readyPairing() {
+  modulePick(t("Pairing file"), [
+    { name: t("Choose the pairing file"), icon: sq("plus", COLOURS.indigo), run: choosePairingFile },
+    { name: t("Import from SideStore"), note: "SideStore 0.6.4+", icon: sq("bag", COLOURS.purple), run: () => fromSideStore("pairing") }]);
+}
 /** Whether the device's iOS, when BariStore could read it, is below `major.minor` (a version read without its minor is
  *  not). Below 17.4 there is no way to it; below 27 its Settings pairs with no app: a computer makes the file. */
 function iosBelow(major, minor) {
@@ -106,14 +114,16 @@ VIEWS.setup = () => {
     body = `<h1>${t("Pair this device")}</h1>
       <p class="lead">${t("Below iOS 27, a computer makes the pairing file, once.")}</p>
       <div style="margin-top:20px">${pairingFileSteps()}</div>
-      <div class="end"><button class="btn" onclick="choosePairingFile()">${ic("link")}${t("Choose the pairing file")}</button>${again}</div>`;
+      <div class="end"><button class="btn" onclick="choosePairingFile()">${ic("link")}${t("Choose the pairing file")}</button>
+        <button class="textbtn" onclick="fromSideStore('pairing')">${t("Import from SideStore")}</button>${again}</div>`;
   } else if (step === 2) {
     body = `<h1>${t("Pair this device")}</h1>
       <p class="lead">${t("Enable Developer Mode in {0}. After a restart, run <b>baristore</b> in {1} and pair again.", t("Settings › Privacy & Security › Developer Mode"), APP)}</p>
       <details><summary>${t("Developer Mode missing?")}</summary>
         <p>${t("Start pairing to reveal it. The floating window shows the code.")} ${t("If the floating window pauses, tap its play button.")}</p></details>
       ${settingsDrawing()}
-      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>${again}</div>`;
+      <div class="end"><button class="btn" onclick="startPairing()">${ic("link")}${t("Start pairing")}</button>
+        <button class="textbtn" onclick="readyPairing()">${t("Continue with an existing pairing file")}</button>${again}</div>`;
   } else if (step === 3) {
     body = `<h1>${t("Apple ID")}</h1>
       <p class="lead">${t("Sign in with your Apple ID. A free one is enough.")}</p>

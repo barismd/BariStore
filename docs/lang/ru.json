@@ -15,7 +15,7 @@
  "App": "Приложение",
  "My Apps": "Мои приложения",
  "No computer": "Без компьютера",
- "Everything happens on the device.": "Все происходит на устройстве.",
+ "On iOS 27 and later, everything happens on the device.": "На iOS 27 и новее все происходит на самом устройстве.",
  "Free Apple ID": "Бесплатный Apple ID",
  "None of your 3 app slots used.": "Ни одно из 3 мест для приложений не занято.",
  "Seconds to refresh": "Продление за секунды",
@@ -31,7 +31,7 @@
  "iPhone and iPad, one Apple ID": "iPhone и iPad, один Apple ID",
  "Export the certificate on one, import it on the other.": "Экспортируйте сертификат на одном и импортируйте на другом.",
  "Works with your other tools": "Работает с другими вашими инструментами",
- "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate.": "SideStore, AltStore, LiveContainer и StikDebug получают файл сопряжения или сертификат.",
+ "SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the certificate; BariStore also imports them from SideStore.": "SideStore, AltStore, LiveContainer и StikDebug получают файл сопряжения или сертификат; BariStore также импортирует их из SideStore.",
  "In your language": "На вашем языке",
  "Help from the store": "Помощь в магазине",
  "A few minutes, once.": "Несколько минут, один раз.",
@@ -147,5 +147,9 @@
  "<b>No BariStore account</b>Optional providers handle sign-in on their own websites.": "<b>Без аккаунта BariStore</b>Вход в сторонние сервисы выполняется на их сайтах.",
  "<b>Review module permissions</b>Modules cannot read your Apple ID, signing keys or pairing file. Check proposed changes before signing.": "<b>Проверьте разрешения</b>Модули не могут читать ваш Apple ID, ключи подписи или файл сопряжения. Проверьте изменения перед подписью.",
  "<b>You choose who receives files</b>Each module request to send a certificate or pairing file needs your approval. Only choose an app you trust.": "<b>Вы выбираете получателя</b>Каждый запрос модуля на отправку сертификата или файла сопряжения требует подтверждения. Выбирайте только надёжные приложения.",
- "Menu": "Меню"
+ "Menu": "Меню",
+ "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "До iOS 27 импортируйте файл сопряжения, один раз созданный на компьютере. <a href=\"#pairing-file\">Как его создать</a>",
+ "How do I install it below iOS 27?": "Как установить до iOS 27?",
+ "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Скачайте <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> на компьютер, подключите устройство кабелем, выберите Remote pairing, Create, затем Save to file. Отправьте файл на устройство и выберите его, когда BariStore попросит о сопряжении. Подойдет и файл remote pairing из SideStore или StikDebug.",
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "До iOS 27 используйте Execute Command с Open the app: Yes, без показа уведомления."
 }

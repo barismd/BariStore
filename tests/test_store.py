@@ -2303,6 +2303,41 @@ class MobileData(NetCase):
             a.pair()
         self.assertEqual(str(e.exception), "Pairing needs Wi-Fi. Join Wi-Fi and try again.")
 
+    def test_what_sidestore_hands_over_is_taken_once(self):
+        """Only the answer to BariStore's own question, and nothing of it on the page or in the log."""
+        a, opened, tasks, ok = self.app, [], [], [True]
+        a.open_app = lambda url: opened.append(url) or ok[0]
+        a.spawn = lambda title, retry, job, renew=True: tasks.append((title, retry, job)) or True
+        a.import_certificate = lambda data, password: (data, password)
+        a.import_pairing = lambda data: data
+        link = lambda what, key: {"kind": "sidestore", "parts": [what, key, "c2VjcmV0", "12AB"]}
+        with self.assertRaisesRegex(app_mod.TaskError, "Sign in to Apple first"):
+            a.ask_sidestore("certificate")
+        a.team = lambda: "team"
+        lines = []
+        self.addCleanup(setattr, app_mod, "log", app_mod.log)
+        app_mod.log = lines.append
+        for what, title, got in (("certificate", "Importing a certificate", ("c2VjcmV0", "12AB")), ("pairing", "Pairing", b"secret")):
+            a.ask_sidestore(what)
+            self.assertTrue(opened[-1].startswith("sidestore://%s?" % what))
+            key = a.sidestore[1]
+            self.assertIsNone(a.open_link(link(what, key)))
+            self.assertIsNone(a.i["link"])
+            self.assertEqual((tasks[-1][0], tasks[-1][1], tasks[-1][2](a)), (title, None, got))
+            for bad in (link(what, key), link(what, "0" * 16)):        # again, or never asked for
+                a.open_link(bad)
+                self.assertEqual((a.i["link"]["error"], a.i["link"]["parts"]), ("This link cannot be opened.", []))
+            a.i["link"] = None
+        a.ask_sidestore("pairing")
+        a.sidestore = a.sidestore[:2] + (0,)
+        a.open_link(link("pairing", a.sidestore[1]))
+        self.assertEqual((a.i["link"]["error"], len(tasks)), ("This link cannot be opened.", 2))
+        self.assertNotIn("c2VjcmV0", "".join(lines))
+        ok[0] = False
+        with self.assertRaisesRegex(app_mod.TaskError, "SideStore did not open"):
+            a.ask_sidestore("pairing")
+        self.assertIsNone(a.sidestore)
+
     def test_a_pairing_file(self):
         """Taken once the device took it; one it refuses leaves the pairing there was."""
         from baristore.pairing import flow, identity

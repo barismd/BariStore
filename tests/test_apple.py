@@ -494,8 +494,12 @@ class AnisetteFallback(unittest.TestCase):
     def test_only_the_identity_s_own_server_can_say_it_is_lost(self):
         a = self.identity(self.refusing_url)
         gs = GrandSlamOverHttp(self.down)
-        with self.assertRaises(RuntimeError):     # forgotten, then provisioning (no socket here) fails
+        with self.assertRaises(anisette.IdentityLost):     # forgotten, then provisioning (no socket here) fails
             a.headers(gsa.http_client(), gs)
+        # A new identity that cannot be made is no lost one: a server or a network did not answer.
+        with self.assertRaises(RuntimeError) as e:
+            anisette.Anisette(self.refusing_url, a.info).headers(gsa.http_client(), gs)
+        self.assertNotIsInstance(e.exception, anisette.IdentityLost)
         self.assertIsNone(anisette.Anisette(self.refusing_url, a.info).adi_pb)
         self.assertEqual(self.ok.asked, [])
 
@@ -616,7 +620,9 @@ class SavedSession(unittest.TestCase):
         gsa._save_route("https://down.example", anisette.CURRENT_MAC, {"client_info": MAC, "user_agent": "akd/1.0"})
         self.assertEqual(gsa.saved_route()[2], {"client_info": MAC, "user_agent": "akd/1.0"})
         made = []
-        gsa.GrandSlam = lambda server, adv, claim: made.append((server, adv["client_info"], claim))
+        identity = type("A", (), {"adi_pb": b"kept"})()
+        gsa.GrandSlam = lambda server, adv, claim: (made.append((server, adv["client_info"], claim)),
+                                                    type("Gs", (), {"anisette": identity})())[1]
 
         def asked(client, server):
             raise AssertionError("the route keeps what the server advertised")
@@ -637,6 +643,11 @@ class SavedSession(unittest.TestCase):
             self.assertEqual(isinstance(e.exception, gsa.SessionEnded), ended, error)
             self.assertEqual(isinstance(e.exception, gsa.SignInLost), isinstance(error, gsa.IdentityLost), error)
         self.assertEqual(made[0], ("https://down.example", MAC, anisette.CURRENT_MAC))
+        # Its identity gone (the server that made it said so): a new token cannot come, nobody is asked.
+        identity.adi_pb = None
+        gsa.app_token = lambda gs, account: self.fail("nothing to ask with")
+        with self.assertRaises(gsa.SignInLost):
+            gsa.resume()
 
     def test_saved_token_transient_and_persistent_503(self):
         from unittest.mock import patch
@@ -719,6 +730,31 @@ class SavedSession(unittest.TestCase):
                 self.assertEqual(str(e.exception), gsa.SIGN_IN_LOST)
             self.assertEqual(self.asked, [("password", "The saved sign-in of someone@example.com no longer works. "
                                                        "Enter its password to sign in again.")])
+
+    def test_sign_in_again_is_offered_for_an_ended_sign_in_alone(self):
+        offered = {"label": "Sign in again", "action": "reauthenticate"}
+        cases = (
+            (gsa.SignInLost("refused"), True), (gsa.SessionEnded("-22406"), True), (portal.SessionEnded("ended", 1100), True),
+            (gsa.Other("https://ani.example: it did not answer in time"), False), (gsa.ServiceRefused("HTTP 503"), False),
+            (gsa.Stop("Apple locked this Apple Account"), False), (portal.HeadersUnavailable("HTTP 502 × 4"), False),
+            (portal.PortalError("Invalid name", 35), False), (gsa.WrongPassword("-20101"), False),
+            (gsa.IdentityLost("No compatible anisette server answered (no headers × 4)", False), False),
+            (app_mod.TaskError("Couldn't check the saved sign-in (HTTP 503). Try again."), False), (OSError("no route"), False))
+        for renew in (True, False):
+            for error, offer in cases:
+                with self.subTest(error=error, renew=renew):
+                    store = self.store(None, renews=False)      # no password is given
+                    store.apple_pair = None
+
+                    def fails(a):
+                        raise error
+                    self.assertTrue(store.spawn("Refreshing", {"action": "refresh_all"}, fails, renew))
+                    with store.busy_lock:       # the task's end
+                        task = store.i["task"]
+                    self.assertTrue(task["done"] and task["error"])
+                    self.assertEqual((task["next"], task["retry"]),
+                                     (offered, None) if offer else (None, {"action": "refresh_all"}))
+                    self.assertEqual(len(self.asked), 1 if offer and renew else 0)
 
     def store(self, answer, renews, error=None):
         """A store whose session the developer services refuse at a task's

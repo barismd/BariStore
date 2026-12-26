@@ -77,7 +77,7 @@ function removeModule(id) {
 function modulePick(title, rows) {
   if(!rows.length) return inform({title,message:t("No apps.")});
   ask({title,picks:rows.map(x=>x.run),html:`<div class="signers mbox">${rows.map((x,i)=>`<button class="signer" onclick="picked(${i})">${x.icon||""}
-    <div class="grow"><div class="b" dir="auto">${esc(x.name)}</div>${x.note?`<div class="small muted">${esc(x.note)}</div>`:""}</div>${chev()}</button>`).join("")}</div>`});
+    <div class="grow"><div class="b" dir="auto">${esc(x.name)}</div>${x.note?`<div class="small muted" dir="auto">${esc(x.note)}</div>`:""}</div>${chev()}</button>`).join("")}</div>`});
 }
 function addModule() {
   modulePick(t("Add module"),[

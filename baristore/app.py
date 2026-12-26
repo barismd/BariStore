@@ -31,6 +31,7 @@ WAIT_VPN = "Connect the loopback VPN."
 NOT_REACHABLE = "Not reachable yet."
 AIRPLANE_OFF = "You can turn off Airplane Mode now."
 PAIR_WIFI = "Pairing needs Wi-Fi. Join Wi-Fi and try again."
+SIDESTORE_WAIT = 600    # seconds SideStore's answer to `ask_sidestore` is taken
 MOBILE_KEPT = 600       # seconds the answer "Continue on mobile data" is kept after its task, for a follow-up
 # An install whose answer was lost: how long the device is asked whether the app came, and how often. iOS unpacks and
 # checks at least CONFIRM_RATE bytes a second.
@@ -52,6 +53,10 @@ EXPORTS = ("BariStore-Certificate.p12", "BariStore-Certificate.bscert")
 
 class TaskError(Exception):
     """A task's end, in words for the page."""
+
+
+class SignInNeeded(TaskError):
+    """The saved sign-in is over and no password was given: only a new sign-in helps."""
 
 
 class Cancelled(TaskError):
@@ -313,6 +318,7 @@ class App:
         self.cert_kept = None           # (team id, certificate) Apple gave this run, which an install verified
         self.read_once = threading.Event()      # the sources were read since the start (a link's app waits: E5)
         self.link_seq = 0
+        self.sidestore = None       # (what, key, until): what SideStore was asked for (ask_sidestore)
         self.proxy_tries = 0                    # how many proxies were tried or turned off (_use_proxy)
         self.tasks = 0                          # how many have started (quiet)
         if not reading:
@@ -559,6 +565,9 @@ class App:
                         services.ServiceError, XpcError, http.ProxyError, RuntimeError, ValueError, OSError,
                         TimeoutError) as e:
                     result, error = None, said(e)
+                    # Offered for an ended sign-in alone, never for a server or a network that did not answer.
+                    if isinstance(e, (SignInNeeded, gsa.SessionEnded, portal_mod.SessionEnded)):
+                        self.offer_next({"label": "Sign in again", "action": "reauthenticate"})
                 except Exception as e:
                     log("task: %s crashed:\n%s" % (title, traceback.format_exc()))
                     result, error = None, "BariStore failed: %s: %s" % (type(e).__name__, e)
@@ -649,7 +658,7 @@ class App:
             email = self.i["setup"]["email"]
         password = self.ask("password", "Apple ID password", why % email)
         if not password:
-            raise TaskError(end)
+            raise SignInNeeded(end)
         self.login(email, password, again=True)
 
     def cancel_task(self, wait=0.0):
@@ -1466,11 +1475,40 @@ class App:
 
     # --- links (links.py) ----------------------------------------------------------------------------
 
+    def ask_sidestore(self, what):
+        """Opens SideStore to hand over its `what` (certificate, which it asks about first, or pairing file): it opens
+        a-Shell back with it (links.sidestore_url). Only that one answer is taken (`from_sidestore`)."""
+        if what == "certificate":
+            self.team()
+        key = os.urandom(8).hex()
+        self.sidestore = (what, key, time.monotonic() + SIDESTORE_WAIT)
+        if not self.open_app(links.sidestore_url(what, key)):
+            self.sidestore = None
+            raise TaskError("SideStore did not open. Is it installed?")
+
+    def from_sidestore(self, what, key, data, password):
+        """SideStore's answer. Nothing of it goes to the page or the log: it holds a key."""
+        asked, self.sidestore = self.sidestore, None
+        if asked is None or asked[:2] != (what, key) or time.monotonic() > asked[2]:
+            raise links.LinkError("This link cannot be opened.")
+        if what == "certificate":
+            started = self.spawn("Importing a certificate", None, lambda a: a.import_certificate(data, password))
+        else:
+            started = self.spawn("Pairing", None, lambda a: a.import_pairing(base64.b64decode(data)), renew=False)
+        if not started:
+            raise links.LinkError("BariStore is busy with another task: try again once it ends.")
+
     def open_link(self, link, window=""):
         """A link to show on the page of `window` (an iPad's other window; ""
         BariStore's own), made ready in the background: a source read (and
         named as it names itself), an app found, a certificate's files
         downloaded and checked (E5, E9, E10, E13). Its id."""
+        if link.get("kind") == "sidestore":
+            try:
+                return self.from_sidestore(*link["parts"])
+            except links.LinkError as e:
+                log("links: sidestore: %s" % e)
+                link = {"error": str(e)}
         with self.lock:
             self.link_seq += 1
             link = {"id": self.link_seq, "window": window, "kind": link.get("kind", ""),

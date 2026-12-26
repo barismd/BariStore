@@ -779,6 +779,9 @@ def action(app, r, web):
                 return {"ok": False, "message": "The file was not received whole."}
             # No retry: the file is not kept with the task's request.
             return started("Pairing", lambda a: a.import_pairing(data), retry=False, renew=False)
+        if name == "sidestore":
+            app.ask_sidestore(_s(r, "what"))
+            return ok()
         if name == "reauthenticate":
             return started("Signing in", lambda a: a.reauthenticate(), retry={"action": name}, renew=False)
         if name == "login":
