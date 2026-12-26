@@ -349,12 +349,12 @@
    "category": "games",
    "versions": [
     {
-     "version": "v0.3.6",
-     "date": "2026-12-24",
-     "localizedDescription": "**New since 0.3.4** (there is no public 0.3.5: everything made for it is in here)\n- Christmas look on December 24 and 25: snow and lights in the Library and on the starting screen, with soft fireworks while a game starts. The snowflake button at the top of the Library changes it or turns it off\n- On January 1 the app's spinners are small fireworks\n- Pause in the in-game menu holds a game that has no pause of its own (not on Wine Linux)\n- With touch controls, the iPhone vibrates where a controller would\n- Touch controls can hide when nobody uses them: \"Hide when not used\" in the in-game menu, set to Never at first\n- When nothing can control the game, one line says where the touch controls are\n- \"Fix this game automatically\" reads a game's log many times faster\n- Counter-Strike 2: \"Steam's online service\" on the game's Fixes page, off until you turn it on. Read the warning there first: nobody has tried it on a device yet, and a VAC ban is permanent\n- Batch files find the small Windows tools they call, windows that opened off the screen come back, and a folder or drive can be added on copies signed with another App ID\n- Xbox: a calmer download screen, asks for the right sign-in token in games that use PlayFab, and the game's own program is started instead of a helper\n- Copies of a game from another store get that game's settings too\n- Repairs for video, memory, DirectX 9, 11 and 12, and games that quit at start\n- New or updated settings and fixes for Counter-Strike 2, Resident E",
-     "downloadURL": "https://github.com/willfaust/Madeira/releases/download/v0.3.6/Madeira-0.3.6.ipa",
-     "size": 426678915,
-     "sha256": "3e086fa239eae50a995959fbfabc762adc77a18142a05e3238857fe928cf64f6",
+     "version": "v0.3.13",
+     "date": "2026-12-26",
+     "localizedDescription": "**New since 0.3.6** (0.3.7 to 0.3.12 were test builds: everything in them is here)\n\n**The app**\n- A new look for the Library and the game page, with wide art and the game's own pictures. Settings > Appearance > New Library look turns it off\n- A controller now works on the starting screen and in the in-game menu\n- Mods: picking a file once is enough\n- JIT setup explains the free WireGuard app when LocalDevVPN is not installed, because LocalDevVPN left the App Store. It needs SideStore 0.7.0 or newer and Wi-Fi. If you already have LocalDevVPN, keep it: nothing changes for you\n- Touch: with Pointer mode on Relative, the game's own cursor is drawn while you move it with a finger, and a tap clicks there\n- A game keeps running when the launcher that started it closes by itself\n- When Steam refuses to start a game, Madeira says why in words instead of a number\n- \"Fix this game automatically\" can use settings that already worked for the same game on the same model of iPhone or iPad\n- The Christmas and New Year look is gone. The small firework spinner stays\n- The \"Does it run?\" list has results up to December 25\n\n**Speed and memory**\n- DirectX 9, 10 and 11 games have less to do for every drawn object. This can use up to 48 MB more memory. To turn it off for a game, put `env.MADEIRA_DXMT_DYN_FAST = 0` in its settings\n- Calls from 64-bit games into Windows' own files are found faster\n- Counter-Strike 2, Deadlock and Heavy Rain's demo keep drawing while new shaders are made, so they shou",
+     "downloadURL": "https://github.com/willfaust/Madeira/releases/download/v0.3.13/Madeira-0.3.13.ipa",
+     "size": 435385145,
+     "sha256": "12ccaf8d9d4275715d2db4d4fe18062bf63b848885681779ef5012831a9ffb9f",
      "minOSVersion": "26.0"
     }
    ],
