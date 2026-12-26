@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from . import der, icons, package, state, store
 from .apple import portal as portal_mod
 from .device import services
+from .device.session import OpenError
 from .log import line as log
 from .sign import bundle, codesign, p12
 
@@ -68,24 +69,26 @@ class Options:
     notifications sent to it reach it (issue 57; an app installed before
     keeps the identifier it has); entitlements: what a module asks of the main
     app's profile (True: it must grant it, False: it is left out);
-    keep_signature: a module's app installed as it is signed, by whom it is,
+    watch_app: its Apple Watch app is signed for the paired watch and
+    installed on it; keep_signature: a module's app installed as it is signed, by whom it is,
     with nothing of BariStore's in it; effects: 1.6's modules (modules.settle)."""
 
     def __init__(self, remove_extensions=False, increased_memory=False, icon="", copy="", main_profile=False,
-                 keep_id=False, rename="", effects=None, entitlements=None, keep_signature=False):
+                 keep_id=False, rename="", effects=None, entitlements=None, keep_signature=False,
+                 watch_app=False):
         self.remove_extensions, self.increased_memory, self.icon = remove_extensions, increased_memory, icon
         self.rename = clean_name(rename)
         self.effects = dict(effects) if isinstance(effects, dict) else {}
         self.entitlements = {k: v for k, v in entitlements.items() if isinstance(k, str) and isinstance(v, bool)} \
             if isinstance(entitlements, dict) else {}
-        self.keep_signature = keep_signature
+        self.keep_signature, self.watch_app = keep_signature, watch_app
         self.copy = copy if copy in LIVECONTAINER_COPIES else ""
         self.main_profile, self.keep_id = main_profile, keep_id
 
     def json(self):
         return {"remove_extensions": self.remove_extensions, "increased_memory": self.increased_memory,
                 "icon": self.icon, "copy": self.copy, "main_profile": self.main_profile, "keep_id": self.keep_id, "rename": self.rename,
-                **{k: getattr(self, k) for k in ("effects", "entitlements", "keep_signature") if getattr(self, k)}}
+                **{k: getattr(self, k) for k in ("effects", "entitlements", "keep_signature", "watch_app") if getattr(self, k)}}
 
     def but(self, **changes):
         """These options with `changes`."""
@@ -97,7 +100,7 @@ class Options:
         text = lambda k: d.get(k) if isinstance(d.get(k), str) else ""
         return cls(d.get("remove_extensions") is True, d.get("increased_memory") is True, text("icon"), text("copy"),
                    d.get("main_profile") is True, d.get("keep_id") is True, text("rename"), d.get("effects"), d.get("entitlements"),
-                   d.get("keep_signature") is True)
+                   d.get("keep_signature") is True, d.get("watch_app") is True)
 
 
 # Installed: what BariStore keeps of an app it installed (installed.json).
@@ -370,6 +373,39 @@ def shared(portal, team, udid, device_name, session, ask):
         return Shared(cert.result(), app_ids.result(), list(session) if on_device is None else on_device.result())
 
 
+def in_watch(dir):
+    """Whether the bundle in this folder of an app runs on the Apple Watch."""
+    return "/Watch/" in dir + "/"
+
+
+def paired_watches(session):
+    """The UDIDs of the Apple Watches paired with the device; none when it does not say (an iPad has none)."""
+    if session is None or isinstance(session, list):
+        log("install: the device is not reached yet: its watches are not known")
+        return []
+    try:
+        watches = services.paired_watches(session)
+    except (services.ServiceError, OpenError, OSError, ValueError) as e:
+        log("install: the paired watches could not be read: %s" % e)
+        return []
+    log("install: %d paired watch%s" % (len(watches), "" if len(watches) == 1 else "es"))
+    return watches
+
+
+def register_watches(portal, team, watches):
+    """Registers the paired Apple Watches with the team: watchOS refuses a watch app whose profile does not list the
+    watch ("its integrity could not be verified"). The device's own app installs without them, so what fails here is
+    only logged."""
+    for udid in watches:
+        try:
+            new = portal.ensure_device(team, udid, "Apple Watch", watch=True)
+            log("install: a watch %s" % ("is registered now" if new else "was registered already"))
+        except portal_mod.SessionEnded:
+            raise
+        except portal_mod.PortalError as e:
+            log("install: a watch could not be registered: %s" % e)
+
+
 def date(unix):
     return time.strftime("%Y-%m-%d", time.gmtime(unix))
 
@@ -393,12 +429,14 @@ def identifiers(apps, main, main_new, previous=None):
     return out
 
 
-def fewer(own):
+def fewer(own, opts):
     """What makes an app need fewer App IDs, said when Apple has too few."""
+    if opts.watch_app and any(in_watch(b.dir) for b in own):
+        return " Install on Apple Watch needs more of them."
     return " Use main profile needs only one." if len(own) > 1 else ""
 
 
-def fit_app_ids(ctx, apps, own, main, ids, sh, status):
+def fit_app_ids(ctx, apps, own, main, ids, sh, status, opts):
     """Makes the App IDs fit a free team's 10: when more are needed than are
     left, App IDs of apps no longer on the device are reused (asking first).
     `own`: the bundles that get an App ID of their own (with Use main profile
@@ -421,7 +459,7 @@ def fit_app_ids(ctx, apps, own, main, ids, sh, status):
     def out_of_ids():
         when = " The next one frees up on %s." % date(nxt) if nxt else ""
         return InstallError("Not enough App IDs: this app needs %d, %d of %d are left.%s%s"
-                            % (missing(), left, portal_mod.FREE_APP_IDS, when, fewer(own)))
+                            % (missing(), left, portal_mod.FREE_APP_IDS, when, fewer(own, opts)))
 
     if missing() > left and not known(ids[main.dir]):
         if not free:
@@ -490,6 +528,7 @@ class Prepared:
         self.ids, self.increased_memory, self.kind, self.cert_serial = ids, increased_memory, kind, cert_serial
         self.requests = sorted(requests)
         self.profile_groups = {}
+        self.for_watch = None       # its watch app signed for a paired watch; False: none is paired; None: not wanted
 
 
 INTERMEDIATES = ("AppleWWDRCAG3.cer", "AppleWWDRCAG4.cer", "AppleWWDRCAG5.cer", "AppleWWDRCAG6.cer",
@@ -650,7 +689,11 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     ipa, main = read_ipa(ipa_path, opts, team, status, progress)
     bundles = ipa.bundles()
     apps = sorted((b for b in bundles if b.kind != bundle.FRAMEWORK), key=lambda b: b.depth())
-    own = [b for b in apps if b.dir == main.dir or not opts.main_profile]
+    watch_app = opts.watch_app and any(in_watch(b.dir) for b in apps)
+    watches = paired_watches(ctx.session) if watch_app else []
+    for_watch = lambda b: bool(watches) and in_watch(b.dir)
+    # With a watch to install on, its app never takes the main profile: watchOS wants its own App ID's, for the watch.
+    own = [b for b in apps if b.dir == main.dir or not opts.main_profile or for_watch(b)]
     if ctx.previous:
         main_new = ctx.previous[1].get(main.dir) or ctx.previous[0]
     else:
@@ -663,7 +706,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
             log("install: an app on the device is installed under %s; %s gets %s" % (main_new, main.name, fresh))
             main_new = fresh
             ids = identifiers(apps, main, main_new)
-    fit_app_ids(ctx, apps, own, main, ids, sh, status)
+    fit_app_ids(ctx, apps, own, main, ids, sh, status, opts)
     cert = sh.cert
     leaf_info = der.cert_info(cert.der)
     common_name = der.name_value(leaf_info.subject, "2.5.4.3") or ""
@@ -679,7 +722,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
                 found = portal.add_app_id(team, new_id, app_id_name(main.id, main_new, new_id, b.name, team))
             except portal_mod.PortalError as e:
                 if e.code == 9401 or "maximum" in e.message:
-                    raise InstallError("Apple has no App ID left for %s (%s).%s" % (b.name, e, fewer(own)))
+                    raise InstallError("Apple has no App ID left for %s (%s).%s" % (b.name, e, fewer(own, opts)))
                 if ctx.reuse.pick and b.dir == main.dir:
                     raise InstallError("Apple refused the App ID %s (%s). An App ID belongs to one developer "
                                        "everywhere: choose another." % (new_id, e))
@@ -693,6 +736,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     group_id = portal.group_id(team, group) if group else None
     if group:
         log("install: app group %s%s" % (group, "" if group_id else " refused"))
+    register_watches(portal, team, watches)
     status("Profile%s for %s" % ("" if len(own) == 1 else "s", main.name))
 
     def profile_for(b):
@@ -703,7 +747,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
                 portal.add_increased_memory(team, app_id)
             except portal_mod.PortalError as e:
                 log("install: increased memory refused: %s" % e)
-        return grouped, portal.profile(team, app_id)
+        return grouped, portal.profile(team, app_id, watch=for_watch(b))
 
     with ThreadPoolExecutor(min(len(own), 8)) as pool:
         answers = [f.result() for f in [pool.submit(profile_for, b) for b in own]]
@@ -717,6 +761,10 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
         entitlements = p.get("Entitlements")
         if not isinstance(entitlements, dict):
             raise InstallError("the profile has no entitlements")
+        if for_watch(b):
+            listed = p.get("ProvisionedDevices") or []
+            log("install: the profile of %s lists %d of %d paired watches" % (
+                ids[b.dir], sum(1 for w in watches if w in listed), len(watches)))
         profiles[b.dir] = (grouped, profile, entitlements, ids[b.dir])
     increased_memory = profiles[main.dir][2].get(INCREASED_MEMORY) is True
     if opts.increased_memory and not increased_memory:
@@ -758,6 +806,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     log("install: signed and packed in %.1f s" % (time.monotonic() - started))
     prepared = Prepared(signed_path(), size, ids[main.dir], expires or 0, main.version, ids, increased_memory, kind,
                         cert.serial, packing.requests)
+    prepared.for_watch = bool(watches) if watch_app else None
     prepared.profile_groups = {ids[d]: list(p[2].get(bundle.APP_GROUPS) or []) for d, p in profiles.items()}
     return prepared
 
@@ -1105,9 +1154,10 @@ def store_licence(ipa_path):
         return out
 
 
-def install_signed(session, signed, entry, status, confirm=None):
+def install_signed(session, signed, entry, status, confirm=None, to_watch=None):
     """Installs the signed IPA, removes it, and remembers the app. `confirm`: asks the device whether the app is
-    there after all when the answer to the install was lost."""
+    there after all when the answer to the install was lost. `to_watch`: given the IPA once the app is in place and
+    remembered."""
     try:
         try:
             services.install(session, signed, status,
@@ -1117,13 +1167,15 @@ def install_signed(session, signed, entry, status, confirm=None):
             if confirm is None or not confirm():
                 raise
             log("install: confirmed the new build on device after a lost reply")
+        entry.installed_at = now()
+        try:
+            save_installed([e for e in installed() if e.bundle_id != entry.bundle_id] + [entry])
+        except InstallError as e:
+            raise RegistryError("Installed, but the app list could not be saved. Check free space.") from e
+        if to_watch:
+            to_watch(signed)
     finally:
         try:
             os.remove(signed)
         except OSError:
             pass
-    entry.installed_at = now()
-    try:
-        save_installed([e for e in installed() if e.bundle_id != entry.bundle_id] + [entry])
-    except InstallError as e:
-        raise RegistryError("Installed, but the app list could not be saved. Check free space.") from e

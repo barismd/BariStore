@@ -264,7 +264,13 @@ A session stays open while BariStore runs and is checked before it is used again
    is signed, so a big app needs little memory.
 6. **Packing:** changed files are compressed into the signed IPA; the others are copied over still compressed.
 7. **Installing:** AFC sends it to the device and installation_proxy installs it over the app that was there, so its data stays.
-8. **Afterwards:** SideStore, AltStore and StikDebug get the pairing file in their folder, and LiveContainer can get
+8. **Its Apple Watch app,** with Install on Apple Watch on in the app's options (off at first, as it takes App IDs):
+   the watch is registered with your team, and the watch app gets an App ID and a watchOS profile of its own, with Use
+   main profile too. watchOS does not take a free Apple ID's app from the device's Watch app, so BariStore sends it to
+   the watch itself (`device/watch.py`): companion_proxy forwards the watch's lockdown, you tap **Trust** on the watch
+   once, and its streaming_zip_conduit installs the app. It takes a Series 9, Ultra 2, SE 3 or newer: signing leaves
+   the older watches' arm64_32 code out.
+9. **Afterwards:** SideStore, AltStore and StikDebug get the pairing file in their folder, and LiveContainer can get
    the certificate for its JIT-less mode.
 
 ## Refreshing
@@ -278,6 +284,7 @@ A free Apple ID's profiles last 7 days. **Refresh all** (My Apps, `baristore ref
   downloaded again only when its source still lists the version installed, and the download is checked against
   the version and build the app was signed from (an address whose file changed, as a nightly's does, gives
   another version). When the version is gone, the app is left as it is and the answer says to update it.
+- A free Apple ID's Apple Watch app is not renewed: its profile is on the watch. Install the app again.
 - Apps deleted on the device are forgotten.
 - Once the new profiles are there, the same App ID's older ones of your team are removed from the device: iOS never does
   it, and they add up in Settings.
@@ -398,7 +405,8 @@ closes the new one. The `test` branch alone has a page of test links, `docs/dev/
 
 Everything stays in a-Shell's Documents folder, in `~/Documents/.baristore`, which the Files app does not show: the
 pairing record, the Apple session, the signing key and certificate (or the enterprise certificate and profile,
-in `enterprise/`), other Apple IDs (`accounts/`), the list of installed apps and their App IDs,
+in `enterprise/`), other Apple IDs (`accounts/`), the pairing with your Apple Watch (`watches/`), the list of
+installed apps and their App IDs,
 the sources, the settings, the kept IPAs, the picture cache, LiveContainer's apps as last read (`lc-apps.json`,
 their icons in `lc-icons/`), your imported JIT scripts (`jit-scripts/`), the log, and BariStore itself (`app/`). The command
 is `~/Documents/bin/baristore`. Files you export (the pairing file, the certificate) go to the share sheet, or, when

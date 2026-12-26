@@ -22,6 +22,7 @@ import unittest
 import urllib.parse
 import zipfile
 import zlib
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -630,7 +631,7 @@ class FakePortal:
     def add_increased_memory(self, team, app):
         self.memory.add(app.identifier)
 
-    def profile(self, team, app):
+    def profile(self, team, app, watch=False):
         self.profiles.append(app.identifier)
         ents = {"application-identifier": "%s.%s" % (team, app.identifier), "keychain-access-groups": [team + ".*"],
                 "get-task-allow": True, "com.apple.developer.team-identifier": team}
@@ -641,6 +642,101 @@ class FakePortal:
         d = {"AppIDName": app.name, "Entitlements": ents, "DeveloperCertificates": [self.cert],
              "ExpirationDate": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7)}
         return b"\x30\x80" + plistlib.dumps(d) + b"\x00\x00"
+
+
+def bundle_of(folder):
+    return type("Bundle", (), {"dir": folder})()
+
+
+class WatchApp(unittest.TestCase):
+    """An app with an Apple Watch app: the paired watches are registered before the watch app's profile is asked for,
+    as one for watchOS. Without a watch, or a watch app, all is as for any extension."""
+    MAIN, WATCH = "Payload/A.app", "Payload/A.app/Watch/W.app"
+
+    def sign(self, dirs, session="session", watches=("W-1",), error=None, main_profile=False, wanted=True, bare=False):
+        ident, _, _ = helpers.identity()
+        cert = type("Cert", (), {"der": ident.leaf, "key": ident.key, "serial": "5E21A1", "machine_id": ""})()
+        path, files = os.path.join(helpers.scratch("watch-app"), "a.ipa"), []
+        for d in dirs:
+            info = {"CFBundleIdentifier": "com.a" + (".watch" if d == self.WATCH else ""), "CFBundleExecutable": "E"}
+            files += [(d + "/Info.plist", plistlib.dumps(info), 0o644), (d + "/E", helpers.macho(0x8000), 0o755)]
+        helpers.make_ipa(path, files)
+        calls = []
+
+        class Portal(FakePortal):
+            def ensure_device(self, team, udid, name, watch=False):
+                calls.append(("device", udid, watch))
+                if error:
+                    raise error
+                return True
+
+            def profile(self, team, app, watch=False):
+                calls.append(("profile", app.identifier, watch))
+                return super().profile(team, app)
+        ctx = install.Context(None, None, portal.Team("TEAMID1234", "Team", "Individual", True), "UDID", "Device",
+                              session, lambda *a: "Cancel")
+        with patch.object(install.portal_mod, "Portal", lambda *a: Portal(cert.der)), \
+                patch.object(install, "chain_for", lambda leaf: []), \
+                patch.object(install.services, "paired_watches", return_value=list(watches)) as asked:
+            got = install.prepare_and_sign(ctx, [install.Shared(cert, [], [])], path,
+                                           install.Options(main_profile=main_profile, watch_app=wanted,
+                                                           remove_extensions=bare),
+                                           lambda s: None, lambda s, p: None)
+        return got, calls, asked.call_count
+
+    def test_the_watch_is_registered_first(self):
+        widget = self.MAIN + "/PlugIns/P.appex"
+        for dirs, main_profile in (([self.MAIN, self.WATCH], False), ([self.MAIN, widget, self.WATCH], True)):
+            got, calls, _ = self.sign(dirs, main_profile=main_profile)
+            self.assertEqual(calls[0], ("device", "W-1", True))
+            self.assertEqual(sorted(calls[1:]), [("profile", "com.a.TEAMID1234", False),
+                                                 ("profile", "com.a.TEAMID1234.watch", True)])
+            self.assertEqual(got.ids[self.WATCH], "com.a.TEAMID1234.watch")
+            self.assertTrue(got.for_watch)
+            with zipfile.ZipFile(got.path) as z:
+                profile = bundle.profile_plist(z.read(self.WATCH + "/embedded.mobileprovision"))
+            self.assertEqual(profile["Entitlements"]["application-identifier"], "TEAMID1234.com.a.TEAMID1234.watch")
+
+    def test_no_watch_app_asks_nothing(self):
+        got, calls, asked = self.sign([self.MAIN])
+        self.assertEqual((got.for_watch, calls, asked), (None, [("profile", "com.a.TEAMID1234", False)], 0))
+
+    def test_no_watch_takes_no_app_id(self):
+        for more in ({"watches": ()}, {"session": ["com.b"]}):
+            got, calls, _ = self.sign([self.MAIN, self.WATCH], main_profile=True, **more)
+            self.assertEqual((got.for_watch, calls), (False, [("profile", "com.a.TEAMID1234", False)]))
+
+    def test_only_when_asked_for(self):
+        """Without Install on Apple Watch an app with a watch app takes no App ID more, and no watch is looked for."""
+        got, calls, asked = self.sign([self.MAIN, self.WATCH], main_profile=True, wanted=False)
+        self.assertEqual((got.for_watch, calls, asked), (None, [("profile", "com.a.TEAMID1234", False)], 0))
+        self.assertTrue(install.Options.of(install.Options(watch_app=True).json()).watch_app)
+        self.assertNotIn("watch_app", install.Options().json())
+
+    def test_beside_the_other_options(self):
+        """Use main profile keeps the other extensions on one App ID; Remove extensions takes the watch app out, and
+        nothing is said or asked about a watch then."""
+        widget = self.MAIN + "/PlugIns/P.appex"
+        main, watch = ("profile", "com.a.TEAMID1234", False), ("profile", "com.a.TEAMID1234.watch", True)
+        for main_profile, profiles in ((True, 2), (False, 3)):
+            got, calls, _ = self.sign([self.MAIN, widget, self.WATCH], main_profile=main_profile)
+            asked = [c for c in calls if c[0] == "profile"]
+            self.assertEqual((len(asked), main in asked, watch in asked), (profiles, True, True))
+        for main_profile in (True, False):
+            got, calls, asked = self.sign([self.MAIN, widget, self.WATCH], main_profile=main_profile, bare=True)
+            self.assertEqual((got.for_watch, calls, asked), (None, [main], 0))
+
+    def test_too_few_app_ids_names_the_watch(self):
+        own = [bundle_of(self.MAIN), bundle_of(self.WATCH)]
+        self.assertEqual(install.fewer(own, install.Options(watch_app=True, main_profile=True)),
+                         " Install on Apple Watch needs more of them.")
+        self.assertEqual(install.fewer(own, install.Options()), " Use main profile needs only one.")
+        self.assertEqual(install.fewer(own[:1], install.Options()), "")
+
+    def test_a_watch_that_cannot_be_registered(self):
+        got, calls, _ = self.sign([self.MAIN, self.WATCH], error=portal.PortalError("full", 35))
+        self.assertTrue(got.size)
+        self.assertIn(("profile", "com.a.TEAMID1234.watch", True), calls)
 
 
 class MainProfile(unittest.TestCase):
@@ -1090,6 +1186,32 @@ class Portal(unittest.TestCase):
             p.ensure_device("T", "UDID", "Living Room")
             p.profile("T", portal.to_app_id({"appIdId": "1", "identifier": "a.b"}))
             self.assertEqual(sent, {"listDevices": None, "addDevice": said, "downloadTeamProvisioningProfile": said})
+
+    def test_an_apple_watch_is_asked_for_as_one(self):
+        """The iOS service, told watchOS: a watch is registered once, and its app's profile names it."""
+        sent, known = [], []
+
+        class Gs:
+            class http:
+                def post(url, headers, body):
+                    body = plistlib.loads(body)
+                    sent.append((url.split("/ios/")[1].split(".")[0], body.get("DTDK_Platform"), body.get("subPlatform")))
+                    if "deviceNumber" in body:
+                        known.append({"deviceNumber": body["deviceNumber"]})
+                    return type("Reply", (), {"status": 200, "read": lambda _: plistlib.dumps(
+                        {"resultCode": 0, "devices": known, "provisioningProfile": {"encodedProfile": b"p"}})})()
+
+            def portal_headers(self):
+                return type("H", (), {"pairs": lambda self: []})()
+
+            def base_headers(self, json):
+                return {}
+        p = portal.Portal(Gs(), type("A", (), {"xcode_token": "t", "adsid": "d"})())
+        self.assertTrue(p.ensure_device("T", "0000-WATCH", "Watch", watch=True))
+        self.assertFalse(p.ensure_device("T", "0000-watch", "Watch", watch=True))
+        p.profile("T", portal.to_app_id({"appIdId": "1", "identifier": "a.b"}), watch=True)
+        self.assertEqual(sent, [(e, "watchos", None) for e in (
+            "listDevices", "addDevice", "listDevices", "downloadTeamProvisioningProfile")])
 
     def test_names_are_cleaned(self):
         self.assertEqual(portal.clean_name("LiveContainer+SideStore"), "LiveContainer SideStore")

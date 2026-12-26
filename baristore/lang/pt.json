@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "Aguardando o iOS instalar o app",
  "Finishing installation": "Finalizando a instalação",
  "Checking installation": "Verificando a instalação",
+ "Installing on the Apple Watch": "Instalando no Apple Watch",
+ "Tap Trust on the Apple Watch": "Toque em Confiar no Apple Watch",
+ "Its Apple Watch app was not installed.": "O app para Apple Watch não foi instalado.",
+ "Unlock the watch and try again.": "Desbloqueie o relógio e tente novamente.",
  "Downloaded {0} MB": "{0} MB baixados",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "O início de sessão na Apple está indisponível (HTTP 503). Tente mais tarde.",
  "Could not confirm installation. Check the device before retrying.": "Não foi possível confirmar a instalação. Verifique o dispositivo antes de tentar novamente.",
@@ -1222,5 +1226,12 @@
  "Continue with an existing pairing file": "Continuar com um arquivo de pareamento existente",
  "Import from SideStore": "Importar do SideStore",
  "The password it was exported with.": "A senha com que foi exportado.",
- "SideStore did not open. Is it installed?": "O SideStore não abriu. Ele está instalado?"
+ "SideStore did not open. Is it installed?": "O SideStore não abriu. Ele está instalado?",
+ "Install on Apple Watch": "Instalar no Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Precisa de um Apple Watch Series 9, Ultra 2, SE 3 ou mais recente.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "Usa mais App IDs. A renovação não a renova no relógio: instala a app novamente a cada 7 dias.",
+ "No paired Apple Watch was found.": "Não foi encontrado nenhum Apple Watch emparelhado.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "A app para Apple Watch precisa de um Series 9, Ultra 2, SE 3 ou mais recente.",
+ "Install on Apple Watch needs more of them.": "\"Instalar no Apple Watch\" precisa de mais.",
+ "For apps that have an Apple Watch app.": "Para as apps que têm uma app para Apple Watch."
 }

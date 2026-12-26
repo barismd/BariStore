@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import VERSION, accounts, ashell, devices, enterprise, held, home, http, install, lcapps, links, state, store, texts
 from .apple import anisette, gsa, portal as portal_mod
-from .device import jit, jsjit, mounter, services, session as session_mod
+from .device import jit, jsjit, mounter, services, session as session_mod, watch
 from .device.tcp import TcpError
 from .device.xpc import XpcError
 from .install import Installed
@@ -1244,14 +1244,15 @@ class App:
 
     def ipa_info(self, key, index, expected=None):
         """For the install sheet's App ID choice: how many extensions a store
-        app has, and how many of them Remove extensions takes out."""
+        app has, how many of them Remove extensions takes out, and whether it has an Apple Watch app."""
         _, v = self.selected(key, index, expected)
         if v.get("account"):
             raise TaskError("Sign in to download this app.")
         if v.get("copy"):
             return {"extensions": 0, "removable": 0}       # a LiveContainer copy has none
-        extensions, removable = bundle.extension_counts(store.ipa_names(v))
-        return {"extensions": extensions, "removable": removable}
+        names = store.ipa_names(v)
+        extensions, removable = bundle.extension_counts(names)
+        return {"extensions": extensions, "removable": removable, "watch": bundle.has_watch_app(names)}
 
     def set_channel(self, bundle_id, channel):
         """My Apps › an app › Beta updates: which of its source's tracks
@@ -1940,7 +1941,8 @@ class App:
             n = (self.i["added"] or {}).get("id", 0) + 1
             self.i["added"] = {"id": n, "path": path, "url": url, "name": info.name, "bundle_id": info.id,
                                "version": info.version, "size": done, "icon_url": icons.ipa_icon_url(path),
-                               "info": {"extensions": info.extensions, "removable": info.removable}}
+                               "info": {"extensions": info.extensions, "removable": info.removable,
+                                        "watch": info.watch}}
         return "%s %s" % (info.name, info.version)
 
     def install_local(self, path, opts, reuse, signer="", url="", review=None):
@@ -2207,8 +2209,30 @@ class App:
                     services.clear_staging(session)
                     return done
 
+                no_watch = ""
+                if prepared.for_watch is False:
+                    # On mobile data the app was signed before the device, and its watch, could be asked.
+                    no_watch = " Its Apple Watch app was not installed. Join Wi-Fi and try again." if job.cellular else \
+                        " No paired Apple Watch was found."
+
+                def to_watch(ipa):
+                    """From the device's copy watchOS takes no free team's app: it is sent to the watch itself."""
+                    nonlocal no_watch
+                    installing = lambda: self.step("Installing on the Apple Watch", cancel=False)
+                    installing()
+                    try:
+                        watch.install(session, ipa, lambda: self.step("Tap Trust on the Apple Watch", cancel=False),
+                                      installing)
+                    except watch.TooOld as error:
+                        log("watch: not installed: %s" % error)
+                        no_watch = " Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer."
+                    except Exception as error:      # the device's app is in place all the same
+                        no_watch = " Its Apple Watch app was not installed. Unlock the watch and try again."
+                        log("watch: not installed: %s" % error)
+
                 try:
-                    install.install_signed(session, prepared.path, entry, status, confirm if before else None)
+                    install.install_signed(session, prepared.path, entry, status, confirm if before else None,
+                                           to_watch if prepared.for_watch and job.team.free else None)
                 finally:
                     if submitted:
                         end_prompt()
@@ -2252,7 +2276,7 @@ class App:
             old = " Delete its old copy." if moved else ""
             for then in ready.after:
                 then()
-            return "%s is installed.%s%s%s" % (entry.name, old, memory, trust)
+            return "%s is installed.%s%s%s%s" % (entry.name, old, no_watch, memory, trust)
         finally:
             self.uncancellable = False
 
@@ -3538,7 +3562,8 @@ class App:
         self.modules.pending.clear()
         self.modules.updates.clear()
         self.modules.change()
-        for d in (state.path("modules"), state.path(accounts.DIR), state.path("ipas"), state.path("icons"), icons.custom_dir(), lcapps.icon_dir(), jsjit.folder()):
+        for d in (state.path("modules"), state.path(accounts.DIR), state.path("ipas"), state.path("icons"), icons.custom_dir(),
+                  lcapps.icon_dir(), jsjit.folder(), watch.folder()):
             state.remove_tree(d)
             if os.path.exists(d):
                 remaining.append(d)

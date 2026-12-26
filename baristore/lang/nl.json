@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "Wachten tot iOS de app installeert",
  "Finishing installation": "Installatie afronden",
  "Checking installation": "Installatie controleren",
+ "Installing on the Apple Watch": "Installeren op de Apple Watch",
+ "Tap Trust on the Apple Watch": "Tik op Vertrouw op de Apple Watch",
+ "Its Apple Watch app was not installed.": "De Apple Watch-app is niet geïnstalleerd.",
+ "Unlock the watch and try again.": "Ontgrendel het horloge en probeer het opnieuw.",
  "Downloaded {0} MB": "{0} MB gedownload",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "Inloggen bij Apple is niet beschikbaar (HTTP 503). Probeer het later opnieuw.",
  "Could not confirm installation. Check the device before retrying.": "Kon de installatie niet bevestigen. Controleer het apparaat voordat je het opnieuw probeert.",
@@ -1222,5 +1226,12 @@
  "Continue with an existing pairing file": "Doorgaan met een bestaand koppelbestand",
  "Import from SideStore": "Importeer uit SideStore",
  "The password it was exported with.": "Het wachtwoord waarmee het is geëxporteerd.",
- "SideStore did not open. Is it installed?": "SideStore is niet geopend. Is het geïnstalleerd?"
+ "SideStore did not open. Is it installed?": "SideStore is niet geopend. Is het geïnstalleerd?",
+ "Install on Apple Watch": "Installeren op Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Vereist een Apple Watch Series 9, Ultra 2, SE 3 of nieuwer.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "Gebruikt meer App ID's. Vernieuwen werkt niet op het horloge: installeer de app elke 7 dagen opnieuw.",
+ "No paired Apple Watch was found.": "Er is geen gekoppelde Apple Watch gevonden.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "De Apple Watch-app vereist Series 9, Ultra 2, SE 3 of nieuwer.",
+ "Install on Apple Watch needs more of them.": "Met 'Installeren op Apple Watch' zijn er meer nodig.",
+ "For apps that have an Apple Watch app.": "Voor apps met een Apple Watch-app."
 }

@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "Ожидание установки приложения системой iOS",
  "Finishing installation": "Завершение установки",
  "Checking installation": "Проверка установки",
+ "Installing on the Apple Watch": "Установка на Apple Watch",
+ "Tap Trust on the Apple Watch": "Нажмите «Доверять» на Apple Watch",
+ "Its Apple Watch app was not installed.": "Приложение для Apple Watch не установлено.",
+ "Unlock the watch and try again.": "Разблокируйте часы и повторите попытку.",
  "Downloaded {0} MB": "Загружено {0} МБ",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "Вход в Apple недоступен (HTTP 503). Повторите попытку позже.",
  "Could not confirm installation. Check the device before retrying.": "Не удалось подтвердить установку. Перед повторной попыткой проверьте устройство.",
@@ -1264,5 +1268,12 @@
  "Continue with an existing pairing file": "Продолжить с готовым файлом сопряжения",
  "Import from SideStore": "Импортировать из SideStore",
  "The password it was exported with.": "Пароль, с которым файл был экспортирован.",
- "SideStore did not open. Is it installed?": "SideStore не открылся. Оно установлено?"
+ "SideStore did not open. Is it installed?": "SideStore не открылся. Оно установлено?",
+ "Install on Apple Watch": "Установить на Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "Нужны Apple Watch Series 9, Ultra 2, SE 3 или новее.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "Использует больше App ID. Продление не действует на часах: устанавливайте приложение заново каждые 7 дней.",
+ "No paired Apple Watch was found.": "Сопряжённые Apple Watch не найдены.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "Для приложения Apple Watch нужны Series 9, Ultra 2, SE 3 или новее.",
+ "Install on Apple Watch needs more of them.": "«Установить на Apple Watch» требует больше App ID.",
+ "For apps that have an Apple Watch app.": "Для приложений, у которых есть приложение Apple Watch."
 }

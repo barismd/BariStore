@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "في انتظار تثبيت التطبيق بواسطة iOS",
  "Finishing installation": "جارٍ إتمام التثبيت",
  "Checking installation": "جارٍ التحقق من التثبيت",
+ "Installing on the Apple Watch": "جارٍ التثبيت على Apple Watch",
+ "Tap Trust on the Apple Watch": "اضغط على «ثقة» على Apple Watch",
+ "Its Apple Watch app was not installed.": "لم يُثبَّت تطبيقه الخاص بـ Apple Watch.",
+ "Unlock the watch and try again.": "افتح قفل الساعة وحاول مرة أخرى.",
  "Downloaded {0} MB": "تم تنزيل {0} م.ب.",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "تسجيل الدخول إلى Apple غير متاح (HTTP 503). حاول لاحقًا.",
  "Could not confirm installation. Check the device before retrying.": "تعذر تأكيد التثبيت. تحقق من الجهاز قبل إعادة المحاولة.",
@@ -1266,5 +1270,12 @@
  "Continue with an existing pairing file": "المتابعة بملف إقران موجود",
  "Import from SideStore": "استيراد من SideStore",
  "The password it was exported with.": "كلمة السر التي صُدّر بها الملف.",
- "SideStore did not open. Is it installed?": "لم يُفتح SideStore. هل هو مثبّت؟"
+ "SideStore did not open. Is it installed?": "لم يُفتح SideStore. هل هو مثبّت؟",
+ "Install on Apple Watch": "التثبيت على Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "يتطلب Apple Watch Series 9 أو Ultra 2 أو SE 3 أو أحدث.",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "يستخدم عددًا أكبر من App ID. التجديد لا يشمل الساعة: أعد تثبيت التطبيق كل 7 أيام.",
+ "No paired Apple Watch was found.": "لم يتم العثور على Apple Watch مقترنة.",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "تطبيق Apple Watch الخاص به يتطلب Series 9 أو Ultra 2 أو SE 3 أو أحدث.",
+ "Install on Apple Watch needs more of them.": "يتطلب «التثبيت على Apple Watch» عددًا أكبر منها.",
+ "For apps that have an Apple Watch app.": "للتطبيقات التي تتضمن تطبيقًا لـ Apple Watch."
 }

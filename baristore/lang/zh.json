@@ -12,6 +12,10 @@
  "Waiting for iOS to install the app": "正在等待 iOS 安装应用",
  "Finishing installation": "正在完成安装",
  "Checking installation": "正在检查安装结果",
+ "Installing on the Apple Watch": "正在安装到 Apple Watch",
+ "Tap Trust on the Apple Watch": "请在 Apple Watch 上轻点“信任”",
+ "Its Apple Watch app was not installed.": "其 Apple Watch App 未安装。",
+ "Unlock the watch and try again.": "请解锁手表，然后重试。",
  "Downloaded {0} MB": "已下载 {0} MB",
  "Apple sign-in is unavailable (HTTP 503). Try again later.": "暂时无法登录 Apple（HTTP 503）。请稍后再试。",
  "Could not confirm installation. Check the device before retrying.": "无法确认安装结果。请先检查设备再重试。",
@@ -1159,5 +1163,12 @@
  "Continue with an existing pairing file": "使用已有的配对文件继续",
  "Import from SideStore": "从 SideStore 导入",
  "The password it was exported with.": "导出时使用的密码。",
- "SideStore did not open. Is it installed?": "SideStore 未打开。是否已安装？"
+ "SideStore did not open. Is it installed?": "SideStore 未打开。是否已安装？",
+ "Install on Apple Watch": "安装到 Apple Watch",
+ "Needs an Apple Watch Series 9, Ultra 2, SE 3 or newer.": "需要 Apple Watch Series 9、Ultra 2、SE 3 或更新机型。",
+ "Uses more App IDs. Refresh does not renew it on the watch: install the app again every 7 days.": "会使用更多 App ID。刷新不会更新手表上的 App：请每 7 天重新安装一次。",
+ "No paired Apple Watch was found.": "未找到已配对的 Apple Watch。",
+ "Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer.": "其 Apple Watch App 需要 Series 9、Ultra 2、SE 3 或更新机型。",
+ "Install on Apple Watch needs more of them.": "“安装到 Apple Watch”需要更多 App ID。",
+ "For apps that have an Apple Watch app.": "适用于带有 Apple Watch App 的 App。"
 }

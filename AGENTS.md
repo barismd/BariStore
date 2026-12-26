@@ -64,7 +64,7 @@ served), `update.py`, `store.py` (sources, catalog, downloads), `install.py` (si
 `png.py` (PNGs without Pillow), `lcapps.py` (LiveContainer's apps), `doctor.py` (the report), `texts.py` (answers in
 the page's language), `state.py`, `log.py`, `http.py`, `der.py`, `crypto.py`, `srp.py`; `apple/`
 (anisette, GrandSlam, developer portal); `sign/` (code signature, bundles, zip, PKCS#12); `device/` (RemotePairing,
-TLS-PSK, TCP, RemoteXPC, session, services, JIT, the disk image before iOS 26.4 (`mounter.py`), imported JIT
+TLS-PSK, TCP, RemoteXPC, session, services, JIT, the disk image before iOS 26.4 (`mounter.py`), the Apple Watch (`watch.py`), imported JIT
 scripts); `pairing/` (the pairable host, its ways, the Pair flow, `netinfo.py`); `lang/` (the page's languages); `changes.json` (What's New); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/`
 (Linux), `tests/peers/` (smoltcp). `docs/`: the website (`index.html`, `links.html` the link maker, `lang/`,
 `strait.svg`, `screens/`, `readme/`, `logo.png`, `icon.png`), `install.sh`, `loopback.yaml` (Clash Mi's profile), the
@@ -361,6 +361,16 @@ pairing is tried three times (a device restored from another one needs it).
 - **A repository's module that is here** says Installed and opens its settings; one added from there has to be
   the file whose SHA-256 the repository lists (1.6.9).
 - A row's words wrap before they are cut (owner, 2026-12-23): check long names at 320 px.
+
+## 1.7.1
+
+- **Install on Apple Watch** (pull request 115, ivan-leschinsky; `device/watch.py`): an install option, and its default in Options ›
+  Install options, off at first (owner, 2026-12-26: shown on an app's page only where the app has a watch app), as a watch
+  app takes App IDs of its own and Refresh does not reach the watch. The way to the watch is proven on an Apple
+  Watch Ultra 2 by its author; the option, the model check and the messages are untested on device. Signing leaves
+  arm64_32 out, so a watch older than Series 9, Ultra 2 or SE 3 is told so before it is asked to trust.
+- **`tests/test_regressions.py` looks up every name taken from a module** (issue 124: 1.7.0 shipped without
+  `crypto.aes_gcm_open`; the tests had replaced `gsa.app_token`). A step only Apple can end gets a test of its own.
 
 ## 1.7.0 (untested on device)
 

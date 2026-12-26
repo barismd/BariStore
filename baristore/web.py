@@ -380,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
         log("upload: %s %s (%d MB in %.1f s)" % (info.id, info.version, n // 1000000, time.monotonic() - started if started else 0))
         return {"ok": True, "path": path, "name": info.name, "bundle_id": info.id, "version": info.version,
                 "size": n, "icon_url": icons.ipa_icon_url(path),
-                "info": {"extensions": info.extensions, "removable": info.removable}}
+                "info": {"extensions": info.extensions, "removable": info.removable, "watch": info.watch}}
 
     def _share(self, rest):
         """A share's address answered with the file, a mebibyte at a time."""
@@ -649,7 +649,8 @@ def _reuse(app, r):
 
 def _options(r):
     return install.Options(r.get("remove_extensions") is True, r.get("increased_memory") is True, _s(r, "icon"),
-                           main_profile=r.get("main_profile") is True, keep_id=r.get("keep_id") is True, rename=_s(r, "rename"))
+                           main_profile=r.get("main_profile") is True, keep_id=r.get("keep_id") is True, rename=_s(r, "rename"),
+                           watch_app=r.get("watch_app") is True)
 
 
 # The actions the log has no use for: those that read, poll or follow the page, and those that start a task, whose

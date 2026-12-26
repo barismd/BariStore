@@ -101,7 +101,7 @@ class Changes(unittest.TestCase):
         from baristore.device.tcp import TcpError
         bid = "org.nxnative.game.TESTTEAM01"
         entry = install.Installed(bundle_id=bid, name="Game", ipa_version="1", ipa_build="2")
-        prepared = Mock(path=state.path("test.ipa"), size=100, main_id=bid)
+        prepared = Mock(path=state.path("test.ipa"), size=100, main_id=bid, for_watch=None)
         shell = dict(CFBundleIdentifier="a.shell", Path="/A")
         found = lambda path, build="2": dict(CFBundleIdentifier=bid, CFBundleVersion=build, Path=path,
                                              CFBundleShortVersionString="1", ProfileValidated=True)
@@ -371,7 +371,7 @@ class Changes(unittest.TestCase):
                 raise TcpError("the tunnel closed: the connection closed")
             return []
         entry = install.Installed(bundle_id="a.T", name="A", original_id="a")
-        prepared = Mock(path="x", size=1, main_id="a.T")
+        prepared = Mock(path="x", size=1, main_id="a.T", for_watch=None)
         self.app.i["task"] = {"done": False, "step": "", "progress": None, "note": ""}
         job = app.Job(dead, None, Mock(), "", "")
         with patch.object(app.services, "installed_apps", apps), patch.object(self.app, "device", return_value=new), \
@@ -379,6 +379,26 @@ class Changes(unittest.TestCase):
             self.app._put(job, app.Ready(entry, prepared, install.Options(), True, ""))
             self.app._put(job, app.Ready(entry, prepared, install.Options(), True, ""))
         self.assertEqual(sent, [new, new])
+
+    def test_a_free_teams_watch_app_goes_to_the_watch(self):
+        """A paid team's is installed by the device itself. What fails on the watch is said, and the app is kept."""
+        missed = " Its Apple Watch app was not installed. Unlock the watch and try again."
+        old = " Its Apple Watch app needs Series 9, Ultra 2, SE 3 or newer."
+        for for_watch, free, error, sent, end in ((True, True, None, 1, ""), (True, True, OSError("gone"), 1, missed),
+                                                  (True, True, app.watch.TooOld("Watch6"), 1, old),
+                                                  (True, False, None, 0, ""), (False, True, None, 0, " No paired Apple Watch was found."),
+                                                  (None, True, None, 0, "")):
+            install.save_installed([install.Installed(bundle_id="other"), install.Installed(bundle_id="another")])
+            entry = install.Installed(bundle_id="a.T", name="A", original_id="a")
+            prepared = Mock(path=state.path("test.ipa"), size=1, main_id="a.T", for_watch=for_watch)
+            self.app.i["task"] = {"done": False, "step": "", "progress": None, "note": ""}
+            job = app.Job(object(), None, Mock(free=free), "", "")
+            with self.subTest((for_watch, free, error)), patch.object(app.services, "installed_apps", return_value=[]), \
+                    patch.object(install.services, "install"), \
+                    patch.object(app.watch, "install", side_effect=error) as send:
+                said = self.app._put(job, app.Ready(entry, prepared, install.Options(watch_app=True), True, ""))
+            self.assertEqual((send.call_count, said), (sent, "A is installed." + end))
+            self.assertIn("a.T", [e.bundle_id for e in install.installed()])
 
     def test_the_pages_check_leaves_a_tasks_tunnel_open(self):
         from baristore.device.tcp import TcpError
