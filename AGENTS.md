@@ -390,7 +390,7 @@ pairing is tried three times (a device restored from another one needs it).
   servers that answer refuse its identity; never for a server, a network or an HTTP 503 (owner, 2026-12-26).
 - **`baristore/switch.py` is an empty file kept for one release**: the stores of 1.5.2 to 1.6.9 refuse an update without
   it (their own `validate.REQUIRED`). 1.7.0 no longer asks for it: delete it, and its line in `test_regressions.py`, in
-  the release after 1.7.0 (owner, 2026-12-26). Any file taken out of the package needs such a release first.
+  the release after 1.7.1 (1.7.1 came the same day, before most had 1.7.0). Any file taken out of the package needs such a release first.
 - **No Telegram community** (issue 114; owner, 2026-12-26): no time to moderate one. Do not propose it.
 - **What's New** (issue 111): `changes.json` holds each version's news in every language, one plain sentence each: write
   it with every release, under the base version (its alphas show it too).
