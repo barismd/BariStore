@@ -187,7 +187,8 @@ Wi-Fi subnet's broadcast address and the Wi-Fi interface's IPv6 addresses, every
 them into its cache and Settings › Privacy & Security › Developer Mode lists **Pair with BariStore**. You tap it and
 enter the passcode; the device connects, and BariStore makes a 6-digit code (shown in the Picture in Picture and on
 the page). Both sides run SRP pair-setup with it and keep each other's Ed25519 keys. Three tries, each with a new
-code. Everything about it: [pairing.md](pairing.md).
+code. Below iOS 27 Settings pairs with no app: there a computer makes the pairing file, once
+([how](pairing.md#below-ios-27-a-file-from-a-computer)). Everything about it: [pairing.md](pairing.md).
 
 ## A session with the device
 
@@ -290,7 +291,7 @@ A free Apple ID's profiles last 7 days. **Refresh all** (My Apps, `baristore ref
   branch's `apps.json`, made again every hour by GitHub Actions from the projects' GitHub releases, so the store
   never asks GitHub's API) has LiveContainer and its copies, SideStore, AltStore, the apps without a source of
   their own, and BariStore's news. Icons and screenshots are made small (Pillow) and kept.
-- **Featured › Sources:** add one (it is read first: one that does not answer or is no AltSource is not added),
+- **Options › Sources:** add one (it is read first: one that does not answer or is no AltSource is not added),
   import up to 500 at once (pasted, or a TXT or JSON file; each read first), export them as a list, drag them into
   your order, swipe one to turn it off (kept, not read, its apps hidden) or remove it,
   and add the suggested ones again. When a-Shell cannot reach the internet at all, Sources and Featured say so

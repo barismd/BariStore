@@ -108,9 +108,10 @@ A module that installs on other devices (an Apple TV, another iPhone or iPad) ha
 Untested on device.
 
 1. In the module's settings, turn on **Run without asking** (off at first).
-2. **Connect the loopback VPN** (Set VPN: Connect, Clash Mi)
-3. **Execute Long Command** (a-Shell): `baristore refresh org.example.module`
-4. **Show Notification**: the result of Execute Long Command.
+2. **Execute Long Command** (a-Shell): `baristore refresh org.example.module`
+3. **Show Notification**: the result of Execute Long Command.
+
+BariStore reaches those devices over Wi-Fi, so this one needs no loopback VPN.
 
 It needs no page, so an automation can run it while this device is locked. The other devices must be on, on the same
 Wi-Fi. One line answers for all of them and names a device that did not answer. With the switch on, a Shortcut also

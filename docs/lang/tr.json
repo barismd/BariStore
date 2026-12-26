@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "iOS 27'den eski sürümlerde, bilgisayarda bir kez yapılan eşleme dosyasını içe aktarın. <a href=\"#pairing-file\">Nasıl yapılır?</a>",
  "How do I install it below iOS 27?": "iOS 27'den eski sürümlere nasıl kurulur?",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Bilgisayarda <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> uygulamasını indirin, aygıtı kabloyla bağlayın, Remote pairing'i seçin, Create, sonra Save to file düğmesine tıklayın. Dosyayı aygıta gönderin ve BariStore eşleme isteyince seçin. SideStore veya StikDebug'daki remote pairing dosyası da olur.",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27'den eski sürümlerde Execute Command'i Open the app: Yes ile kullanın, Bildirim Göster'i eklemeyin."
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27'den eski sürümlerde Execute Command'i Open the app: Yes ile kullanın, Bildirim Göster'i eklemeyin.",
+ "iOS 17.4 and later": "iOS 17.4 ve sonrası",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "BariStore iOS 27'den eski sürümlerde de çalışır: bilgisayarda bir kez yapılan eşleme dosyasıyla.",
+ "A pairing file from a computer, chosen in setup": "Kurulumda seçilen, bilgisayarda yapılmış eşleme dosyası",
+ "Import from SideStore": "SideStore'dan içe aktarma",
+ "Bring the certificate and the pairing file over from SideStore.": "Sertifikayı ve eşleme dosyasını SideStore'dan alın.",
+ "A pairing file chosen or imported from SideStore": "Seçilen veya SideStore'dan içe aktarılan eşleme dosyası",
+ "More than one Apple ID": "Birden fazla Apple Kimliği",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "Seçenekler'den bir tane daha ekleyin. Her uygulama, onu imzalayanla yenilenir.",
+ "Options › Apple ID, with two of them": "Seçenekler › Apple Kimliği: iki kimlik",
+ "Apple TV, refreshed by a Shortcut": "Kestirmeyle yenilenen Apple TV",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "Bir kestirme, bir modülün Apple TV'deki veya başka bir aygıttaki uygulamalarını yeniler; bu aygıt kilitliyken de.",
+ "Options › Shortcuts: a module's Refresh all": "Seçenekler › Kestirmeler: bir modülün Tümünü yenile'si",
+ "Developers ↗": "Geliştiriciler ↗"
 }

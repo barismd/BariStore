@@ -73,7 +73,8 @@ you like) and Open an app with JIT.
 
 ## What it does
 
-- **No computer, no second device:** pairing, signing and installing happen on the iPhone or iPad itself.
+- **No computer, no second device:** pairing, signing and installing happen on the iPhone or iPad itself. Below iOS 27
+  only the pairing file comes from a computer, once.
 - **All 3 app slots stay yours:** BariStore runs inside a-Shell or a-Shell mini.
 - **Refresh in seconds:** only the profiles are renewed, nothing is signed or sent again. A refresh never changes
   an app's version; its one-line answer says how long the apps last.
@@ -99,7 +100,7 @@ you like) and Open an app with JIT.
 - **Certificates:** sign with a .p12 and its profile, beside your Apple ID or instead of it: Install asks which.
   Apps keep their own identifier there, so their notifications come; profiles of your own for their extensions.
 - **Works with the other tools:** SideStore, AltStore, LiveContainer and StikDebug get the pairing file or the
-  certificate.
+  certificate; BariStore imports both from SideStore.
 - **[Modules](docs/modules/README.md):** add sources, installation options, translations and Shortcuts in
   Options › Modules. Browse [Community Modules](https://github.com/barismd/BariStore-Modules) or import a .bsm file.
   [Review module permissions and file transfers](docs/modules/README.md#before-you-install) before installing.

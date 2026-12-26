@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "До iOS 27 импортируйте файл сопряжения, один раз созданный на компьютере. <a href=\"#pairing-file\">Как его создать</a>",
  "How do I install it below iOS 27?": "Как установить до iOS 27?",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Скачайте <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> на компьютер, подключите устройство кабелем, выберите Remote pairing, Create, затем Save to file. Отправьте файл на устройство и выберите его, когда BariStore попросит о сопряжении. Подойдет и файл remote pairing из SideStore или StikDebug.",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "До iOS 27 используйте Execute Command с Open the app: Yes, без показа уведомления."
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "До iOS 27 используйте Execute Command с Open the app: Yes, без показа уведомления.",
+ "iOS 17.4 and later": "iOS 17.4 и новее",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "BariStore работает и до iOS 27: с файлом сопряжения, один раз созданным на компьютере.",
+ "A pairing file from a computer, chosen in setup": "Файл сопряжения с компьютера, выбранный при настройке",
+ "Import from SideStore": "Импорт из SideStore",
+ "Bring the certificate and the pairing file over from SideStore.": "Перенесите сертификат и файл сопряжения из SideStore.",
+ "A pairing file chosen or imported from SideStore": "Файл сопряжения, выбранный или импортированный из SideStore",
+ "More than one Apple ID": "Несколько Apple ID",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "Добавьте еще один в параметрах. Каждое приложение продлевается с тем, которым подписано.",
+ "Options › Apple ID, with two of them": "Параметры › Apple ID, их два",
+ "Apple TV, refreshed by a Shortcut": "Apple TV: продление быстрой командой",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "Быстрая команда продлевает приложения модуля на Apple TV или другом устройстве, даже когда это заблокировано.",
+ "Options › Shortcuts: a module's Refresh all": "Параметры › Быстрые команды: «Продлить все» для модуля",
+ "Developers ↗": "Разработчикам ↗"
 }

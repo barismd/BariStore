@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "قبل iOS 27، استورد ملف إقران يُنشأ مرة واحدة على كمبيوتر. <a href=\"#pairing-file\">طريقة إنشائه</a>",
  "How do I install it below iOS 27?": "كيف أثبّته قبل iOS 27؟",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "نزّل <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> على كمبيوتر، وصِل الجهاز بالكابل، واختر Remote pairing ثم Create ثم Save to file. أرسل الملف إلى الجهاز واختره عندما يطلب BariStore الإقران. يصلح أيضًا ملف remote pairing من SideStore أو StikDebug.",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "قبل iOS 27، استخدم Execute Command مع Open the app: Yes ودون إظهار الإشعار."
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "قبل iOS 27، استخدم Execute Command مع Open the app: Yes ودون إظهار الإشعار.",
+ "iOS 17.4 and later": "iOS 17.4 والأحدث",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "يعمل BariStore قبل iOS 27 أيضًا، بملف إقران يُنشأ مرة واحدة على كمبيوتر.",
+ "A pairing file from a computer, chosen in setup": "ملف إقران من كمبيوتر، مختار أثناء الإعداد",
+ "Import from SideStore": "استيراد من SideStore",
+ "Bring the certificate and the pairing file over from SideStore.": "انقل الشهادة وملف الإقران من SideStore.",
+ "A pairing file chosen or imported from SideStore": "ملف إقران مختار أو مستورد من SideStore",
+ "More than one Apple ID": "أكثر من معرف Apple",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "أضف معرفًا آخر من الخيارات. يُجدَّد كل تطبيق بالمعرف الذي وقّعه.",
+ "Options › Apple ID, with two of them": "الخيارات › معرف Apple، بمعرفين",
+ "Apple TV, refreshed by a Shortcut": "تجديد Apple TV باختصار",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "يجدّد اختصار تطبيقات الوحدة على Apple TV أو جهاز آخر، حتى عندما يكون هذا الجهاز مقفلًا.",
+ "Options › Shortcuts: a module's Refresh all": "الخيارات › الاختصارات: تجديد كل تطبيقات الوحدة",
+ "Developers ↗": "المطوّرون ↗"
 }

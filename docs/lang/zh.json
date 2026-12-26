@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "iOS 27 之前，请导入在电脑上制作一次的配对文件。 <a href=\"#pairing-file\">制作方法</a>",
  "How do I install it below iOS 27?": "iOS 27 之前如何安装？",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "在电脑上下载 <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a>，用数据线连接设备，选择 Remote pairing、Create，然后选择 Save to file。将文件发送到设备，并在 BariStore 要求配对时选择它。SideStore 或 StikDebug 的 remote pairing 文件也可以。",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27 之前，请使用 Execute Command 并设为 Open the app: Yes，不要添加显示通知。"
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27 之前，请使用 Execute Command 并设为 Open the app: Yes，不要添加显示通知。",
+ "iOS 17.4 and later": "iOS 17.4 及更高版本",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "使用在电脑上制作一次的配对文件，BariStore 也可在 iOS 27 之前的系统上运行。",
+ "A pairing file from a computer, chosen in setup": "设置时选择的电脑配对文件",
+ "Import from SideStore": "从 SideStore 导入",
+ "Bring the certificate and the pairing file over from SideStore.": "从 SideStore 导入证书和配对文件。",
+ "A pairing file chosen or imported from SideStore": "选择或从 SideStore 导入的配对文件",
+ "More than one Apple ID": "多个 Apple ID",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "在选项中添加另一个。每个 App 都用签名它的 Apple ID 刷新。",
+ "Options › Apple ID, with two of them": "选项 › Apple ID：两个账户",
+ "Apple TV, refreshed by a Shortcut": "用快捷指令刷新 Apple TV",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "快捷指令可刷新模块在 Apple TV 或其他设备上的 App，本设备锁定时也可以。",
+ "Options › Shortcuts: a module's Refresh all": "选项 › 快捷指令：模块的“全部刷新”",
+ "Developers ↗": "开发者 ↗"
 }

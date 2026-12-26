@@ -30,7 +30,7 @@ There is no limit on how many apps, news items, options, buttons or files a modu
 | conflicts | A list of incompatible module IDs. Listing on either side is enough. |
 | wasm | Base64 WebAssembly, or the name of an asset. Use it for a [program](runtime.md) with `runtime` or a simple [eligibility check](#configure-installation) without it. |
 | runtime | Set `abi` to `json-1` and declare the [output fields](runtime.md#what-an-installation-can-request) in `outputs`. A command-only program can use `[]`. `access` and `handles` are for [programs that work on the IPA or with devices](runtime.md). Requires `wasm`. |
-| preferences | The module's settings. Each has a title and a default: true or false for a switch, a text for a line of text, or one of its `choices` (two texts or more). Your program receives the chosen values. Requires `runtime`. See [an example](runtime.md#connect-your-own-code). |
+| preferences | The module's settings. Each has a title and a default: true or false for a switch, a text for a line of text, or one of its `choices` (two texts or more). Your program receives the chosen values. Requires `runtime`. See [an example](runtime.md). |
 | destination | An alternative installer. See below. |
 | requests | A list containing apps, pairing or certificate. See below. |
 | updateURL | A direct public HTTPS URL to the next .bsm package, not a release page. |

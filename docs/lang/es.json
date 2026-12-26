@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "Antes de iOS 27, importa un archivo de emparejamiento creado una vez en un ordenador. <a href=\"#pairing-file\">Cómo crearlo</a>",
  "How do I install it below iOS 27?": "¿Cómo lo instalo antes de iOS 27?",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "Descarga <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> en un ordenador, conecta el dispositivo por cable, elige Remote pairing, Create y luego Save to file. Envía el archivo al dispositivo y elígelo cuando BariStore pida emparejar. También sirve un archivo de remote pairing de SideStore o StikDebug.",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "Antes de iOS 27, usa Execute Command con Open the app: Yes y omite Mostrar notificación."
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "Antes de iOS 27, usa Execute Command con Open the app: Yes y omite Mostrar notificación.",
+ "iOS 17.4 and later": "iOS 17.4 y posteriores",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "BariStore también funciona antes de iOS 27, con un archivo de emparejamiento creado una vez en un ordenador.",
+ "A pairing file from a computer, chosen in setup": "Un archivo de emparejamiento de un ordenador, elegido en la configuración",
+ "Import from SideStore": "Importar de SideStore",
+ "Bring the certificate and the pairing file over from SideStore.": "Trae el certificado y el archivo de emparejamiento de SideStore.",
+ "A pairing file chosen or imported from SideStore": "Un archivo de emparejamiento elegido o importado de SideStore",
+ "More than one Apple ID": "Más de un ID de Apple",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "Añade otro en Opciones. Cada app se renueva con el que la firmó.",
+ "Options › Apple ID, with two of them": "Opciones › ID de Apple, con dos",
+ "Apple TV, refreshed by a Shortcut": "Apple TV, renovado con un atajo",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "Un atajo renueva las apps de un módulo en un Apple TV u otro dispositivo, también con este bloqueado.",
+ "Options › Shortcuts: a module's Refresh all": "Opciones › Atajos: Renovar todas, de un módulo",
+ "Developers ↗": "Desarrolladores ↗"
 }

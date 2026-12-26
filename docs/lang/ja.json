@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "iOS 27より前では、コンピュータで一度作成したペアリングファイルを読み込みます。 <a href=\"#pairing-file\">作成方法</a>",
  "How do I install it below iOS 27?": "iOS 27より前ではどうインストールしますか？",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "コンピュータで<a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a>を入手し、デバイスをケーブルで接続して、Remote pairing、Create、Save to fileの順に選びます。ファイルをデバイスに送り、BariStoreがペアリングを求めたら選択します。SideStoreやStikDebugのremote pairingファイルも使えます。",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27より前では、Execute CommandをOpen the app: Yesで使い、通知の表示は省きます。"
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27より前では、Execute CommandをOpen the app: Yesで使い、通知の表示は省きます。",
+ "iOS 17.4 and later": "iOS 17.4以降",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "コンピュータで一度作成したペアリングファイルを使えば、iOS 27より前でも動作します。",
+ "A pairing file from a computer, chosen in setup": "設定で選んだ、コンピュータで作成したペアリングファイル",
+ "Import from SideStore": "SideStoreから読み込む",
+ "Bring the certificate and the pairing file over from SideStore.": "証明書とペアリングファイルをSideStoreから取り込めます。",
+ "A pairing file chosen or imported from SideStore": "選択またはSideStoreから読み込んだペアリングファイル",
+ "More than one Apple ID": "複数のApple ID",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "オプションで追加できます。各アプリは、署名したApple IDで更新されます。",
+ "Options › Apple ID, with two of them": "オプション › Apple ID（2つ登録）",
+ "Apple TV, refreshed by a Shortcut": "ショートカットでApple TVを更新",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "ショートカットで、Apple TVやほかのデバイスにあるモジュールのアプリを更新します。このデバイスのロック中も動作します。",
+ "Options › Shortcuts: a module's Refresh all": "オプション › ショートカット：モジュールの「すべて更新」",
+ "Developers ↗": "開発者 ↗"
 }

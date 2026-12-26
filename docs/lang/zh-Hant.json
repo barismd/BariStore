@@ -148,5 +148,18 @@
  "Below iOS 27, import a pairing file made once on a computer. <a href=\"#pairing-file\">How to make it</a>": "iOS 27 之前，請匯入在電腦上製作一次的配對檔案。 <a href=\"#pairing-file\">製作方式</a>",
  "How do I install it below iOS 27?": "iOS 27 之前如何安裝？",
  "Get <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a> on a computer, connect the device by cable, choose Remote pairing, Create, then Save to file. Send the file to the device and choose it when BariStore asks to pair. A remote pairing file from SideStore or StikDebug works too.": "在電腦上下載 <a href=\"https://github.com/jkcoxson/idevice_pair\">idevice_pair</a>，用傳輸線連接裝置，選擇 Remote pairing、Create，然後選擇 Save to file。將檔案傳送到裝置，並在 BariStore 要求配對時選擇它。SideStore 或 StikDebug 的 remote pairing 檔案也可以。",
- "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27 之前，請使用 Execute Command 並設為 Open the app: Yes，不要加入顯示通知。"
+ "Below iOS 27, use Execute Command with Open the app: Yes, and leave out Show Notification.": "iOS 27 之前，請使用 Execute Command 並設為 Open the app: Yes，不要加入顯示通知。",
+ "iOS 17.4 and later": "iOS 17.4 及更高版本",
+ "BariStore works below iOS 27 too, with a pairing file made once on a computer.": "使用在電腦上製作一次的配對檔案，BariStore 也可在 iOS 27 之前的系統上運作。",
+ "A pairing file from a computer, chosen in setup": "設定時選擇的電腦配對檔案",
+ "Import from SideStore": "從 SideStore 匯入",
+ "Bring the certificate and the pairing file over from SideStore.": "從 SideStore 匯入憑證和配對檔案。",
+ "A pairing file chosen or imported from SideStore": "選擇或從 SideStore 匯入的配對檔案",
+ "More than one Apple ID": "多個 Apple ID",
+ "Add another in Options. Each app is refreshed with the one that signed it.": "在選項中加入另一個。每個 App 都用簽署它的 Apple ID 重新整理。",
+ "Options › Apple ID, with two of them": "選項 › Apple ID：兩個帳號",
+ "Apple TV, refreshed by a Shortcut": "用捷徑重新整理 Apple TV",
+ "A Shortcut renews a module's apps on an Apple TV or another device, also while this one is locked.": "捷徑可重新整理模組在 Apple TV 或其他裝置上的 App，本裝置鎖定時也可以。",
+ "Options › Shortcuts: a module's Refresh all": "選項 › 捷徑：模組的「全部重新整理」",
+ "Developers ↗": "開發者 ↗"
 }
