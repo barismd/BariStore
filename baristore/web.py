@@ -5,10 +5,11 @@ a-Shell's own web view shows it (main.py). A file handed to another app
 (Install to LiveContainer) has an address of its own, see `Share`.
 
 iOS takes a suspended app's sockets: a listener that stops answering is
-made again on the same port (`Web.watch`, as Open Minis's server did), at
+made again on the same port (`Web.watch`), at
 once as a-Shell comes back, and the page, which keeps polling, goes on by
 itself; a page that went blank meanwhile is loaded again (M9, M16)."""
 
+import base64
 import hashlib
 import json
 import os
@@ -20,7 +21,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import BRANCH, REPOSITORY, ashell, bridge as bridge_mod, icons, install, links, state, store, switch
+from . import BRANCH, REPOSITORY, ashell, bridge as bridge_mod, icons, install, links, state, store
 from .apple import anisette, gsa, portal
 from .device import session as session_mod
 from .log import line as log
@@ -252,17 +253,6 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=self.server.web.quit_if_left, args=(app.hidden_at,), daemon=True,
                                  name="left").start()
             return self._send(204)
-        if route == "/api/switch":
-            # Setup's "Switching from another version?": the switch file's
-            # text (or a file found in a-Shell's folder) and its password.
-            body = self._body(switch.MOST + (1 << 20))
-            if body is None:
-                return
-            try:
-                request = json.loads(body or b"null")
-            except ValueError:
-                request = None
-            return self._json(switch_in(app, request if isinstance(request, dict) else {}))
         if route == "/api/program":
             return self._program(app)
         if route == "/api/module":
@@ -666,27 +656,12 @@ def _options(r):
 # "task: start" line says it.
 QUIET = frozenset((
     "answer", "check", "cache_size", "log", "checks", "front", "history", "bridge_bar", "window_shows", "app_ids",
-    "ipa_info", "check_self_update", "check_updates", "lc_apps", "certificates", "kept_certificates", "switch_files",
+    "ipa_info", "check_self_update", "check_updates", "lc_apps", "certificates", "kept_certificates",
     "catalog_refresh", "copy", "dismiss", "wait_check", "link_done", "open_link", "open_shortcuts", "clashmi_profile",
-    "pair", "login", "reauthenticate", "sources_import", "install", "install_local", "ipa_fetch", "lc_install", "lc_install_local",
-    "sign_again", "refresh", "refresh_all", "delete", "jit", "add_home", "update_app", "update_all", "update", "place_pairing",
+    "pair", "import_pairing", "login", "reauthenticate", "sources_import", "install", "install_local", "ipa_fetch", "lc_install", "lc_install_local",
+    "sign_again", "refresh", "refresh_all", "refresh_module", "delete", "jit", "add_home", "update_app", "update_all", "update", "place_pairing",
     "revoke_certificate", "export_certificate", "import_certificate", "lc_certificate"))
 BUSY = "BariStore is busy with another task: try again once it ends."
-
-
-def switch_in(app, r):
-    from .app import TaskError
-    log("page: switch_in")
-    try:
-        done = app.switch_in(_s(r, "text"), _s(r, "password"), _s(r, "path"))
-    except TaskError as e:
-        log("switch: %s" % e)
-        return {"ok": False, "message": str(e)}
-    except Exception as e:
-        log("switch: failed: %r" % e)
-        return {"ok": False, "message": "The switch failed: %s" % (str(e) or type(e).__name__)}
-    done["ok"] = True
-    return done
 
 
 def device_action(app, op, r, started):
@@ -771,13 +746,30 @@ def action(app, r, web):
             return ok("connected")
         if name == "pair":
             return started("Pairing", lambda a: a.pair())
+        if name == "import_pairing":
+            try:
+                data = base64.b64decode(_s(r, "data"), validate=True)
+            except ValueError:
+                return {"ok": False, "message": "The file was not received whole."}
+            # No retry: the file is not kept with the task's request.
+            return started("Pairing", lambda a: a.import_pairing(data), retry=False, renew=False)
+        if name == "sidestore":
+            app.ask_sidestore(_s(r, "what"))
+            return ok()
         if name == "reauthenticate":
             return started("Signing in", lambda a: a.reauthenticate(), retry={"action": name}, renew=False)
         if name == "login":
             email, password = _s(r, "email"), _s(r, "password")
             if not email or not password:
                 return {"ok": False, "message": "Enter your Apple ID email and password"}
+            if r.get("add") is True:
+                return started("Signing in", lambda a: a.add_account(email, password), retry=False, renew=False)
             return started("Signing in", lambda a: a.login(email, password), retry=False, renew=False)
+        if name == "account_use":
+            if app.busy():
+                return {"ok": False, "message": BUSY}
+            app.use_account(_s(r, "id"))
+            return ok()
         if name == "enterprise":
             try:
                 return ok(app.use_enterprise(_s(r, "p12"), _s(r, "password"), _s(r, "profile")))
@@ -798,7 +790,9 @@ def action(app, r, web):
             app.stop_enterprise(_s(r, "serial"))
             return ok("stopped")
         if name == "sign_out":
-            app.sign_out()
+            if app.busy():
+                return {"ok": False, "message": BUSY}
+            app.sign_out(_s(r, "id") if "id" in r else None)
             return ok("signed out")
         if name == "answer":
             value = r.get("value")
@@ -818,7 +812,7 @@ def action(app, r, web):
             return ok()
         if name == "link":
             # `baristore open …` found this store running (links.py, main.open_link).
-            return ok(web.take_link(links.again(r.get("link")), _s(r, "window")))
+            return ok(web.take_link(dict(links.again(r.get("link")), unasked=r.get("unasked") is True), _s(r, "window")))
         if name == "link_add":
             return app.link_add(_int(r, "id"), _s(r, "app"))
         if name == "link_done":
@@ -895,6 +889,9 @@ def action(app, r, web):
         if name == "refresh":
             bid = _s(r, "bundle_id")
             return started("Refreshing %s" % _s(r, "name"), lambda a: a.refresh_app(bid))
+        if name == "refresh_module":
+            from . import devices
+            return started("Refreshing all apps", lambda a: devices.refresh_all(a, _s(r, "id")))
         if name == "refresh_all":
             return started("Refreshing all apps", lambda a: a.refresh_all())
         if name == "delete":
@@ -950,6 +947,15 @@ def action(app, r, web):
         if name == "app_ids":
             app.load_app_ids()
             return ok()
+        if name == "whats_new_seen":
+            from . import update
+            update.saw()
+            with app.lock:
+                app.i["whats_new"] = None
+            return ok()
+        if name == "changes":
+            from . import update
+            return {"ok": True, "list": update.next_changes() if r.get("next") is True else update.changes()}
         if name == "check_self_update":
             app.check_self_update()
             return ok()
@@ -981,8 +987,6 @@ def action(app, r, web):
         if name == "place_pairing":
             bid = _s(r, "bundle_id")
             return started("Pairing file", lambda a: a.place_pairing(bid))
-        if name == "switch_files":
-            return {"ok": True, "files": switch.found()}
         if name == "export_pairing":
             return {"ok": True, "file": app.export_pairing()}
         if name == "save_export":

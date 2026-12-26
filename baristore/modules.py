@@ -774,6 +774,14 @@ def active(mid):
     return r
 
 
+UNASKED = "Turn on Run without asking in the module's settings first."
+
+
+def unasked(mid):
+    """Whether Shortcuts may use the module `mid` with no question: its switch in Module settings, off at first."""
+    return any(r["manifest"]["id"] == mid and r.get("unasked") is True for r in listed())
+
+
 def permit(app, mid, key, why):
     """Asks once for the module `mid` before it uses what `key` (one of PERMITS) names: `why`. ValueError
     when the user says no; Module settings holds the answer as a switch."""
@@ -959,6 +967,7 @@ class Manager:
         if old:
             new["enabled"] = old["enabled"]
             new["revoked"] = old.get("revoked", False)
+            new["unasked"] = old.get("unasked", False)
             for k in new["settings"]:
                 if k in old["settings"]:
                     new["settings"][k] = old["settings"][k]
@@ -1103,6 +1112,9 @@ class Manager:
                     k = req["key"]
                     require(k in r["settings"] and type(val) is bool)
                     write(path(mid, "module.json"), dict(r, settings={**r["settings"], k: val}))
+                elif op == "unasked":
+                    require(r["manifest"].keys() & {"commands", "devices"} and type(val) is bool)
+                    write(path(mid, "module.json"), dict(r, unasked=val))
                 elif op == "revoke":
                     require(r["manifest"].get("requests") and type(val) is bool)
                     write(path(mid, "module.json"), dict(r, revoked=val))
@@ -1590,6 +1602,7 @@ def transfer(app, req):
     require(answer == "Share", "Cancelled.")
     require(active(mid) == r and not app.cancelled.is_set())
     if kind == "certificate":
+        app.work_as(app.account_of(target))
         cert = app.signing_cert(target.cert_serial)
         require(cert.serial == target.cert_serial, "The signing certificate is unavailable.")
         password = install.p12_password()

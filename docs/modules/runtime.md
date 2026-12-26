@@ -93,7 +93,7 @@ A module with `"devices": ["tv","mobile"]` gets **Paired devices** in its settin
 
 * The user is asked before the module may use other devices and can turn it off again in its settings. Removing the module removes the pairings.
 * The user pairs each device on that device. `tv` is an Apple TV on **Settings → Remotes and Devices → Remote App and Devices**, `mobile` an iPhone or iPad on **Settings → Privacy & Security → Developer Mode**.
-* BariStore connects only to paired devices on the same Wi-Fi. If the address changed, it looks for the device again and lets it prove its identity before anything is sent. Nothing runs in the background.
+* BariStore connects only to paired devices on the same Wi-Fi. If the address changed, it looks for the device again and lets it prove its identity before anything is sent. Nothing starts by itself: the user does, or their Shortcut (`baristore refresh ID`, below).
 * A module never gets an address, a socket or a pairing record.
 * Each app is checked for the device: Apple TV apps go to an Apple TV only, iPhone and iPad apps not to an Apple TV, and the system version must fit.
 
@@ -107,6 +107,8 @@ A program with `"access": ["devices"]` can also use these requests, from a comma
 | `{"op":"device_remove","device":"<id>","bundleID":"…"}` | The user confirms, then `{"message"}` |
 
 A command returns `{"message":"Done"}`, shown as plain text. Its input is `{"event":"command","command","preferences"}`. Commands with access need BariStore's page open.
+
+To refresh your module's devices from a Shortcut, use `baristore refresh ID` instead: BariStore does it itself, with no page and none of your program, also while the device is locked. The user first turns on **Run without asking** in the module's settings.
 
 ## Add buttons to your apps
 

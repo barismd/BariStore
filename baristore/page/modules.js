@@ -57,6 +57,7 @@ VIEWS.module = p => {
       ?toggleRow("mod:preference:"+m.id+":"+k,esc(v.title),"",r.preferences[k],false)
       :navRow(`choosePreference('${m.id}','${k}')`,"",esc(v.title),esc(r.preferences[k]))).join("")}</div>`:""}
     ${hasFeature(r,"commands") && Object.values(m.commands).includes("run") ? lab(t("Shortcuts"))+`<div class="card">${Object.keys(m.commands).filter(k=>m.commands[k]==="run").map(k=>navRow(`runModuleCommand('${m.id}','${k}')`,"",esc(k))).join("")}</div>`:""}
+    ${m.commands||m.devices ? (hasFeature(r,"commands") && Object.values(m.commands).includes("run")?"":lab(t("Shortcuts")))+`<div class="card">${toggleRow("mod:unasked:"+m.id,t("Run without asking"),t("Shortcuts use this module with no question."),!!r.unasked,false)}</div>`:""}
     ${features.length ? lab(t("Actions"))+`<div class="card">${features.map(k=>navRow(`moduleFeature('${m.id}','${k}')`,"",moduleLabels()[k])).join("")}</div>`:""}
     ${deviceSection(r)}
     <div class="card ics mgroup">${m.updateURL ? navRow(`reviewModule({id:'${m.id}',url:moduleById('${m.id}').manifest.updateURL})`,sq("update",COLOURS.blue),t("Update")):""}
@@ -76,7 +77,7 @@ function removeModule(id) {
 function modulePick(title, rows) {
   if(!rows.length) return inform({title,message:t("No apps.")});
   ask({title,picks:rows.map(x=>x.run),html:`<div class="signers mbox">${rows.map((x,i)=>`<button class="signer" onclick="picked(${i})">${x.icon||""}
-    <div class="grow"><div class="b" dir="auto">${esc(x.name)}</div>${x.note?`<div class="small muted">${esc(x.note)}</div>`:""}</div>${chev()}</button>`).join("")}</div>`});
+    <div class="grow"><div class="b" dir="auto">${esc(x.name)}</div>${x.note?`<div class="small muted" dir="auto">${esc(x.note)}</div>`:""}</div>${chev()}</button>`).join("")}</div>`});
 }
 function addModule() {
   modulePick(t("Add module"),[
@@ -168,7 +169,8 @@ async function reviewModule(args,next) {
     }
   }});
 }
-function moduleSteps(steps) {
+/** `unasked`: a command a Shortcut runs, of a module the user let run without asking. */
+function moduleSteps(steps, unasked) {
   const next=async()=>{
     if(!steps.length)return;
     const [key,val]=Object.entries(steps.shift())[0];
@@ -185,6 +187,7 @@ function moduleSteps(steps) {
       else toast(t("Module disabled."),true);
     }else await actShown("link",{window:WINDOW,link:{kind:key,parts:[val]}});
   };
+  if(unasked)return next();
   ask({title:t("Review actions"),html:`<div class="mbox">${steps.map(x=>`<div class="linkurl">${esc(Object.keys(x)[0])} · ${esc(String(Object.values(x)[0]))}</div>`).join("")}</div>`,ok:t("Continue"),run:next});
 }
 function moduleFeature(id,k) {
@@ -222,8 +225,11 @@ function moduleText(key) {
   const r=moduleById(mods.language);
   return hasFeature(r,"language") ? r.manifest.language.strings[key] : "";
 }
-function moduleShortcuts(card,runLong) {
-  return activeModules("commands").map(({manifest:m})=>Object.keys(m.commands).map(k=>card("mod-"+m.id+"-"+k,esc(m.name+" · "+k),esc(m.author),runLong("baristore module "+m.id+" "+k))).join("")).join("");
+function moduleShortcuts(card,runLong,long) {
+  const refresh=activeModules().filter(r=>r.manifest.devices).map(({manifest:m,unasked})=>card("moddev-"+m.id,esc(m.name)+" · "+t("Refresh all"),
+    long?t("Renews the apps on its devices, also while this device is locked."):t("Renews the apps on its devices."),runLong("baristore refresh "+m.id),
+    unasked?"":t("Turn on Run without asking in the module's settings first."))).join("");
+  return refresh+activeModules("commands").map(({manifest:m})=>Object.keys(m.commands).map(k=>card("mod-"+m.id+"-"+k,esc(m.name+" · "+k),esc(m.author),runLong("baristore module "+m.id+" "+k))).join("")).join("");
 }
 /** The identifier modules know an installed app by (modules.app_id). */
 const moduleAppId=a=>a.options?.copy?"com.kdt."+a.options.copy:a.ipa_id||a.original_id||a.bundle_id;

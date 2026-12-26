@@ -30,7 +30,7 @@ There is no limit on how many apps, news items, options, buttons or files a modu
 | conflicts | A list of incompatible module IDs. Listing on either side is enough. |
 | wasm | Base64 WebAssembly, or the name of an asset. Use it for a [program](runtime.md) with `runtime` or a simple [eligibility check](#configure-installation) without it. |
 | runtime | Set `abi` to `json-1` and declare the [output fields](runtime.md#what-an-installation-can-request) in `outputs`. A command-only program can use `[]`. `access` and `handles` are for [programs that work on the IPA or with devices](runtime.md). Requires `wasm`. |
-| preferences | The module's settings. Each has a title and a default: true or false for a switch, a text for a line of text, or one of its `choices` (two texts or more). Your program receives the chosen values. Requires `runtime`. See [an example](runtime.md#connect-your-own-code). |
+| preferences | The module's settings. Each has a title and a default: true or false for a switch, a text for a line of text, or one of its `choices` (two texts or more). Your program receives the chosen values. Requires `runtime`. See [an example](runtime.md). |
 | destination | An alternative installer. See below. |
 | requests | A list containing apps, pairing or certificate. See below. |
 | updateURL | A direct public HTTPS URL to the next .bsm package, not a release page. |
@@ -129,7 +129,7 @@ baristore module org.example.labels configure
 baristore --safe-mode
 ```
 
-Shortcuts lists declared commands. They open host UI and use the same permission checks. For links use the [link maker](../links.html). A direct example is `ashell://baristore%20module%20add%20https%3A%2F%2Fexample.org%2Flabels.bsm`.
+Shortcuts lists declared commands. They open host UI and use the same permission checks. A Shortcut skips Review actions where the user turned on Run without asking for the module; a link never does. For links use the [link maker](../links.html). A direct example is `ashell://baristore%20module%20add%20https%3A%2F%2Fexample.org%2Flabels.bsm`.
 
 An action link uses `baristore open action.<base64url>` with an unpadded UTF-8 JSON array. The encoded part has a limit of 4096 characters. Each step contains one key. Include up to 12 steps, with an optional final app or ipa. A module is optional.
 

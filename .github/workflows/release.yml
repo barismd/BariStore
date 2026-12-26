@@ -42,11 +42,10 @@ jobs:
         run: |
           version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' baristore/__init__.py)"
           # a-Shell's builds update from this branch, not from releases; a release
-          # names the build. Open Minis's and rootshell's builds are no longer
-          # published for (owner, 1.4.3): they keep the build they have.
+          # names the build.
           notes="BariStore ${version} for a-Shell, from ${GITHUB_SHA} ($(date -u +%Y-%m-%d)). Install: open a-Shell and run
           curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
-          (https://barismd.github.io/BariStore/). Coming from Open Minis or rootshell: https://github.com/barismd/BariStore/blob/main/docs/switching.md"
+          (https://barismd.github.io/BariStore/)."
           kind="--latest"; case "$version" in *-*) kind="--prerelease";; esac
           # Never replace an existing release or tag with different code.
           test -n "$version"
