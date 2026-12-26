@@ -2,8 +2,7 @@
 the branch BariStore is published on (`BRANCH`), its package taken from
 GitHub's tarball of the branch, checked (its version, every file compiles)
 and put in place of the installed one in one rename; the running store then
-starts again into it at the same address (main.py), as Open Minis's
-supervisor did."""
+starts again into it at the same address (main.py)."""
 
 import io
 import json

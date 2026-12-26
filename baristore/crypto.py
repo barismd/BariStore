@@ -9,7 +9,7 @@ from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, padding, rsa, x25519
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
+from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 
 BACKEND = default_backend()
 
@@ -55,14 +55,6 @@ def pkcs7_unpad(data, block=16):
     if not 1 <= n <= block or data[-n:] != bytes((n,)) * n:
         raise ValueError("bad padding")
     return data[:-n]
-
-
-def aes_gcm_open(key, nonce, sealed, aad=b""):
-    """`sealed` is ciphertext + 16-byte tag. Raises ValueError."""
-    try:
-        return AESGCM(key).decrypt(nonce, sealed, aad)
-    except InvalidTag as e:
-        raise ValueError("authentication failed") from e
 
 
 def chacha_seal(key, nonce, plain, aad=b""):

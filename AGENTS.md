@@ -5,13 +5,10 @@
 BariStore is an app store for iPhone and iPad that pairs with the device, signs apps with a free Apple ID (or a
 certificate) and installs them, with no computer. It runs in **a-Shell** or **a-Shell mini** (holzschu/a-shell,
 App Store) since 1.3.0 (owner, 2026-12-01: "Her şey a-shell üzerine olacak"). How it works:
-`docs/how-it-works.md`; pairing: `docs/pairing.md`; Shortcuts: `docs/shortcut.md`; the old platforms:
-`docs/switching.md`.
+`docs/how-it-works.md`; pairing: `docs/pairing.md`; Shortcuts: `docs/shortcut.md`.
 
-The old platforms get no releases (owner, 1.4.3): **rootshell** is tag `v1.2.4` (Rust, wasm32-wasip1; its notes
-are its AGENTS.md there), **Open Minis** tag `v1.1.3`. Their builds keep working, say at every start that
-BariStore works better in a-Shell, and their **Options › Switch to a-Shell** makes one file of everything, which
-setup's **Switching from another version?** takes here (`switch.py`).
+BariStore's first platforms, before 1.3.0, are gone from it whole: code, texts, documents (owner, 2026-12-26). Only
+their tags stay on GitHub.
 
 ## Rules
 
@@ -24,10 +21,8 @@ setup's **Switching from another version?** takes here (`switch.py`).
   and imports `helpers`; `python3 -m unittest discover -s tests` does not show a file that misses it); Debian:
   `python3-cryptography python3-pil`, and `libjavascriptcoregtk-4.1-0` for the imported JIT scripts,
   whose tests skip without it. They open sockets on 127.0.0.1. No test may depend on timing it does not wait
-  for. Optional peers: `ORACLE=<binary>` checks SRP, SipHash and OPACK against the Rust build's code
-  (`mkdir -p tests/peers/oracle/main-src && for f in srp.rs siphash.rs pairing/opack.rs; do git show v1.2.4:src/$f > tests/peers/oracle/main-src/$(basename $f); done && (cd tests/peers/oracle && cargo build --release)`),
-  `SMOLPEER=<binary>` (`tests/peers/smolpeer`) runs the TCP stack against smoltcp, `BARISTORE_RUST=<binary>`
-  compares signatures with rootshell's, `SWITCH_FILE=… SWITCH_PASSWORD=…` opens a real switch file.
+  for. Optional: `SMOLPEER=<binary>` (`tests/peers/smolpeer`) runs the TCP
+  stack against smoltcp.
 - Check the page in Chromium after changing it (every page touched, light and dark, 390 px and an iPad's
   1180 px, Arabic), and its motion in WebKit too, which Chromium does not show: `apt-get install
   webkit2gtk-driver xvfb`, then WebKitWebDriver drives `/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser`
@@ -67,11 +62,11 @@ profiles), `ashell.py` (a-Shell's commands), `held.py` (iOS stopping a-Shell), `
 served), `update.py`, `store.py` (sources, catalog, downloads), `install.py` (signing plans, the installed apps),
 `enterprise.py` (certificates), `accounts.py` (the Apple IDs), `modules.py`, `package.py`, `programs.py`, `devices.py`, `buttons.py` (§ Modules), `icons.py`,
 `png.py` (PNGs without Pillow), `lcapps.py` (LiveContainer's apps), `doctor.py` (the report), `texts.py` (answers in
-the page's language), `switch.py`, `state.py`, `log.py`, `http.py`, `der.py`, `crypto.py`, `srp.py`; `apple/`
+the page's language), `state.py`, `log.py`, `http.py`, `der.py`, `crypto.py`, `srp.py`; `apple/`
 (anisette, GrandSlam, developer portal); `sign/` (code signature, bundles, zip, PKCS#12); `device/` (RemotePairing,
 TLS-PSK, TCP, RemoteXPC, session, services, JIT, the disk image before iOS 26.4 (`mounter.py`), imported JIT
 scripts); `pairing/` (the pairable host, its ways, the Pair flow, `netinfo.py`); `lang/` (the page's languages); `changes.json` (What's New); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/`
-(Linux), `tests/peers/` (the Rust peers). `docs/`: the website (`index.html`, `links.html` the link maker, `lang/`,
+(Linux), `tests/peers/` (smoltcp). `docs/`: the website (`index.html`, `links.html` the link maker, `lang/`,
 `strait.svg`, `screens/`, `readme/`, `logo.png`, `icon.png`), `install.sh`, `loopback.yaml` (Clash Mi's profile), the
 guides, and on test only `dev/`. `.github/workflows/`: `release.yml`, `altsource.yml` (BariStore's source every hour),
 `test.yml` (test only).
@@ -94,9 +89,6 @@ guides, and on test only `dev/`. `.github/workflows/`: `release.yml`, `altsource
   running with silent audio named "BariStore JIT", only while an app is served (`awake.py`), and, since 1.6.4, a
   pairing iOS suspended until it ends (issue 95). Every other task needs a-Shell in front; a stop is noticed and said
   (`held.py`).
-- **The switch file** (`switch.py`): JSON `{"baristore_switch": 1, "kdf": "pbkdf2-sha256", "iterations": 600000,
-  "salt", "nonce", "data"}`, `data` AES-256-GCM (AAD `BariStore switch 1`) under PBKDF2-HMAC-SHA256 of the user's
-  password (NFC). Nothing is written until every file in it was read and checked; IPAs stay behind.
 - **Messages short and plain** (owner: "kısa ve öz olmalı. Lazımda logdan bakar zaten"): what happened and what to
   do; the log has the rest. A command's answer (`refresh`, `openjit`) is one plain line: a Shortcut shows it.
   The page and messages say "device", never "iPhone". What goes to the device is "Sending", never "Uploading".
@@ -396,6 +388,9 @@ pairing is tried three times (a device restored from another one needs it).
   SideStore opening a `baristore open sidestore …` link with a one-time key. Neither goes to the page or the log.
 - **Sign in again** is offered (a task's button, `SignInNeeded`) only when the saved sign-in is over: Apple ended it, or
   servers that answer refuse its identity; never for a server, a network or an HTTP 503 (owner, 2026-12-26).
+- **`baristore/switch.py` is an empty file kept for one release**: the stores of 1.5.2 to 1.6.9 refuse an update without
+  it (their own `validate.REQUIRED`). 1.7.0 no longer asks for it: delete it, and its line in `test_regressions.py`, in
+  the release after 1.7.0 (owner, 2026-12-26). Any file taken out of the package needs such a release first.
 - **No Telegram community** (issue 114; owner, 2026-12-26): no time to moderate one. Do not propose it.
 - **What's New** (issue 111): `changes.json` holds each version's news in every language, one plain sentence each: write
   it with every release, under the base version (its alphas show it too).

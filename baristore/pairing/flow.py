@@ -1,14 +1,13 @@
 """One pairing run in a-Shell: announce BariStore as a pairable host through
 the ways a-Shell has (announcer.py; docs/pairing.md) and wait for Settings to
 connect. The code is made when the device asks for it (after "Pair with
-BariStore" and the passcode), as Open Minis and rootshell did, and shown in
+BariStore" and the passcode), and shown in
 the page's Picture in Picture over Settings: a-Shell posts no notifications,
 and the Picture in Picture is also what keeps a-Shell running behind
 Settings. Where it does not (iOS paused it: issue 95), silent audio does from
 the first suspension until this pairing ends. Up to three tries, each with a
 new code."""
 
-import os
 import plistlib
 import threading
 import time
@@ -65,24 +64,6 @@ def by_file(version):
         return int(str(version).split(".")[0]) < FIRST_IOS
     except ValueError:
         return False
-
-
-def adopt_lab_pairing():
-    """The pairing the earlier a-Shell pairing tool (this branch before
-    BariStore, Documents/BariStore/data) made, when BariStore has none: the
-    same record, so the device need not pair again."""
-    if load_record() is not None:
-        return
-    old = os.path.join(os.path.dirname(state.home()), "BariStore", "data", "pairing.plist")
-    try:
-        with open(old, "rb") as f:
-            data = f.read()
-    except OSError:
-        return
-    record = identity.PairingRecord.from_bytes(data)
-    if record is not None:
-        state.write_private(record_path(), record.to_xml())
-        log("pair: took the pairing the pairing tool made with %s" % (record.peer.model or "this device"))
 
 
 class Failed(Exception):

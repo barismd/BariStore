@@ -136,7 +136,7 @@ class Catalogs(unittest.TestCase):
                     "Revoke {0} ({1})", "Revoke {0}, until {1} ({2})",
                     "First trust your Apple ID in Settings › General › VPN & Device Management.",
                     "Apple is calling your trusted number: enter the code it reads out.",
-                    "Enter the code Apple texted to your trusted number.", "paired with this device",
+                    "Enter the code Apple texted to your trusted number.",
                     "Nightly builds are pre-release and may be unstable.",
                     "The developers mark this build as outdated and recommend the nightly.",
                     "Sideload apps and refresh them on your device",

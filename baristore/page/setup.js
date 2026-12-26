@@ -108,8 +108,7 @@ VIEWS.setup = () => {
       ${known && !offWifi && !noVpn ? `<div class="notice bad">${esc(tr(vpnMessage))}</div>` : ""}
       <div class="wait" style="margin-top:18px"><span class="dot"></span>${t("BariStore checks every few seconds.")}</div>
       <div class="end"><button class="btn sec" onclick="check(true)" ${checking ? "disabled" : ""}>${checking ? t("Checking…") : t("Check again")}</button>
-        ${languagePicker()}
-        <button class="textbtn" onclick="openSwitchIn()">${t("Switching from another version?")}</button>${again}</div>`;
+        ${languagePicker()}${again}</div>`;
   } else if (step === 2 && pairsByFile()) {
     body = `<h1>${t("Pair this device")}</h1>
       <p class="lead">${t("Below iOS 27, a computer makes the pairing file, once.")}</p>
@@ -295,95 +294,4 @@ VIEWS.loopback = (p) => {
 function openOut(url) { act("open_link", { url }).then((r) => { if (!r.ok || !r.message) toast(r.message || "Safari did not open.", true); }); }
 function addClashMiProfile() {
   act("clashmi_profile").then((r) => { if (!r.ok || !r.message) toast(r.message || "Clash Mi did not open. Get it from the App Store first.", true); });
-}
-
-// ---------------------------------------------------------------- switching from Open Minis or rootshell
-// Their last builds (1.1.3, 1.2.4) make one file of everything they keep, locked with a password the user chose
-// (Options › Switch to a-Shell); here it is taken in place of setup (switch.py). The file comes from a-Shell's folder
-// in Files (found by BariStore), from the file picker, or pasted (their page can copy it when no share sheet opens).
-function openSwitchIn() { push({ kind: "switchin" }); }
-OPEN.switchin = (p) => {
-  Object.assign(p, { files: null, text: "", name: "", path: "", pw: "", paste: false, busy: false, show: false });
-  act("switch_files").then((r) => {
-    p.files = r.ok ? r.files : [];
-    if (!p.text && !p.path && p.files.length) { p.path = p.files[0].path; p.name = p.files[0].name; }
-    render();
-  });
-};
-VIEWS.switchin = (p) => {
-  const when = (ts) => new Date(ts * 1000).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const found = (p.files || []).map((f) => `<button class="li tap" data-path="${esc(f.path)}" data-name="${esc(f.name)}" onclick="useFoundSwitch(this.dataset.path, this.dataset.name)">
-      ${sq("box", COLOURS.blue)}<div class="grow"><div class="ell">${esc(f.name)}</div><div class="muted small">${esc(f.where)} · ${esc(when(f.made))}</div></div>
-      ${p.path === f.path ? ic("check", "check") : ""}</button>`).join("");
-  const chosen = p.path ? "" : p.text ? `<div class="notice">${esc(p.name || t("Pasted"))}: <span dir="ltr">${Math.ceil(p.text.length / 1000)} KB</span></div>` : "";
-  return pageHtml(t("Switching to {0}", APP), `<p class="foot" style="padding-top:0">${t("From BariStore on Open Minis or rootshell: there, <b>Options › Switch to a-Shell</b> makes one file of everything (Apple ID session, certificate, pairing, apps, sources). Take it here with its password: no setup, no pairing, no sign-in.")}</p>
-    ${lab(t("The file"))}
-    ${p.files === null ? `<div class="card"><div class="empty">${t("Looking in {0}'s folder…", APP)}</div></div>`
-      : found ? `<div class="card ics">${found}</div>` : foot(t("No switch file in {0}'s folder (On My iPhone › {0}).", APP))}
-    <div class="btns" style="flex-direction:row"><button class="btn sec" onclick="chooseSwitchFile()">${t("Choose the file")}</button>
-      <button class="btn sec" onclick="pasteSwitch()">${t("Paste it")}</button></div>
-    ${p.paste ? `<div class="card" style="margin-top:12px"><textarea id="swtext" class="field" style="min-height:110px" placeholder="${t("Paste the copied file here")}"
-      oninput="const q = cur(); q.text = this.value; q.path = ''; q.name = ''"></textarea></div>` : ""}
-    ${chosen}
-    ${lab(t("Password"))}
-    <div class="card"><input class="field" id="swpw" type="${p.show ? "text" : "password"}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-      placeholder="${t("The file's password")}" oninput="cur().pw = this.value">
-      ${toggleRow("page:show", t("Show the password"), "", p.show)}</div>
-    ${foot(t("BariStore here then goes on where the other one was. Delete the file once it works."))}
-    <div class="btns"><button class="btn" onclick="switchIn()" ${p.busy ? "disabled" : ""}>${p.busy ? t("Switching…") : t("Switch")}</button></div>`);
-};
-function useFoundSwitch(path, name) { Object.assign(cur(), { path, name, text: "", paste: false }); render(); }
-function chooseSwitchFile() {
-  pickFile("", (file) => {
-    if (file.size > 32 << 20) { toast("That is not a switch file: it is too big.", true); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const p = cur();
-      if (p.kind !== "switchin") return;
-      Object.assign(p, { text: String(reader.result), name: file.name, path: "", paste: false });
-      render();
-    };
-    reader.onerror = () => toast("That file cannot be read.", true);
-    reader.readAsText(file);
-  }, "file");
-}
-function pasteSwitch() { Object.assign(cur(), { paste: true, path: "" }); render(); setTimeout(() => $("#swtext")?.focus(), 60); }
-async function switchIn() {
-  const p = cur();
-  if (p.busy) return;
-  if (!p.path && !p.text.trim()) { toast("Choose the switch file first.", true); return; }
-  if (!p.pw) { toast("Type the file's password.", true); return; }
-  p.busy = true;
-  render();
-  let r;
-  try {
-    const res = await timed(T + "/api/switch", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: p.path ? "" : p.text.trim(), path: p.path, password: p.pw.normalize("NFC") }) }, 120000);
-    r = await res.json();
-  } catch (e) {
-    r = { ok: false, message: notAnswering() };
-  }
-  p.busy = false;
-  if (!r.ok) { render(); toast(r.message, true); return; }
-  document.querySelectorAll(".toast").forEach((el) => el.remove());
-  stacks.setup = [{ kind: "setup" }];
-  tab = "featured";
-  await poll();
-  render();
-  switched(r);
-  // The sources that came with it.
-  act("catalog_refresh").then(() => setTimeout(loadCatalog, 800));
-}
-/** What came with the switch file. */
-function switched(r) {
-  // switch.summary's parts: "paired with …", "signed in as …", "3 apps".
-  const what = String(r.what || "").split(", ").map((part) => {
-    const n = /^(\d+) apps?$/.exec(part);
-    return n ? plural(+n[1], "app") : tr(part);
-  }).join(t(", "));
-  inform({ title: t("Welcome to {0}", APP), ok: r.done ? t("Open the store") : t("OK"),
-    html: `<p>${t("Everything from BariStore on {0} is here: {1}.", esc(tr(r.origin)), esc(what))}</p>
-      <p class="muted">${r.deleted ? t("The switch file was deleted: nothing needs it any more.") : t("Delete the switch file in the Files app now: nothing needs it any more.")}</p>
-      <p class="muted">${t("From now on use this BariStore: it keeps your apps signed. The old one can be deleted.")}</p>
-      ${r.done ? "" : `<p class="warn">${t("Finish setup on this page: the file did not hold everything.")}</p>`}` });
 }

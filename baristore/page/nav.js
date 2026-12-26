@@ -667,7 +667,7 @@ const TITLES = {
   account: () => t("Apple ID"), pairing: () => t("Pairing"), install: () => t("Install options"), appearance: () => t("Appearance"),
   language: () => t("Language"), shortcuts: () => t("Shortcuts"), help: () => t("Help"), storage: () => t("Storage"), about: () => t("About"),
   newssources: () => t("News sources"), lcapps: () => t("In LiveContainer"), scripts: () => t("JIT scripts"), enterprises: () => t("Added certificates"), certs: () => t("Apple certificates"), anisette: () => t("Anisette server"), proxy: () => t("Proxy"), log: () => t("Log"), reuse: () => t("Reuse an App ID"),
-  enterprise: () => t("Add a certificate"), certificate: (p) => S.setup.enterprise.find((c) => c.serial === p.serial)?.team_name || t("Certificates"), switchin: () => t("Switching to {0}", APP),
+  enterprise: () => t("Add a certificate"), certificate: (p) => S.setup.enterprise.find((c) => c.serial === p.serial)?.team_name || t("Certificates"),
   report: (p) => p.type === "bug" ? t("Report a problem") : t("Request or suggestion"),
   loopback: () => t("Loopback VPN"), donate: () => t("Support BariStore"),
 };

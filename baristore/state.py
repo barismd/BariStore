@@ -151,10 +151,7 @@ def _merge(into, patch):
 
 
 def settings():
-    return normalized_settings(read_json(path("settings.json")))
-
-
-def normalized_settings(saved):
+    saved = read_json(path("settings.json"))
     s = json.loads(json.dumps(DEFAULTS))
     if saved is not None:
         _merge(s, json.loads(json.dumps(saved)))

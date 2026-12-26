@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import helpers
-from baristore import app, doctor, install, lcapps, state, store, switch, validate, web
+from baristore import app, doctor, install, lcapps, state, store, validate, web
 
 URL = "https://source.example/apps"
 
@@ -466,26 +466,11 @@ class Changes(unittest.TestCase):
         self.assertGreater(store.news_time({"date": "2026-12-15T22:30:00Z"}),
                            store.news_time({"date": "2026-12-16T01:00:00+03:00"}))
 
-    def test_interrupted_switch(self):
-        state.write_private(state.path("team"), "old")
-        state.write_private(state.path("settings.json"), "{}")
-        rename = os.replace
-
-        def fail(src, dst):
-            if src.endswith("/new/team"):
-                raise OSError("interrupted")
-            rename(src, dst)
-
-        with patch.object(os, "replace", fail):
-            with self.assertRaises(OSError):
-                switch.put_in_place({"team": b"new"})
-        switch.recover()
-        self.assertEqual(state.read_text("team"), "old")
-        self.assertEqual(state.read_text("settings.json"), "{}")
-
     def test_package(self):
         package = os.path.join(helpers.ROOT, "baristore")
         validate.check(package)
+        # Builds installed before 1.7.0 refuse an update without it (their own validate.REQUIRED).
+        self.assertTrue(os.path.getsize(os.path.join(package, "switch.py")))
         exists = os.path.isfile
         with patch.object(os.path, "isfile", lambda p: not p.endswith("/page/store.js") and exists(p)):
             with self.assertRaises(ValueError):

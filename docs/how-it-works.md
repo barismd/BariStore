@@ -33,8 +33,7 @@ own Python 3.13. Pairing in detail: [pairing.md](pairing.md); the Shortcuts: [sh
 
 a-Shell's Python has threads, every socket option, `http.server`, `ssl`, `cryptography` (3.4.8) and Pillow, and
 it runs a-Shell's own commands for `subprocess` (`ifconfig`, `internalbrowser`, `openurl`, `isForeground`).
-BariStore uses nothing else: no package is installed with pip. a-Shell's WebAssembly has no sockets, so the
-Rust build cannot run there.
+BariStore uses nothing else: no package is installed with pip.
 
 **a-Shell mini** is the same app without the big extras (TeX, Node, clang, the science packages). Read in
 holzschu/a-shell (2026-12-01): the same code sets `TERM_PROGRAM=a-Shell` and runs `internalbrowser`, `openurl`,
@@ -52,11 +51,8 @@ curl -fsSL https://barismd.github.io/BariStore/install.sh | sh
 `docs/install.sh` (the website serves it) downloads main's tarball, puts the `baristore` package in
 `~/Documents/.baristore/app` (in one move: a failed download leaves the installed one as it was) and the
 `baristore` command in `~/Documents/bin`, where a-Shell looks for commands; a file there that starts with
-`#!/usr/bin/env python3` runs through Python. Then `baristore` opens the store. Outside a-Shell (Open Minis's and
-rootshell's old install lines reach the same address) it installs nothing and says where BariStore went.
-
-Coming from BariStore on Open Minis or rootshell, setup's **Switching from another version?** takes the file
-their Options › Switch to a-Shell made instead of setting up: [switching.md](switching.md).
+`#!/usr/bin/env python3` runs through Python. Then `baristore` opens the store. Outside a-Shell
+it installs nothing and says where BariStore runs.
 
 | Command | |
 |---|---|
@@ -405,8 +401,7 @@ in `enterprise/`), other Apple IDs (`accounts/`), the list of installed apps and
 the sources, the settings, the kept IPAs, the picture cache, LiveContainer's apps as last read (`lc-apps.json`,
 their icons in `lc-icons/`), your imported JIT scripts (`jit-scripts/`), the log, and BariStore itself (`app/`). The command
 is `~/Documents/bin/baristore`. Files you export (the pairing file, the certificate) go to the share sheet, or, when
-a-Shell's browser gives none, to `~/Documents/BariStore`, which Files shows under a-Shell. The first start takes
-over the pairing made by the earlier a-Shell pairing tool (`~/Documents/BariStore/data/pairing.plist`).
+a-Shell's browser gives none, to `~/Documents/BariStore`, which Files shows under a-Shell.
 
 ## Safe by design
 
@@ -438,11 +433,8 @@ On Linux, with Python 3.13 and `cryptography` (any version from a-Shell's 3.4.8 
 for t in tests/test_*.py; do python3 -I "$t"; done
 ```
 
-Three independent implementations take part when they are built; without them those tests skip:
-
-- `ORACLE`: the Rust build's own SRP, SipHash and OPACK (tag `v1.2.4`) (`tests/peers/oracle`; AGENTS.md says how to build it).
-- `SMOLPEER`: smoltcp as the device's TCP (`tests/peers/smolpeer`, `cargo build --release`).
-- `BARISTORE_RUST`: the Rust build's `baristore` (tag `v1.2.4`) built natively, to compare signatures page for page.
+With `SMOLPEER` set, smoltcp plays the device's TCP (`tests/peers/smolpeer`, `cargo build --release`); without it
+those tests skip.
 
 OpenSSL checks the TLS-PSK client, the PKCS#12 files, the CSR and the CMS signatures. A stand-in for the device's
 RemotePairing service runs pair-verify, the tunnel and the first packet of a connection through it; a stand-in for

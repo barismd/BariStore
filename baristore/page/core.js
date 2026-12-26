@@ -495,7 +495,6 @@ function toggled(id, value) {
   if (id === "proxy") return askProxy("proxy_on", { on: value });
   if (id.startsWith("mod:")) return moduleToggle(id.split(":"), value);
   if (id.startsWith("opt:")) { cur().opts[id.slice(4)] = value; render(); return; }
-  if (id.startsWith("page:")) { cur()[id.slice(5)] = value; render(); return; }
   if (id.startsWith("draft:")) { cur().draft[id.slice(6)] = value; return; }
   if (!S?.settings) return;
   if (id === "install_main_profile") value = value ? "on" : "off";

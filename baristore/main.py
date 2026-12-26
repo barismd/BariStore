@@ -19,8 +19,7 @@ run again (another window, a Shortcut) finds the running store and shows its
 page there; `baristore refresh` asks it to refresh while its page is in
 front or it runs in the command's own process, else refreshes itself (main
 below), and reports its progress to Shortcuts' Execute Long Command
-(Progress). As Open Minis's
-supervisor did, the store makes its page's listener again when iOS took it
+(Progress). The store makes its page's listener again when iOS took it
 (web.py), and starts again into a new build after an update, at the same
 address (the page reloads by itself)."""
 
@@ -89,8 +88,7 @@ def read_line():
 def local_network_first():
     """Before the first pairing: pairing announces BariStore on the local
     network, which iOS lets a-Shell do only once the user allowed it, and
-    asks that only while a-Shell is in front (rootshell's issue #10: "no
-    route"). So, unpaired and on Wi-Fi, one mDNS question to this device's
+    asks that only while a-Shell is in front (else "no route"). So, unpaired and on Wi-Fi, one mDNS question to this device's
     own Wi-Fi address makes iOS ask now; refused, the window says where to
     allow it and waits for Return."""
     from .pairing import flow, netinfo

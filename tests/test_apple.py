@@ -5,8 +5,7 @@ Apple ID without a second factor), the second factor's ways (texts and calls
 per trusted number, the devices, again; nowhere to send one), the same
 through BariStore's own HTTP client and GrandSlam's headers against a local
 server playing Apple's endpoints (1.3.0's text-message codes failed there:
-"'Headers' object is not iterable"), and the GrandSlam client against the
-Rust build's code (ORACLE, as in test_pairing.py). Anisette servers on
+"'Headers' object is not iterable"). Anisette servers on
 local ports: another server answering for an identity whose own server is
 down (issue 53), one that cannot use it passed over without losing it, a
 saved session's client info from another server, Manual asking only its
@@ -25,7 +24,6 @@ import json
 import os
 import plistlib
 import socket
-import subprocess
 import sys
 import threading
 import time
@@ -36,8 +34,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import helpers  # noqa: E402,F401  (a scratch BARISTORE_HOME)
 from baristore import app as app_mod, crypto, http as bhttp, srp, state  # noqa: E402
 from baristore.apple import anisette, gsa, portal  # noqa: E402
-
-ORACLE = os.environ.get("ORACLE")
 
 
 class Headers:
@@ -165,16 +161,6 @@ class SignIn(unittest.TestCase):
         self.assertEqual(self.login(Apple("right", {"hsc": 409}))[::2], ("devices", True))
         # An Apple ID with no second factor: au=repair is signed in, even with hsc 409 (main 1.2.x's fix).
         self.assertEqual(self.login(Apple("right", {"au": "repair", "hsc": 409}))[0], "logged_in")
-
-    @unittest.skipUnless(ORACLE, "no oracle")
-    def test_grandslam_client_against_the_rust_code(self):
-        salt, password = os.urandom(16), hashlib.sha256(b"pw").digest()
-        x = srp.x_without_user(srp.GRANDSLAM, salt, password)
-        server = srp.Server(srp.GRANDSLAM, b"a@example.com", salt, x)
-        a_hex, m1_hex = subprocess.check_output(
-            [ORACLE, "gsclient", salt.hex(), server.public().hex(), "a@example.com", password.hex()],
-            text=True).split()
-        self.assertEqual(server.process(bytes.fromhex(a_hex)).client_proof.hex(), m1_hex)
 
 
 class SecondFactor(unittest.TestCase):

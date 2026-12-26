@@ -10,7 +10,7 @@ import traceback
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
-from . import VERSION, accounts, ashell, devices, enterprise, held, home, http, install, lcapps, links, state, store, switch, texts
+from . import VERSION, accounts, ashell, devices, enterprise, held, home, http, install, lcapps, links, state, store, texts
 from .apple import anisette, gsa, portal as portal_mod
 from .device import jit, jsjit, mounter, services, session as session_mod
 from .device.tcp import TcpError
@@ -288,8 +288,6 @@ class Ready:
 class App:
     def __init__(self, reading=False):
         """`reading`: only to read (`baristore log`): nothing is changed, no task found stopped, no file removed."""
-        if not reading:
-            switch.recover()
         self.lock = threading.RLock()
         from .modules import Manager
         self.modules = Manager()
@@ -321,8 +319,6 @@ class App:
         self.sidestore = None       # (what, key, until): what SideStore was asked for (ask_sidestore)
         self.proxy_tries = 0                    # how many proxies were tried or turned off (_use_proxy)
         self.tasks = 0                          # how many have started (quiet)
-        if not reading:
-            flow.adopt_lab_pairing()
         self.pending_records = {}
         self.program = None             # the module's program at work (programs.run)
         state.account = accounts.chosen()
@@ -3561,47 +3557,6 @@ class App:
             self.i["catalog_rev"] = rev
         if remaining:
             raise TaskError("Could not reset all data. Try again.")
-
-    def switch_in(self, text, password, path=""):
-        """Setup's "Switching from another version?": the file BariStore on
-        Open Minis or rootshell made (switch.py) opened with its password and
-        put in place of what this store keeps; setup is then done. A file
-        taken from a-Shell's folder is deleted once it worked."""
-        try:
-            if path:
-                text = switch.read_found(path)
-            payload = switch.open_file(text, password)
-            files = switch.checked(payload)
-        except switch.SwitchError as e:
-            raise TaskError(str(e))
-        if not self.busy_lock.acquire(blocking=False):
-            raise TaskError("BariStore is busy with another task: try again once it ends.")
-        try:
-            with self.apple_lock:
-                self.apple_pairs.clear()
-            self._drop_session()
-            switch.put_in_place(files)
-            state.account = accounts.chosen()
-            self.clear_offline()
-            with self.lock:
-                rev = self.i["catalog_rev"] + 1
-                self.i = self._fresh_inner()
-                self.i["catalog_rev"] = rev
-                setup = dict(self.i["setup"])
-        finally:
-            self.busy_lock.release()
-        origin, what, when = switch.summary(payload, files)
-        log("switch: took over %d files from %s %s%s: %s" % (len(files), origin, payload.get("version") or "",
-                                                              when, what))
-        deleted = False
-        if path:
-            try:
-                os.remove(path)
-                deleted = True
-            except OSError:
-                pass
-        return {"origin": origin, "what": what, "deleted": deleted,
-                "done": bool(setup["paired"] and setup["signed_in"])}
 
     def clear_cache(self):
         """Options › Clear cache: pictures, the catalog copy and the IPAs no

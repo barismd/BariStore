@@ -5,7 +5,7 @@ a-Shell's own web view shows it (main.py). A file handed to another app
 (Install to LiveContainer) has an address of its own, see `Share`.
 
 iOS takes a suspended app's sockets: a listener that stops answering is
-made again on the same port (`Web.watch`, as Open Minis's server did), at
+made again on the same port (`Web.watch`), at
 once as a-Shell comes back, and the page, which keeps polling, goes on by
 itself; a page that went blank meanwhile is loaded again (M9, M16)."""
 
@@ -21,7 +21,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import BRANCH, REPOSITORY, ashell, bridge as bridge_mod, icons, install, links, state, store, switch
+from . import BRANCH, REPOSITORY, ashell, bridge as bridge_mod, icons, install, links, state, store
 from .apple import anisette, gsa, portal
 from .device import session as session_mod
 from .log import line as log
@@ -253,17 +253,6 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=self.server.web.quit_if_left, args=(app.hidden_at,), daemon=True,
                                  name="left").start()
             return self._send(204)
-        if route == "/api/switch":
-            # Setup's "Switching from another version?": the switch file's
-            # text (or a file found in a-Shell's folder) and its password.
-            body = self._body(switch.MOST + (1 << 20))
-            if body is None:
-                return
-            try:
-                request = json.loads(body or b"null")
-            except ValueError:
-                request = None
-            return self._json(switch_in(app, request if isinstance(request, dict) else {}))
         if route == "/api/program":
             return self._program(app)
         if route == "/api/module":
@@ -667,27 +656,12 @@ def _options(r):
 # "task: start" line says it.
 QUIET = frozenset((
     "answer", "check", "cache_size", "log", "checks", "front", "history", "bridge_bar", "window_shows", "app_ids",
-    "ipa_info", "check_self_update", "check_updates", "lc_apps", "certificates", "kept_certificates", "switch_files",
+    "ipa_info", "check_self_update", "check_updates", "lc_apps", "certificates", "kept_certificates",
     "catalog_refresh", "copy", "dismiss", "wait_check", "link_done", "open_link", "open_shortcuts", "clashmi_profile",
     "pair", "import_pairing", "login", "reauthenticate", "sources_import", "install", "install_local", "ipa_fetch", "lc_install", "lc_install_local",
     "sign_again", "refresh", "refresh_all", "refresh_module", "delete", "jit", "add_home", "update_app", "update_all", "update", "place_pairing",
     "revoke_certificate", "export_certificate", "import_certificate", "lc_certificate"))
 BUSY = "BariStore is busy with another task: try again once it ends."
-
-
-def switch_in(app, r):
-    from .app import TaskError
-    log("page: switch_in")
-    try:
-        done = app.switch_in(_s(r, "text"), _s(r, "password"), _s(r, "path"))
-    except TaskError as e:
-        log("switch: %s" % e)
-        return {"ok": False, "message": str(e)}
-    except Exception as e:
-        log("switch: failed: %r" % e)
-        return {"ok": False, "message": "The switch failed: %s" % (str(e) or type(e).__name__)}
-    done["ok"] = True
-    return done
 
 
 def device_action(app, op, r, started):
@@ -1013,8 +987,6 @@ def action(app, r, web):
         if name == "place_pairing":
             bid = _s(r, "bundle_id")
             return started("Pairing file", lambda a: a.place_pairing(bid))
-        if name == "switch_files":
-            return {"ok": True, "files": switch.found()}
         if name == "export_pairing":
             return {"ok": True, "file": app.export_pairing()}
         if name == "save_export":

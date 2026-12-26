@@ -14,7 +14,6 @@ function matches(a, q) {
 }
 /** BariStore's installs of a store app: from its own catalog entry, or added by hand with its identifier. */
 function copyOf(i, a) { if(a.module)return !!a.bundle_id && (i.ipa_id||i.original_id)===a.bundle_id; return i.store_key ? i.store_key === a.key : i.original_id === a.bundle_id; }
-function copiesOf(a) { return (S.installed || []).filter((i) => copyOf(i, a)); }
 function isInstalled(a) { return (S.installed || []).some((i) => copyOf(i, a)); }
 /** One line about the app: its subtitle, else its description's first sentence. */
 function shortText(a) {

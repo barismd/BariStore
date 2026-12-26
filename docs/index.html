@@ -121,8 +121,6 @@ section { padding: 72px 0 0; }
   background:#fff9; border:1px solid #132d6255; transition:width .2s; }
 .seg button[aria-selected=true]::before { width:30px; background:#fff; }
 .caption { text-align:center; font-size:14px; max-width:300px; }
-.quick { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; }
-.quick { margin:16px auto; gap:12px 24px; }
 #start-install .cmd { display:flex; }
 /* Four facts: one card, four tiles, each with its icon */
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0; }
@@ -409,10 +407,7 @@ section > :not(.head) { grid-column:2; min-width:0; }
       <p data-t>A few minutes, once.</p>
     </div>
     <div class="need"><span data-t>iPhone or iPad, iOS 17.4 or newer</span><span>Wi-Fi</span><span data-t>A free Apple ID or a certificate</span></div>
-    <p class="older" data-t>Below iOS 27, import a pairing file made once on a computer. <a href="#pairing-file">How to make it</a></p>
     <p class="elsewhere" data-t>Open this page on your iPhone or iPad: BariStore is installed there.</p>
-    <div class="quick"><a href="#migration" data-t>I use BariStore in Open Minis or rootshell.</a>
-      <a href="links.html" data-t>Create a link</a></div>
     <ol class="steps card">
       <li><h3 data-t>Get the apps</h3>
         <p data-t>From the App Store.</p>
@@ -440,6 +435,7 @@ section > :not(.head) { grid-column:2; min-width:0; }
       <li><h3 data-t>Type <code>baristore</code></h3>
         <p data-t>The store opens and guides you through the rest: Developer Mode, pairing and your Apple ID.</p></li>
     </ol>
+    <p class="older" data-t>Below iOS 27, import a pairing file made once on a computer. <a href="#pairing-file">How to make it</a></p>
     <p class="after" data-t>Keep a-Shell mini open while BariStore works: iOS stops it in the background.</p>
   </section>
 
@@ -602,8 +598,6 @@ section > :not(.head) { grid-column:2; min-width:0; }
             <p data-t>You can browse on mobile data. Pairing and Shortcuts need Wi-Fi. To install or refresh, open BariStore and choose Continue on mobile data. Keep the loopback VPN connected.</p></details>
           <details><summary data-t>a-Shell or a-Shell mini?</summary>
             <p data-t>Either; BariStore works the same in both. a-Shell mini is smaller.</p></details>
-          <details id="migration"><summary data-t>I use BariStore in Open Minis or rootshell.</summary>
-            <p data-t>It keeps working, but new features and fixes come only in a-Shell. Options › Switch to a-Shell moves everything in one password-locked file, with no setup again. <a href="https://github.com/barismd/BariStore/blob/main/docs/switching.md">About users on Minis &amp; rootshell</a>.</p></details>
         </div>
       </div>
     </div>
@@ -721,7 +715,7 @@ document.querySelector(".seg").addEventListener("keydown", e => {
   segs[shot].focus();
 });
 document.addEventListener("click", (e) => {
-  const a = e.target.closest('a[href="#migration"], a[href="#pairing-file"]');
+  const a = e.target.closest('a[href="#pairing-file"]');
   if (a) document.querySelector(a.hash).open = true;
 });
 const phone = document.getElementById("phone");
