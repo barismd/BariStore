@@ -184,7 +184,9 @@ VIEWS.pairing = () => {
       <div>${st.paired ? t("Paired") : t("Not paired")}</div><div class="muted small">${esc(st.device_name || "")}${st.devmode === false ? " · " + t("Developer Mode off") : ""}</div></div></div></div>
     <div class="card ics" style="margin-top:22px">
       ${st.paired ? `<button class="li tap act" onclick="exportPairing()">${sq("share", COLOURS.blue)}<span class="grow t">${t("Export pairing file")}</span></button>` : ""}
-      <button class="li tap act" onclick="startPairing()">${sq("refresh", COLOURS.green)}<span class="grow t">${t("Pair again")}</span></button></div>`);
+      ${pairsByFile() ? "" : `<button class="li tap act" onclick="startPairing()">${sq("refresh", COLOURS.green)}<span class="grow t">${t("Pair again")}</span></button>`}
+      <button class="li tap act" onclick="choosePairingFile()">${sq("plus", COLOURS.indigo)}<span class="grow t">${t("Choose the pairing file")}</span></button></div>
+    ${pairsByFile() ? `${lab(t("Pair again"))}<div class="card" style="padding:0 10px">${pairingFileSteps()}</div>` : ""}`);
 };
 async function exportPairing() {
   const r = await act("export_pairing");
@@ -259,7 +261,9 @@ VIEWS.shortcuts = (p) => {
   const run = (command, open) => step(`<b>Execute Command</b> <span style="white-space:nowrap">(${APP})</span>`, `${cmd(command)}${t("Show More")} › Open the app: <b>${open}</b>`);
   // In the background as long as it takes (iOS 27; BariStore reports its progress): Execute Command there gives up
   // after 10 s (owner, 1.4.1: "The operation took too long").
-  const runLong = (command) => step(`<b>Execute Long Command</b> <span style="white-space:nowrap">(${APP})</span>`, cmd(command));
+  // Before iOS 27 there is no such action: a-Shell opens and does it.
+  const long = !pairsByFile();
+  const runLong = (command) => !long ? run(command, "Yes") : step(`<b>Execute Long Command</b> <span style="white-space:nowrap">(${APP})</span>`, cmd(command));
   // A profile adds the icon with no Shortcut (home.py): its button and note are the card; the Shortcut's steps wait
   // under a disclosure (closed at first, kept in the page's state).
   const profile = (app) => `<button class="btn addhome" data-app="${esc(app)}" onclick="addHome(this.dataset.app)">${ic("plus")}<span>${t("Add to Home Screen")}</span></button>
@@ -284,18 +288,19 @@ VIEWS.shortcuts = (p) => {
   const picker = pick ? `<select class="pick" onchange="cur().app=this.value;render()" aria-label="${t("App")}">${opts(apps)}
     ${inLc.length ? `<optgroup label="${t("In LiveContainer")}">${opts(inLc)}</optgroup>` : ""}</select>${profile(pick.id)}` : "";
   return pageHtml(t("Shortcuts"), `<div class="sclist">
-    ${moduleShortcuts(card, runLong)}
+    ${moduleShortcuts(card, runLong, long)}
         ${card("home", t("BariStore on the Home Screen"), esc(APP),
       `${vpn(t("Optional: then it needs no tap. Set VPN: Connect, Clash Mi."))}${run("baristore", "Yes")}`,
       t("Name it BariStore, then ⓘ › Add to Home Screen."),
       `<div class="scicon"><img src="icon.png" alt="BariStore" width="60" height="60"><span class="muted small">${t("Its icon: touch and hold it, Save to Photos, then choose it in Add to Home Screen.")}</span></div>`,
       profile(""))}
-    ${card("refresh", t("Refresh all"), t("Renews every app for 7 more days, in the background."),
-      `${vpn()}${runLong("baristore refresh")}${step(t("Show Notification"), t("With the result of Execute Long Command: BariStore's answer."))}`,
-      t("A question only you can answer waits for BariStore's page."))}
+    ${card("refresh", t("Refresh all"), long ? t("Renews every app for 7 more days, in the background.") : t("Renews every app for 7 more days."),
+      `${vpn()}${runLong("baristore refresh")}${long ? step(t("Show Notification"), t("With the result of Execute Long Command: BariStore's answer.")) : ""}`,
+      long ? t("A question only you can answer waits for BariStore's page.") : "")}
     ${card("auto", t("Refresh by itself"), t("Runs Refresh all every day. Make Refresh all first."),
       `${step(t("Automation › New Automation"), t("Time of Day, Daily (or When Charger Is Connected), Run Immediately."))}
-      ${step(t("Run Shortcut: Refresh all"))}`, t("Needs Wi-Fi with the loopback VPN; off Wi-Fi, the notification says so."))}
+      ${step(t("Run Shortcut: Refresh all"))}`, long ? t("Needs Wi-Fi with the loopback VPN; off Wi-Fi, the notification says so.")
+        : t("Needs the device unlocked, on Wi-Fi with the loopback VPN."))}
     ${card("jit", t("Open an app with JIT"), t("Starts the app with JIT at once."), jit, pick ? t("Name it after the app, then ⓘ › Add to Home Screen.") : "", "", picker)}
     </div><div class="btns"><button class="btn sec" onclick="openShortcuts()">${t("Open Shortcuts")}</button></div>`);
 };

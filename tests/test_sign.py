@@ -103,7 +103,7 @@ class CodeSign(unittest.TestCase):
         for refused in (fat(armv7(), armv7()), armv7()):
             with self.assertRaises(codesign.SignError) as e:
                 codesign.sign_macho(refused, target, self.id)
-            self.assertEqual(str(e.exception), "this IPA contains a 32-bit binary; iOS 27 cannot run it")
+            self.assertEqual(str(e.exception), "this IPA contains a 32-bit binary; iOS cannot run it")
 
     def test_der_entitlements(self):
         ent = {"b": True, "a": "x", "n": 3, "l": ["p", False], "d": {"z": 1}}

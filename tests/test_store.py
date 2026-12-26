@@ -2303,6 +2303,37 @@ class MobileData(NetCase):
             a.pair()
         self.assertEqual(str(e.exception), "Pairing needs Wi-Fi. Join Wi-Fi and try again.")
 
+    def test_a_pairing_file(self):
+        """Taken once the device took it; one it refuses leaves the pairing there was."""
+        from baristore.pairing import flow, identity
+        a = self.app
+        self.net.update(wifi=True, vpn=True)
+        path = flow.record_path()
+        before = state.read_text("pairing.plist")
+        self.addCleanup(lambda: state.write_private(path, before) if before else os.remove(path))
+        state.write_private(path, "")
+        host = identity.HostIdentity.generate()
+        data = identity.PairingRecord(host, identity.Peer()).remote_only_xml()
+        closed = []
+        reached = type("S", (), {"udid": "UDID", "close": lambda s: closed.append(1), "properties": {
+            "DeviceName": "My iPhone", "ProductType": "iPhone12,1", "OSVersion": "18.7"}})()
+
+        def refuse(record, wait=True):
+            raise self.session.NotPaired()
+        a.device = lambda *args, **more: None
+        a._open_session = refuse
+        with self.assertRaisesRegex(app_mod.TaskError, "does not accept this pairing file"):
+            a.import_pairing(data)
+        self.assertIsNone(flow.load_record())
+        with self.assertRaisesRegex(app_mod.TaskError, "not a pairing file"):
+            a.import_pairing(b"hello")
+        a._open_session = lambda record, wait=True: reached
+        self.assertEqual(a.import_pairing(data), "Paired with My iPhone.")
+        kept = flow.load_record()
+        self.assertEqual((kept.host.identifier, kept.host.seed, kept.peer.udid, kept.peer.model, closed),
+                         (host.identifier, host.seed, "UDID", "iPhone12,1", [1]))
+        self.assertTrue(a.i["setup"]["paired"])
+
     def test_apple_first_then_airplane_mode(self):
         a, events = self.app, []
         cert = type("Cert", (), {"serial": "C1"})()
@@ -2354,10 +2385,10 @@ class DiskImage(NetCase):
         self.refuse = [False]
         self.identity = {"Cryptex1,Version": "26.4", "Manifest": {"Cryptex1,GenericDmg": {"Digest": b"\x01\x02"}}}
         self.chip = {"img4_chip_ecid": 77}
-        jit.ddi_kept = lambda: self.kept[0]
-        jit.ddi_download_size = lambda client: 0 if self.kept[0] else 21_000_000
+        jit.ddi_kept = lambda image: self.kept[0]
+        jit.ddi_download_size = lambda client, image: 0 if self.kept[0] else 21_000_000
 
-        def files(client, progress):
+        def files(client, progress, image):
             if not self.kept[0]:
                 self.events.append("files on %s" % ("mobile data" if self.net["cellular"] else "nothing"))
             self.kept[0] = True
@@ -2421,6 +2452,28 @@ class DiskImage(NetCase):
         self.in_task(self.app.jit_device)
         self.assertEqual(self.events[-2:], ["Apple on Wi-Fi", "installed on session 1 with ticket-nonce-1"])
         self.assertEqual(self.jit.kept_ticket(self.identity, self.chip, b"nonce-1")[0], b"ticket-nonce-1")
+
+    def test_before_ios_26_4_the_image_mounter_takes_it(self):
+        from baristore.device import mounter
+        stored = [None]
+        for name, fake in (("mounted", lambda s: False), ("kept_ticket", lambda s, image: stored[0]),
+                           ("signing", lambda s: self.events.append("asked %s" % s) or ("about", 77, b"nonce")),
+                           ("ticket", lambda client, *about: self.events.append("Apple signs") or b"new"),
+                           ("mount", lambda s, image, trust, ticket: self.events.append((image, trust, ticket)))):
+            self.addCleanup(setattr, mounter, name, getattr(mounter, name))
+            setattr(mounter, name, fake)
+        self.jit.ddi_files = lambda client, progress, image: (None, ["image", "trust"])
+        self.net["wifi"] = self.kept[0] = True
+        self.app.facts = {"ProductType": "iPhone12,1", "OSVersion": "18.7"}
+        self.assertEqual(self.in_task(self.app.jit_device), "session 2")
+        self.assertEqual(self.events, ["asked session 1", "Apple signs", ("image", "trust", b"new")])
+        # The ticket the device kept: no Apple.
+        self.events.clear()
+        stored[0] = b"kept"
+        self.in_task(self.app.jit_device)
+        self.assertEqual(self.events, [("image", "trust", b"kept")])
+        self.app.facts["OSVersion"] = "26.4"
+        self.assertIs(self.app.disk_image(), self.jit.CRYPTEX)
 
     def test_airplane_mode_asks_nothing_and_goes_to_the_device(self):
         self.net["cellular"] = False

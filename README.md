@@ -27,7 +27,8 @@ Install, refresh and update sideloaded apps with a free Apple ID.</p>
 
 ## Install
 
-On an iPhone or iPad with iOS 27 or newer:
+On an iPhone or iPad with iOS 17.4 or newer (below iOS 27, pairing needs a file made once on a computer:
+[how](docs/pairing.md#below-ios-27-a-file-from-a-computer)):
 
 1. Get [a-Shell](https://apps.apple.com/app/id1473805438) or
    [a-Shell mini](https://apps.apple.com/app/id1543537943), and

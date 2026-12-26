@@ -20,10 +20,25 @@ async function setLanguage(code) {
   const r = await saved;
   if (!r.ok) toast(r.message, true);
 }
-/** The device's iOS, when BariStore could read it: below 27 its RemotePairing cannot pair with BariStore. */
-function oldIos() {
-  const major = parseInt(String(S.ios || ""), 10);
-  return major > 0 && major < 27 ? S.ios : "";
+/** Whether the device's iOS, when BariStore could read it, is below `major.minor` (a version read without its minor is
+ *  not). Below 17.4 there is no way to it; below 27 its Settings pairs with no app: a computer makes the file. */
+function iosBelow(major, minor) {
+  const [a, b = 99] = String(S.ios || "").split(".").map(Number);
+  return a > 0 && (a < major || (a === major && b < minor));
+}
+const pairsByFile = () => iosBelow(27, 0);
+/** How a computer makes the pairing file, and where it is chosen (setup and Options › Pairing). */
+function pairingFileSteps() {
+  return `<ol class="actions">
+    <li>${t("On a computer, get <b>idevice_pair</b>:")}<div class="cmd"><code dir="ltr">github.com/jkcoxson/<wbr>idevice_pair</code><button class="get" onclick="copyText('https://github.com/jkcoxson/idevice_pair')">${t("Copy")}</button></div></li>
+    <li>${t("Connect this device by cable. Under <b>Remote pairing</b>, click <b>Create</b>, then <b>Save to file</b>.")}</li>
+    <li>${t("Send the file to this device and choose it here.")}</li></ol>`;
+}
+function choosePairingFile() {
+  pickFile("", (name, data, file) => {
+    if (file.size > 1 << 20) { toast("That is not a pairing file.", true); return; }
+    actShown("import_pairing", { data });
+  });
 }
 /** Setup's connection check: its last answer, and whether one runs (one at a time; a failing one takes under 2 s). */
 let vpnMessage = "", checking = false, checkedAt = 0;
@@ -57,16 +72,16 @@ function setupDone() {
   act("settings", { settings: { setup_done: true } });
 }
 VIEWS.setup = () => {
-  const st = S.setup, step = setupStep(), old = oldIos();
+  const st = S.setup, step = setupStep(), old = iosBelow(17, 4);
   const dots = [1, 2, 3, 4].map((n) => `<i class="${n < step ? "done" : n === step ? "on" : ""}"></i>`).join("");
   const top = `<div class="top"><img src="logo.png" alt=""><b>BariStore</b>${old ? "" : `<div class="steps" aria-label="${t("Step {0} of {1}", step, 4)}">${dots}</div>`}</div>`;
   const again = st.paired || st.signed_in || st.enterprise.length
     ? `<button class="textbtn bad" onclick="confirmStartAgain()">${t("Start again")}</button>` : "";
   if (old) {
     return `<div class="setup">${top}<div style="margin-top:12vh">${sq("warn", COLOURS.orange)}</div>
-      <h1>${t("BariStore needs iOS 27")}</h1>
-      <p class="lead">${t("This device has iOS {0}. BariStore pairs with iOS 27 and later: update the device in {1}, then type <b>baristore</b> in {2} again.",
-        esc(old), t("Settings › General › Software Update"), APP)}</p>
+      <h1>${t("BariStore needs iOS 17.4")}</h1>
+      <p class="lead">${t("This device has iOS {0}. Update it in {1}, then type <b>baristore</b> in {2} again.",
+        esc(S.ios), t("Settings › General › Software Update"), APP)}</p>
       <div class="end">${languagePicker()}</div></div>`;
   }
   let body = "";
@@ -87,6 +102,11 @@ VIEWS.setup = () => {
       <div class="end"><button class="btn sec" onclick="check(true)" ${checking ? "disabled" : ""}>${checking ? t("Checking…") : t("Check again")}</button>
         ${languagePicker()}
         <button class="textbtn" onclick="openSwitchIn()">${t("Switching from another version?")}</button>${again}</div>`;
+  } else if (step === 2 && pairsByFile()) {
+    body = `<h1>${t("Pair this device")}</h1>
+      <p class="lead">${t("Below iOS 27, a computer makes the pairing file, once.")}</p>
+      <div style="margin-top:20px">${pairingFileSteps()}</div>
+      <div class="end"><button class="btn" onclick="choosePairingFile()">${ic("link")}${t("Choose the pairing file")}</button>${again}</div>`;
   } else if (step === 2) {
     body = `<h1>${t("Pair this device")}</h1>
       <p class="lead">${t("Enable Developer Mode in {0}. After a restart, run <b>baristore</b> in {1} and pair again.", t("Settings › Privacy & Security › Developer Mode"), APP)}</p>

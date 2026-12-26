@@ -358,6 +358,8 @@ closes the new one. The `test` branch alone has a page of test links, `docs/dev/
    keeps Apple's ticket with the nonce, the device and the image it was made for, and installs the image again
    with it while they are the same, with no Apple (untested on device: whether the nonce stays across restarts;
    the log says which). Else Apple signs it anew: off Wi-Fi that is Airplane Mode off for Apple and on again.
+   Before iOS 26.4 (`device/mounter.py`, untested on device) it is the personalised image of iOS 17, given to the
+   device's image mounter; the device itself keeps the ticket it was mounted with.
 2. CoreDevice's app service launches the app.
 3. debugserver attaches. Without TXM (before iOS 26, and older devices on iOS 26) that is all JIT needs: it
    detaches at once and the app makes its pages itself. With TXM the app asks the debugger for every region of

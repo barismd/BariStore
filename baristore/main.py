@@ -94,7 +94,7 @@ def local_network_first():
     own Wi-Fi address makes iOS ask now; refused, the window says where to
     allow it and waits for Return."""
     from .pairing import flow, netinfo
-    if flow.load_record() is not None:
+    if flow.load_record() is not None or flow.by_file(ashell.ios_version()):
         return
     wifi = (netinfo.discover().get("wifi") or {}).get("addr")
     if not wifi:

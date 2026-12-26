@@ -16,6 +16,9 @@ Command** (iOS 27) runs the command in the background for as long as it takes, B
 and gives its output to the Shortcut. Execute Command with **No** gives up after 10 seconds ("The operation took too
 long").
 
+Below iOS 27 there is no Execute Long Command: where it stands here, use **Execute Command** with **Open the app: Yes**
+and leave out Show Notification, as Options › Shortcuts shows. a-Shell opens, so an automation needs the device unlocked.
+
 The first step connects your loopback VPN with iOS's own **Set VPN**: **Connect**, and the VPN as Settings › VPN
 names it (**Clash Mi**, or LocalDevVPN). BariStore waits a few seconds for it to connect.
 

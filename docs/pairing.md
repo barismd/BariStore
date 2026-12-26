@@ -236,6 +236,23 @@ pairing tool's `~/Documents/BariStore/data/pairing.plist` is taken over at the
 first start.
 Where apps read it: AGENTS.md of the Rust build, tag `v1.2.4` ("SideStore nightlies read …").
 
+### Below iOS 27: a file from a computer
+
+Settings pairs with an app only since iOS 27. The rest is the same from iOS 17.4 on (RemotePairing on the device,
+pair-verify, the TCP tunnel with TLS-PSK), so there a computer makes the same file once, over a cable:
+
+1. On the computer, open [idevice_pair](https://github.com/jkcoxson/idevice_pair) and connect the device by cable. It
+   also turns on the device's wireless debugging and shows whether Developer Mode is on (it has to be).
+2. Under **Remote pairing**, click **Create**, then **Save to file**.
+3. Send the file to the device (AirDrop, iCloud Drive…) and choose it in BariStore: the pairing step of setup, or
+   Options › Pairing.
+
+A file StikDebug or SideStore already uses works too, when it is of this kind. A *lockdown* file (with `HostID` and
+`DeviceCertificate`) is of another one and is refused (`flow.read_file`). BariStore keeps the file only once the device
+took it (`App.import_pairing`). It is lost when the device is erased, its
+pairings are reset or its passcode is removed: make a new one then. Below iOS 17.4 the
+device has no such tunnel, and BariStore does not run there. Untested on a device so far.
+
 ## 8. Rules, and the failure each one fixed
 
 | rule | what went wrong without it |

@@ -12,12 +12,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import VERSION, accounts, ashell, devices, enterprise, held, home, http, install, lcapps, links, state, store, switch, texts
 from .apple import anisette, gsa, portal as portal_mod
-from .device import jit, jsjit, services, session as session_mod
+from .device import jit, jsjit, mounter, services, session as session_mod
 from .device.tcp import TcpError
 from .device.xpc import XpcError
 from .install import Installed
 from .log import line as log
 from .pairing import flow, netinfo
+from .pairing.identity import Peer
 from .sign import bundle, p12
 
 DEVMODE_OFF = "Developer Mode is off. Turn it on in Settings › Privacy & Security, then try again."
@@ -916,6 +917,8 @@ class App:
                 self.session_lock.release()
 
     def pair(self):
+        if flow.by_file(ashell.ios_version()):
+            raise TaskError("Below iOS 27, pairing needs a pairing file.")
         # The device takes the announcement on Wi-Fi alone (docs/pairing.md § 4): no mobile data option here.
         if not session_mod.override_endpoint() and netinfo.wifi_joined() is False:
             raise TaskError(PAIR_WIFI)
@@ -943,6 +946,33 @@ class App:
             for _ in range(wait * 4):
                 self.check_cancel()
                 time.sleep(0.25)
+
+    def import_pairing(self, data):
+        """Pairs with a file made on a computer (or by another app): the only way below iOS 27. It is kept only once
+        the device took it; what a device says of itself fills in what such a file does not have."""
+        try:
+            record = flow.read_file(data)
+        except flow.NotAPairingFile as e:
+            raise TaskError(str(e))
+        self.step("Checking Wi-Fi and the loopback VPN")
+        self.check_route()
+        self.step("Checking the connection")
+        try:
+            s = self._open_session(record)
+        except session_mod.NotPaired:
+            raise TaskError("The device does not accept this pairing file. Make a new one.")
+        about, udid = s.properties, s.udid
+        s.close()
+        said = lambda k: about[k] if isinstance(about.get(k), str) else ""
+        record.peer = Peer(udid, "", said("DeviceName"), said("ProductType"))
+        state.write_private(flow.record_path(), record.to_xml())
+        self._drop_session()
+        name = record.peer.name or record.peer.model
+        with self.lock:
+            self.i["setup"].update(paired=True, udid=udid, device_name=name)
+        log("pair: a pairing file was taken (iOS %s)" % said("OSVersion"))
+        self.device()
+        return "Paired with %s." % name
 
     def pair_here(self, keep=None):
         """BariStore shown on the Developer Mode page of a device's Settings (this one's, or another iPhone's or iPad's
@@ -3165,14 +3195,14 @@ class App:
         on mobile data (the question asked once) in Airplane Mode, asked for
         (S27)."""
         off = self.mobile_data(jit=True)
-        if off and not jit.ddi_kept():
+        if off and not jit.ddi_kept(self.disk_image()):
             self.ddi_download()
         s = self.jit_session()
         with self.lock:
             if self.i["setup"]["devmode"] is False:
                 raise TaskError(DEVMODE_OFF)
         self.step("Checking the developer disk image")
-        if jit.ddi_installed(s):
+        if mounter.mounted(s) if self.disk_image() is mounter.IMAGE else jit.ddi_installed(s):
             return s
         if self.ddi_download():
             s = self.jit_session()      # Airplane Mode went off for the files: on again for the device
@@ -3180,6 +3210,11 @@ class App:
         # The debugger service appears with the image: ask RSD again.
         self._drop_session()
         return self.jit_session()
+
+    def disk_image(self):
+        """The developer disk image this device takes: a cryptex from iOS 26.4 on, before it the image mounter's."""
+        version = (self.facts or {}).get("OSVersion") or ashell.ios_version()
+        return mounter.IMAGE if mounter.needed(version) else jit.CRYPTEX
 
     def jit_session(self):
         """The device for JIT: after Airplane Mode asked for (a task that went
@@ -3195,26 +3230,52 @@ class App:
     def ddi_download(self):
         """The disk image's files the first time, asked for (their size).
         Whether Airplane Mode went off for them (the device's session with it)."""
-        if jit.ddi_kept():
+        image = self.disk_image()
+        if jit.ddi_kept(image):
             return False
         went = self.online(need=True)
-        size = jit.ddi_download_size(store.client())
+        size = jit.ddi_download_size(store.client(), image)
         if size <= 0:
             return went
         message = ("The first time, JIT needs Apple's developer disk image: about %d MB is downloaded once."
                    % ((size + 999999) // 1000000))
         if self.ask("choice", "Developer disk image", message, ["Download", "Cancel"]) != "Download":
             raise Cancelled("Cancelled: nothing was downloaded.")
-        jit.ddi_files(store.client(), self.step)
+        jit.ddi_files(store.client(), self.step, image)
         return went
+
+    def ddi_signed(self, s, ask):
+        """(the device's session, Apple's ticket from `ask()`): off Wi-Fi, Airplane Mode goes off for Apple and on
+        again for the device."""
+        if netinfo.wifi_joined() is False:
+            self.online(need=True)
+        self.step("Asking Apple to sign the disk image for this device")
+        ticket = ask()
+        if netinfo.wifi_joined() is False:
+            s = self.airplane(again=True)
+        self.step("Installing the developer disk image")
+        return s, ticket
+
+    def ddi_mount(self, s):
+        """The image before iOS 26.4 (mounter.py): with the ticket the device kept, else a new one from Apple."""
+        _, (image, trust_cache) = jit.ddi_files(store.client(), lambda m: None, mounter.IMAGE)
+        self.step("Reading what Apple signs for this device")
+        ticket = mounter.kept_ticket(s, image)
+        if ticket is None:
+            about = mounter.signing(s)
+            s, ticket = self.ddi_signed(s, lambda: mounter.ticket(store.client(), *about))
+        else:
+            self.step("Installing the developer disk image")
+        mounter.mount(s, image, trust_cache, ticket)
 
     def ddi_install(self, s):
         """The disk image installed on the device's session `s`: with the
         ticket kept from Apple's last signing when it is for this nonce, this
         device and this image (the device may take it after a restart, with
-        no Apple), else with a new one from Apple; off Wi-Fi that is Airplane
-        Mode off for Apple and on again for the device."""
-        identity, payloads = jit.ddi_files(store.client(), lambda m: None)
+        no Apple), else with a new one from Apple."""
+        if self.disk_image() is mounter.IMAGE:
+            return self.ddi_mount(s)
+        identity, payloads = jit.ddi_files(store.client(), lambda m: None, jit.CRYPTEX)
         self.step("Reading what Apple signs for this device")
         chip, nonce = jit.ddi_nonce(s, identity)
         kept = jit.kept_ticket(identity, chip, nonce)
@@ -3227,13 +3288,7 @@ class App:
             except jit.JitError as e:
                 log("jit: the device refused the kept ticket (%s): Apple signs again" % e)
                 jit.forget_ticket()
-        if netinfo.wifi_joined() is False:
-            self.online(need=True)
-        self.step("Asking Apple to sign the disk image for this device")
-        ticket = jit.cryptex_ticket(store.client(), identity, chip, nonce)
-        if netinfo.wifi_joined() is False:
-            s = self.airplane(again=True)
-        self.step("Installing the developer disk image")
+        s, ticket = self.ddi_signed(s, lambda: jit.cryptex_ticket(store.client(), identity, chip, nonce))
         jit.ddi_install(s, identity, payloads, ticket)
         jit.keep_ticket(identity, chip, nonce, ticket)
 

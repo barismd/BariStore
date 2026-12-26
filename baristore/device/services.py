@@ -75,15 +75,18 @@ class ServiceConn:
 
 # --- lockdown ------------------------------------------------------------------
 
-def developer_mode(session):
-    """True/False for Developer Mode, None when the device does not say."""
+def lockdown_value(session, key, **domain):
+    """A value lockdown keeps under `key` (`Domain`: which of them), None when it does not say."""
     s = ServiceConn.open(session, LOCKDOWN)
     try:
-        reply = s.request({"Label": "BariStore", "Request": "GetValue", "Domain": "com.apple.security.mac.amfi",
-                           "Key": "DeveloperModeStatus"})
+        return s.request({"Label": "BariStore", "Request": "GetValue", "Key": key, **domain}).get("Value")
     finally:
         s.close()
-    v = reply.get("Value")
+
+
+def developer_mode(session):
+    """True/False for Developer Mode, None when the device does not say."""
+    v = lockdown_value(session, "DeveloperModeStatus", Domain="com.apple.security.mac.amfi")
     return v if isinstance(v, bool) else None
 
 

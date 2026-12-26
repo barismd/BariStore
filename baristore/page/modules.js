@@ -225,9 +225,9 @@ function moduleText(key) {
   const r=moduleById(mods.language);
   return hasFeature(r,"language") ? r.manifest.language.strings[key] : "";
 }
-function moduleShortcuts(card,runLong) {
+function moduleShortcuts(card,runLong,long) {
   const refresh=activeModules().filter(r=>r.manifest.devices).map(({manifest:m,unasked})=>card("moddev-"+m.id,esc(m.name)+" · "+t("Refresh all"),
-    t("Renews the apps on its devices, also while this device is locked."),runLong("baristore refresh "+m.id),
+    long?t("Renews the apps on its devices, also while this device is locked."):t("Renews the apps on its devices."),runLong("baristore refresh "+m.id),
     unasked?"":t("Turn on Run without asking in the module's settings first."))).join("");
   return refresh+activeModules("commands").map(({manifest:m})=>Object.keys(m.commands).map(k=>card("mod-"+m.id+"-"+k,esc(m.name+" · "+k),esc(m.author),runLong("baristore module "+m.id+" "+k))).join("")).join("");
 }

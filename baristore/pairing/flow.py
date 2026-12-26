@@ -9,6 +9,7 @@ the first suspension until this pairing ends. Up to three tries, each with a
 new code."""
 
 import os
+import plistlib
 import threading
 import time
 
@@ -18,6 +19,7 @@ from . import announcer, identity
 
 DISPLAY_NAME = "BariStore"
 TRIES = 3
+FIRST_IOS = 27        # the first whose Settings pairs with an app
 WAIT_FOR_DEVICE = 10 * 60
 # The first sends happen with a-Shell in front (the tap on Pair), where iOS
 # asks for Local Network access; nothing sent by then means it was refused.
@@ -37,6 +39,32 @@ def load_record():
             return identity.PairingRecord.from_bytes(f.read())
     except OSError:
         return None
+
+
+class NotAPairingFile(Exception):
+    """The file cannot be used: the message says why."""
+
+
+def read_file(data):
+    """The PairingRecord in a pairing file made elsewhere (RPPairing: iloader, idevice_pair, StikDebug, SideStore, or
+    BariStore's own export), the only way below FIRST_IOS. A lockdown file is another thing: said so."""
+    try:
+        record, d = identity.PairingRecord.from_bytes(data), plistlib.loads(data)
+    except Exception:
+        record = d = None
+    if record is not None and isinstance(record.host.identifier, str) and record.host.identifier:
+        return record
+    if isinstance(d, dict) and "HostID" in d:
+        raise NotAPairingFile("This is a lockdown pairing file. BariStore needs a remote pairing file.")
+    raise NotAPairingFile("That is not a pairing file.")
+
+
+def by_file(version):
+    """Whether iOS `version` pairs only with a file: Settings pairs with an app from iOS 27 on."""
+    try:
+        return int(str(version).split(".")[0]) < FIRST_IOS
+    except ValueError:
+        return False
 
 
 def adopt_lab_pairing():

@@ -69,8 +69,8 @@ served), `update.py`, `store.py` (sources, catalog, downloads), `install.py` (si
 `png.py` (PNGs without Pillow), `lcapps.py` (LiveContainer's apps), `doctor.py` (the report), `texts.py` (answers in
 the page's language), `switch.py`, `state.py`, `log.py`, `http.py`, `der.py`, `crypto.py`, `srp.py`; `apple/`
 (anisette, GrandSlam, developer portal); `sign/` (code signature, bundles, zip, PKCS#12); `device/` (RemotePairing,
-TLS-PSK, TCP, RemoteXPC, session, services, JIT, imported JIT scripts); `pairing/` (the pairable host, its ways, the
-Pair flow, `netinfo.py`); `lang/` (the page's languages); `changes.json` (What's New); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/`
+TLS-PSK, TCP, RemoteXPC, session, services, JIT, the disk image before iOS 26.4 (`mounter.py`), imported JIT
+scripts); `pairing/` (the pairable host, its ways, the Pair flow, `netinfo.py`); `lang/` (the page's languages); `changes.json` (What's New); `certs/`, `logo.svg`, `logo.png`, `icon.png`. `tests/`
 (Linux), `tests/peers/` (the Rust peers). `docs/`: the website (`index.html`, `links.html` the link maker, `lang/`,
 `strait.svg`, `screens/`, `readme/`, `logo.png`, `icon.png`), `install.sh`, `loopback.yaml` (Clash Mi's profile), the
 guides, and on test only `dev/`. `.github/workflows/`: `release.yml`, `altsource.yml` (BariStore's source every hour),
@@ -384,6 +384,12 @@ pairing is tried three times (a device restored from another one needs it).
   for a link.
 - **Old profiles** (issue 117): once new ones are installed, the same App ID's older ones of that team are removed
   (`install.tidy_profiles`).
+- **iOS 17.4 to 26** (issues 16, 59, 92, 120; owner, 2026-12-26: asked for, no longer later work). Only the pairing
+  differs: Settings pairs with an app since iOS 27, so below it a computer makes the remote pairing file (idevice_pair)
+  and `App.import_pairing` keeps it once the device took it. A lockdown file is refused, never converted. Below 26.4 the
+  JIT disk image is the personalised one (`mounter.py`; its ticket is proven at Apple's server for A10 to A16 with a
+  made-up ECID, the mounting is not). Execute Long Command is iOS 27's: below it the Shortcuts are Execute Command with
+  Open the app: Yes. Below 17.4 setup refuses.
 - **What's New** (issue 111): `changes.json` holds each version's news in every language, one plain sentence each: write
   it with every release, under the base version (its alphas show it too).
 - `baristore expiry [--json]` (issue 65) is all a widget can have: a-Shell gives scripts none.
@@ -397,5 +403,5 @@ pairing is tried three times (a device restored from another one needs it).
 - **Profiles are read from the device** (issue 89): another tool's refresh changes the date My Apps shows.
 - **Proxy** (issue 98; `http.dial`): kept only once it connects (`http.try_proxy`).
 - **No loopback-free mode** (issue 97, owner, 2026-12-23): it needs an exploit, and BariStore uses none. Do not work on
-  it. Pairing files of iOS 26 (issues 59, 92) are later work.
+  it.
 - `hideWebView` takes every window back to its terminal; accepted (S20, M19). No fullscreen API (S7).
