@@ -252,14 +252,38 @@ def send_app(conn, name, files):
 
 
 def watch_apps(ipa):
-    """[(the folder's name, [(path in it, bytes)])] of the watch apps in an IPA."""
+    """[(the folder's name, [(path in it, bytes)])] of the watch apps in an IPA.
+    Supports both embedded `Payload/<App>.app/Watch/<Watch>.app` and standalone
+    watchOS-only `Payload/<Watch>.app` archives."""
     apps = {}
     with bundle.archive(ipa) as z:
-        for path in sorted(z.namelist()):
+        names = sorted(z.namelist())
+        for path in names:
             parts = path.split("/", 4)
             if len(parts) == 5 and parts[0] == "Payload" and parts[2] == "Watch" and parts[3].endswith(".app") and \
                     parts[4] and not path.endswith("/"):
                 apps.setdefault(parts[3], []).append((parts[4], z.read(path)))
+        if apps:
+            return list(apps.items())
+        # Fallback: standalone watchOS-only IPA (`Payload/<Watch>.app/Info.plist`).
+        top_apps = sorted({
+            p.split("/", 2)[1] for p in names
+            if p.startswith("Payload/") and p.count("/") >= 2 and p.split("/", 2)[1].endswith(".app")
+        })
+        for app_name in top_apps:
+            info_path = "Payload/%s/Info.plist" % app_name
+            if info_path not in names:
+                continue
+            try:
+                info = plistlib.loads(z.read(info_path))
+            except Exception:
+                continue
+            platforms = info.get("CFBundleSupportedPlatforms") if isinstance(info, dict) else None
+            if isinstance(platforms, list) and "WatchOS" in platforms and "iPhoneOS" not in platforms:
+                prefix = "Payload/%s/" % app_name
+                files = [(p[len(prefix):], z.read(p)) for p in names if p.startswith(prefix) and not p.endswith("/")]
+                if files:
+                    apps[app_name] = files
     return list(apps.items())
 
 

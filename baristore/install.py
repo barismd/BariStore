@@ -610,6 +610,12 @@ def wanted_entitlements(opts, entitlements):
 NOT_FOR_TV, FOR_TV = "This app is not made for Apple TV.", "This app is for Apple TV."
 
 
+def is_watch_only_info(info):
+    """True when an Info.plist targets WatchOS alone (no iPhoneOS host app)."""
+    platforms = info.get("CFBundleSupportedPlatforms") if isinstance(info, dict) else None
+    return isinstance(platforms, list) and "WatchOS" in platforms and "iPhoneOS" not in platforms
+
+
 def fits(ipa_path, facts, tv=False):
     """Raises InstallError when the app in `ipa_path` is not for the device it would go to: another kind of device, an
     iPad's app on an iPhone, a newer system. Asked before anything is signed: iOS says it only after all of it was
@@ -619,6 +625,8 @@ def fits(ipa_path, facts, tv=False):
         info = pack.info()
     finally:
         pack.close()
+    if not tv and is_watch_only_info(info):
+        return
     platforms = info.get("CFBundleSupportedPlatforms")
     if isinstance(platforms, list) and platforms and ("AppleTVOS" if tv else "iPhoneOS") not in platforms:
         raise InstallError(NOT_FOR_TV if tv else FOR_TV if "AppleTVOS" in platforms else
@@ -692,9 +700,12 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     ipa, main = read_ipa(ipa_path, opts, team, status, progress)
     bundles = ipa.bundles()
     apps = sorted((b for b in bundles if b.kind != bundle.FRAMEWORK), key=lambda b: b.depth())
-    watch_app = opts.watch_app and any(in_watch(b.dir) for b in apps)
+    watch_only = not ctx.tv and is_watch_only_info(main.info)
+    watch_app = watch_only or (opts.watch_app and any(in_watch(b.dir) for b in apps))
     watches = paired_watches(ctx.session) if watch_app else []
-    for_watch = lambda b: bool(watches) and in_watch(b.dir)
+    if watch_only and not watches:
+        raise InstallError("No paired Apple Watch was found.")
+    for_watch = lambda b: bool(watches) and (watch_only or in_watch(b.dir))
     # With a watch to install on, its app never takes the main profile: watchOS wants its own App ID's, for the watch.
     own = [b for b in apps if b.dir == main.dir or not opts.main_profile or for_watch(b)]
     if ctx.previous:
@@ -810,6 +821,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     prepared = Prepared(signed_path(), size, ids[main.dir], expires or 0, main.version, ids, increased_memory, kind,
                         cert.serial, packing.requests)
     prepared.for_watch = bool(watches) if watch_app else None
+    prepared.watch_only = watch_only
     prepared.profile_groups = {ids[d]: list(p[2].get(bundle.APP_GROUPS) or []) for d, p in profiles.items()}
     return prepared
 
@@ -1192,11 +1204,21 @@ def store_licence(ipa_path):
         return out
 
 
-def install_signed(session, signed, entry, status, confirm=None, to_watch=None):
+def install_signed(session, signed, entry, status, confirm=None, to_watch=None, watch_only=False):
     """Installs the signed IPA, removes it, and remembers the app. `confirm`: asks the device whether the app is
     there after all when the answer to the install was lost. `to_watch`: given the IPA once the app is in place and
-    remembered."""
+    remembered. `watch_only`: skips iPhone installation and sends directly to Apple Watch."""
     try:
+        if watch_only:
+            entry.installed_at = now()
+            entry.watch_until = entry.expires
+            try:
+                save_installed([e for e in installed() if e.bundle_id != entry.bundle_id] + [entry])
+            except InstallError as e:
+                raise RegistryError("Installed, but the app list could not be saved. Check free space.") from e
+            if to_watch is not None:
+                to_watch(signed)
+            return
         try:
             services.install(session, signed, status,
                              store_licence(signed) if entry.options.keep_signature else None)

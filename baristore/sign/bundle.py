@@ -791,6 +791,9 @@ def _sign(ipa, plan, packing, progress):
             changed = True
         if _follow_watch(b, info, {d: s.new_id for d, s in plan.bundles.items()}):
             changed = True
+        if info.get("WKWatchOnly") is not None and info.get("WKRunsIndependentlyOfCompanionApp") is not None:
+            info.pop("WKRunsIndependentlyOfCompanionApp", None)
+            changed = True
         edits = plan.info_edits.get(b.dir)
         if edits:
             info.update(edits)

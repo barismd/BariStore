@@ -2262,8 +2262,15 @@ class App:
                     no_watch = " Its Apple Watch app was not installed. " + why if why else ""
 
                 try:
-                    install.install_signed(session, prepared.path, entry, status, confirm if before else None,
-                                           to_watch if prepared.for_watch and job.team.free else None)
+                    install.install_signed(
+                        session,
+                        prepared.path,
+                        entry,
+                        status,
+                        confirm if before else None,
+                        to_watch if (getattr(prepared, "watch_only", False) or (prepared.for_watch and job.team.free)) else None,
+                        watch_only=getattr(prepared, "watch_only", False),
+                    )
                 finally:
                     if submitted:
                         end_prompt()
