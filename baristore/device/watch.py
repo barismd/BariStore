@@ -140,6 +140,8 @@ def pair(lockdown, device_key, ask_trust):
         if not error:
             log("watch: paired")
             return identity
+        if error == "PasswordProtected":
+            raise ServiceError("Unlock your Apple Watch and try again.")
         if error != "PairingDialogResponsePending" or time.monotonic() > end:
             raise ServiceError("the watch did not pair: %s" % error)
         time.sleep(1)
