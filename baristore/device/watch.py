@@ -186,9 +186,6 @@ def open_lockdown(forward, ask_trust):
         lockdown = ServiceConn(forward.connect())
         try:
             device_key = lockdown_value(lockdown, "DevicePublicKey")
-            model = re.match(r"Watch(\d+),", str(lockdown_value(lockdown, "ProductType") or ""))
-            if model and int(model[1]) < FIRST_ARM64:
-                raise TooOld("Watch%s runs no arm64 code" % model[1])
             if not isinstance(device_key, bytes):
                 raise ServiceError("the watch did not say its key")
             kept = os.path.join(folder(), hashlib.sha256(device_key).hexdigest()[:16] + ".pem")

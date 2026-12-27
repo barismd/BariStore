@@ -1286,10 +1286,9 @@ class WatchInstall(unittest.TestCase):
             send()
             self.assertEqual(fake.pairs, 3)
             self.assertEqual(said, ["trust", "installing", "installing", "trust", "installing"])
-            fake.model = "Watch6,18"        # runs arm64_32 alone: told before it is asked to trust
-            with self.assertRaises(watch.TooOld):
-                send()
-            self.assertEqual((fake.pairs, len(said), fake.open), (3, 5, set()))
+            fake.model = "Watch6,18"        # arm64_32 watches are now signed and supported
+            send()
+            self.assertEqual((fake.pairs, len(said), fake.open), (3, 6, set()))
         self.assertEqual(fake.errors, [])
 
 

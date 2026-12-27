@@ -15,6 +15,7 @@ from .. import crypto, der
 PAGE_SHIFT = 14
 PAGE = 1 << PAGE_SHIFT
 
+LC_SEGMENT = 0x1
 LC_SEGMENT_64 = 0x19
 LC_CODE_SIGNATURE = 0x1D
 LC_UUID = 0x1B
@@ -23,6 +24,7 @@ LC_LOAD_WEAK_DYLIB = 0x80000018
 MH_EXECUTE = 2
 MH_DYLIB = 6
 CPU_ARCH_ABI64 = 0x01000000     # a fat slice's cputype: 64-bit code (arm64, x86_64)
+CPU_TYPE_ARM64_32 = 0x0200000C  # watchOS arm64_32 (Series 4-8, SE)
 
 CSMAGIC_REQUIREMENT = 0xFADE0C00
 CSMAGIC_REQUIREMENTS = 0xFADE0C01
@@ -49,7 +51,8 @@ MOST_COMMANDS = 4 << 20     # the most of a Mach-O's load commands BariStore rea
 JIT_REQUESTS = ((b"\xa0\x01\x3e\xd4", "universal"), (b"\x20\x0d\x20\xd4", "legacy"))
 
 THIN = b"\xcf\xfa\xed\xfe"
-MACHO_MAGICS = (THIN, b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce", b"\xca\xfe\xba\xbe",
+THIN_32 = b"\xce\xfa\xed\xfe"
+MACHO_MAGICS = (THIN, b"\xfe\xed\xfa\xcf", THIN_32, b"\xfe\xed\xfa\xce", b"\xca\xfe\xba\xbe",
                 b"\xca\xfe\xba\xbf")
 
 
@@ -119,30 +122,36 @@ class _Segment:
 
 
 class Thin:
-    """A thin Mach-O's header: its first bytes (`read_head`) and its size."""
+    """A thin Mach-O's header: its first bytes (`read_head`) and its size.
+    Supports little-endian 64-bit (arm64) and arm64_32 (watchOS Series 4-8, SE)."""
 
     def __init__(self, head, length):
-        if len(head) < 32:
+        if len(head) < 28:
             raise SignError("truncated Mach-O")
-        if is_32bit(head):
-            raise SignError("this IPA contains a 32-bit binary; iOS cannot run it")
-        if head[:4] != THIN:
-            raise SignError("not a little-endian 64-bit Mach-O")
+        self.is_arm64_32 = is_arm64_32(head)
+        if not self.is_arm64_32:
+            if len(head) < 32:
+                raise SignError("truncated Mach-O")
+            if is_32bit(head):
+                raise SignError("this IPA contains a 32-bit binary; iOS cannot run it")
+            if head[:4] != THIN:
+                raise SignError("not a little-endian 64-bit Mach-O")
+        self.hdr_size = 28 if self.is_arm64_32 else 32
         self.head, self.len = head, length
         self.filetype, self.ncmds, self.sizeofcmds = _le32(head, 12), _le32(head, 16), _le32(head, 20)
-        end = 32 + self.sizeofcmds
+        end = self.hdr_size + self.sizeofcmds
         if end > len(head):
             raise SignError("Mach-O load commands run past the file")
         text = linkedit = None
         last, first_section, self.signature, self.uuid = 0, None, None, None
-        off = 32
+        off = self.hdr_size
         for _ in range(self.ncmds):
             if off + 8 > end:
                 raise SignError("truncated load command")
             cmd, size = _le32(head, off), _le32(head, off + 4)
             if size < 8 or off + size > end:
                 raise SignError("bad load command size")
-            if cmd == LC_SEGMENT_64:
+            if cmd == LC_SEGMENT_64 and not self.is_arm64_32:
                 name = bytes(head[off + 8:off + 24])
                 seg = _Segment(_le64(head, off + 32), _le64(head, off + 40), _le64(head, off + 48), off)
                 if seg.filesize > 0:
@@ -152,6 +161,22 @@ class Thin:
                     if s + 80 > off + size:
                         break
                     o = _le32(head, s + 48)
+                    if o:
+                        first_section = o if first_section is None else min(first_section, o)
+                if name.startswith(b"__TEXT\0"):
+                    text = seg
+                elif name.startswith(b"__LINKEDIT\0"):
+                    linkedit = seg
+            elif cmd == LC_SEGMENT and self.is_arm64_32:
+                name = bytes(head[off + 8:off + 24])
+                seg = _Segment(_le32(head, off + 28), _le32(head, off + 32), _le32(head, off + 36), off)
+                if seg.filesize > 0:
+                    last = max(last, seg.fileoff)
+                for i in range(_le32(head, off + 48)):
+                    s = off + 56 + i * 68
+                    if s + 68 > off + size:
+                        break
+                    o = _le32(head, s + 40)
                     if o:
                         first_section = o if first_section is None else min(first_section, o)
                 if name.startswith(b"__TEXT\0"):
@@ -190,7 +215,7 @@ class Thin:
             off = self.signature[0]
             struct.pack_into("<II", d, off + 8, dataoff, datasize)
         else:
-            at = 32 + self.sizeofcmds
+            at = self.hdr_size + self.sizeofcmds
             if self.first_section is None or self.first_section < at + 16 or len(d) < at + 16:
                 raise SignError("no room for a signature load command")
             struct.pack_into("<II", d, 16, self.ncmds + 1, self.sizeofcmds + 16)
@@ -198,8 +223,12 @@ class Thin:
         size = (dataoff - self.linkedit.fileoff) + datasize
         vmsize = max(self.linkedit.vmsize, (size + 16383) & ~16383)
         c = self.linkedit.cmd_offset
-        struct.pack_into("<Q", d, c + 32, vmsize)
-        struct.pack_into("<Q", d, c + 48, size)
+        if self.is_arm64_32:
+            struct.pack_into("<I", d, c + 28, vmsize)
+            struct.pack_into("<I", d, c + 36, size)
+        else:
+            struct.pack_into("<Q", d, c + 32, vmsize)
+            struct.pack_into("<Q", d, c + 48, size)
         return bytes(d)
 
 
@@ -298,7 +327,8 @@ def read_head(f, length, first=b""):
     if len(head) < want:
         head += read_exact(f, want - len(head))
     if len(head) >= 24:
-        commands = min(32 + _le32(head, 20) + 16, length, MOST_COMMANDS)
+        hdr_size = 28 if is_arm64_32(head) else 32
+        commands = min(hdr_size + _le32(head, 20) + 16, length, MOST_COMMANDS)
         if len(head) < commands:
             head += read_exact(f, commands - len(head))
     return head
@@ -532,15 +562,18 @@ def fat_slices(head):
 
 def is_32bit(data):
     """A thin 32-bit Mach-O (armv7, armv7s, arm64_32, i386)."""
-    return data[:4] in (b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce")
+    return data[:4] in (THIN_32, b"\xfe\xed\xfa\xce")
+
+
+def is_arm64_32(data):
+    """A thin little-endian arm64_32 Mach-O (Apple Watch Series 4-8, SE)."""
+    return len(data) >= 8 and data[:4] == THIN_32 and _le32(data, 4) == CPU_TYPE_ARM64_32
 
 
 def sign_macho(data, target, identity):
-    """Signs a thin or fat (32-bit header) Mach-O in memory. A fat one's
-    32-bit slices are left out, as `lipo -remove` would: iOS has run no
-    32-bit code since iOS 11, and old tweak libraries carry an armv7 slice
-    beside their arm64 one (issue #31: WeChat's libsubstrate.dylib was
-    refused as "a 32-bit binary")."""
+    """Signs a thin or fat (32-bit header) Mach-O in memory. Legacy 32-bit
+    slices (armv7/i386) are left out, while arm64_32 (watchOS Series 4-8, SE)
+    is kept and signed alongside arm64."""
     if len(data) < 4:
         raise SignError("empty binary")
     magic = struct.unpack_from(">I", data, 0)[0]
@@ -552,8 +585,9 @@ def sign_macho(data, target, identity):
     for cpu, sub, off, size, align in fat_slices(data):
         if off + size > len(data):
             raise SignError("fat slice runs past the file")
-        if not is_32bit(data[off:off + 4]):
-            slices.append((cpu, sub, max(align, 4), _sign_in_memory(data[off:off + size], target, identity)))
+        slice_data = data[off:off + size]
+        if not is_32bit(slice_data) or is_arm64_32(slice_data):
+            slices.append((cpu, sub, max(align, 4), _sign_in_memory(slice_data, target, identity)))
     if not slices:
         raise SignError("this IPA contains a 32-bit binary; iOS cannot run it")
     count = len(slices)
