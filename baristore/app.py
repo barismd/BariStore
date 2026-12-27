@@ -2404,7 +2404,7 @@ class App:
         if report.cancelled:
             report.left(entries, CANCELLED)
             return
-        results = install.install_profiles(lambda: job.session, fetched, self.step, job.team.id)
+        results = install.install_profiles(lambda: job.session, fetched, self.step, job.team.id, entries=entries)
         saved, more = install.installed(), []
         for e, r in zip(entries, results):
             if r[0] == "ok":

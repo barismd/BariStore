@@ -134,6 +134,8 @@
  "{0} of {1} MB": "{0} из {1} МБ",
  "Sending {0} MB to BariStore…": "Отправка {0} МБ в BariStore…",
  "Refresh": "Продлить",
+ "Reinstall": "Переустановить",
+ "Watch: signing": "Часы: подпись…",
  "My Apps": "Мои приложения",
  "Updates": "Обновления",
  "Refresh all": "Продлить все",

@@ -75,7 +75,7 @@ class Options:
 
     def __init__(self, remove_extensions=False, increased_memory=False, icon="", copy="", main_profile=False,
                  keep_id=False, rename="", effects=None, entitlements=None, keep_signature=False,
-                 watch_app=False):
+                 watch_app=True):
         self.remove_extensions, self.increased_memory, self.icon = remove_extensions, increased_memory, icon
         self.rename = clean_name(rename)
         self.effects = dict(effects) if isinstance(effects, dict) else {}
@@ -88,7 +88,8 @@ class Options:
     def json(self):
         return {"remove_extensions": self.remove_extensions, "increased_memory": self.increased_memory,
                 "icon": self.icon, "copy": self.copy, "main_profile": self.main_profile, "keep_id": self.keep_id, "rename": self.rename,
-                **{k: getattr(self, k) for k in ("effects", "entitlements", "keep_signature", "watch_app") if getattr(self, k)}}
+                **({"watch_app": False} if not self.watch_app else {"watch_app": True}),
+                **{k: getattr(self, k) for k in ("effects", "entitlements", "keep_signature") if getattr(self, k)}}
 
     def but(self, **changes):
         """These options with `changes`."""
@@ -98,9 +99,15 @@ class Options:
     def of(cls, d):
         d = d if isinstance(d, dict) else {}
         text = lambda k: d.get(k) if isinstance(d.get(k), str) else ""
+        if "watch_app" in d:
+            watch_on = d.get("watch_app") is True
+        elif "install_watch" in d:
+            watch_on = d.get("install_watch") is not False
+        else:
+            watch_on = True
         return cls(d.get("remove_extensions") is True, d.get("increased_memory") is True, text("icon"), text("copy"),
                    d.get("main_profile") is True, d.get("keep_id") is True, text("rename"), d.get("effects"), d.get("entitlements"),
-                   d.get("keep_signature") is True, d.get("watch_app") is True)
+                   d.get("keep_signature") is True, watch_on)
 
 
 # Installed: what BariStore keeps of an app it installed (installed.json).
@@ -865,15 +872,23 @@ def fetch_profiles(portal, team, entries, sh, status):
     at the same time. What install_profiles takes."""
     cert, existing = sh.cert, sh.app_ids
     required = {}
+    watch_app_ids = set()
     plans = []
     for e in entries:
         if not signed_with(e, cert, team):
             plans.append(("it is signed with another certificate", ANOTHER_CERTIFICATE))
             continue
-        # Use main profile: the extensions' identifiers are no App IDs; the app's profile is theirs.
-        wanted_ids = [e.bundle_id] if e.options.main_profile else list(e.ids.values()) or [e.bundle_id]
+        watch_ids = {v for d, v in e.ids.items() if in_watch(d)}
+        # Use main profile: extensions share the app's profile, but Watch apps keep their own App IDs.
+        if e.options.main_profile and not e.options.remove_extensions and e.options.watch_app:
+            wanted_ids = list(dict.fromkeys([e.bundle_id] + [v for d, v in e.ids.items() if in_watch(d)]))
+        elif e.options.main_profile:
+            wanted_ids = [e.bundle_id]
+        else:
+            wanted_ids = list(e.ids.values()) or [e.bundle_id]
         apps = []
         for i in wanted_ids:
+            is_watch_id = i in watch_ids
             a = next((x for x in existing if x.identifier == i), None)
             if (a is None and e.team == team and e.bundle_id in sh.on_device and e.original_id
                     and "*" not in i and i and not e.source_url and not os.path.isfile(e.ipa_path)
@@ -894,6 +909,8 @@ def fetch_profiles(portal, team, entries, sh, status):
             if a is None:
                 apps = ("its App ID %s expired and is registered again" % i, APP_ID_EXPIRED)
                 break
+            if is_watch_id:
+                watch_app_ids.add(a.id)
             required[a.id] = (e.profile_groups.get(i, []), i == e.bundle_id and e.increased_memory)
             apps.append(a)
         plans.append(apps)
@@ -905,7 +922,8 @@ def fetch_profiles(portal, team, entries, sh, status):
     def fetch(app):
         try:
             groups, memory = required[app.id]
-            profile = portal.profile(team, app)
+            is_watch = app.id in watch_app_ids
+            profile = portal.profile(team, app, watch=is_watch)
             p = bundle.profile_plist(profile)
             ent = p.get("Entitlements") or {}
             missing = [g for g in groups if g not in (ent.get(bundle.APP_GROUPS) or [])]
@@ -914,10 +932,11 @@ def fetch_profiles(portal, team, entries, sh, status):
                 for group in missing:
                     gid = portal.group_id(team, group)
                     if not gid or not portal.assign_group(team, app, gid):
-                        return None, "could not restore the app group"
+                        if not is_watch:
+                            return None, "could not restore the app group"
                 if increase:
                     portal.add_increased_memory(team, app)
-                profile = portal.profile(team, app)
+                profile = portal.profile(team, app, watch=is_watch)
                 p = bundle.profile_plist(profile)
                 ent = p.get("Entitlements") or {}
             if (ent.get("application-identifier") != team + "." + app.identifier or
@@ -937,21 +956,91 @@ def fetch_profiles(portal, team, entries, sh, status):
         return cert, plans, dict(zip(wanted, pool.map(fetch, wanted.values())))
 
 
-def install_profiles(device, fetched, status, team):
+def refresh_watch_only(session, entry, cert, profiles_by_id, status):
+    """Sign `entry.ipa_path` with already-fetched profiles and stream ONLY its
+    Watch/*.app bundle(s) via BariStore 1.7.1's `watch.install()` (skips iPhone
+    reinstall, since iPhone was already refreshed via misagent)."""
+    from .device import watch as watch_mod
+    if not entry.ipa_path or not os.path.isfile(entry.ipa_path):
+        return False, "cached IPA not found for Watch-only refresh"
+    team = entry.team
+    started = time.monotonic()
+    ipa, _main = read_ipa(entry.ipa_path, entry.options, team, status, lambda _l, _p: None)
+    bundles = ipa.bundles()
+    apps = sorted((b for b in bundles if b.kind != bundle.FRAMEWORK), key=lambda b: b.depth())
+    watch_dirs = {b.dir for b in apps if in_watch(b.dir)}
+    if not watch_dirs:
+        return True, None
+    plan_bundles = {}
+    info_edits = {}
+    for b in apps:
+        bid = entry.ids.get(b.dir)
+        if not bid:
+            bid = entry.bundle_id if b.depth() == 1 else None
+        prof_bytes = profiles_by_id.get(bid) if bid else None
+        if prof_bytes is None and entry.options.main_profile and b.dir not in watch_dirs:
+            bid = entry.bundle_id
+            prof_bytes = profiles_by_id.get(bid)
+        if prof_bytes is None:
+            return False, "missing refreshed profile for %s" % (bid or b.dir)
+        p = bundle.profile_plist(prof_bytes)
+        entitlements = dict(p.get("Entitlements") or {})
+        groups = entitlements.get(bundle.APP_GROUPS) or []
+        if groups:
+            info_edits[b.dir] = {"ALTAppGroups": [groups[0]]}
+        entitlements["application-identifier"] = "%s.%s" % (team, bid)
+        entitlements["com.apple.developer.team-identifier"] = team
+        plan_bundles[b.dir] = bundle.Signing(bid, prof_bytes, entitlements)
+    leaf_info = der.cert_info(cert.der)
+    common_name = der.name_value(leaf_info.subject, "2.5.4.3") or ""
+    plan = bundle.Plan(
+        codesign.Identity(cert.der, chain_for(leaf_info), cert.key, team, common_name),
+        plan_bundles,
+        info_edits,
+        [],
+    )
+    out_path = signed_path()
+    try:
+        status("Watch: signing")
+        packing = bundle.sign(ipa, plan, out_path, lambda _n, _t: None)
+        ipa.write(packing)
+        log("refresh: Watch-only bundle signed in %.1f s (skipping iPhone reinstall)" % (time.monotonic() - started))
+        installing = lambda: status("Installing on the Apple Watch")
+        installing()
+        watch_mod.install(session, out_path, lambda: status("Tap Trust on the Apple Watch"), installing)
+        log("refresh: Watch-only updated Apple Watch app in %.1f s" % (time.monotonic() - started))
+        return True, None
+    except Exception as e:
+        log("refresh: Watch-only update failed: %s" % e)
+        return False, str(e)
+    finally:
+        try:
+            os.remove(out_path)
+        except OSError:
+            pass
+
+
+def install_profiles(device, fetched, status, team, entries=None):
     """The quick refresh's part on the device (fetch_profiles' `fetched`). Per app: ("ok", expires, cert serial)
     or ("full", why it needs a full refresh, for the log; why in short, for the answer: ANOTHER_CERTIFICATE,
-    APP_ID_EXPIRED or NO_NEW_PROFILE). `device()`: the session, asked for once the profiles came (on mobile data:
-    in Airplane Mode, S27). `team`: whose old profiles are removed then."""
+    APP_ID_EXPIRED or NO_NEW_PROFILE). For apps with Watch/*.app, refreshes iPhone via misagent (no iPhone
+    reinstall!) and streams only the Watch bundle via `watch.install()` (`com.apple.misagent` returns
+    InvalidService on watchOS)."""
     cert, plans, profiles = fetched
     done, out, session = {}, [], None
-    for plan in plans:
+    for idx, plan in enumerate(plans):
         if not isinstance(plan, list):
             out.append(("full",) + plan)
             continue
+        entry = entries[idx] if entries is not None and idx < len(entries) else None
+        watch_ids = set()
+        if entry is not None and not entry.options.remove_extensions and entry.options.watch_app:
+            watch_ids = {v for d, v in entry.ids.items() if in_watch(d)}
+        app_profiles_by_id = {}
         until, failed = None, None
         for app in plan:
+            got, why = profiles[app.id]
             if app.id not in done:
-                got, why = profiles[app.id]
                 if got:
                     if session is None:
                         session = device()
@@ -966,8 +1055,15 @@ def install_profiles(device, fetched, status, team):
             t, why = done[app.id]
             if why:
                 failed = why
-            elif t:
-                until = t if until is None else min(until, t)
+            else:
+                if t:
+                    until = t if until is None else min(until, t)
+                if got:
+                    app_profiles_by_id[app.identifier] = got[0]
+        if not failed and watch_ids and entry is not None and session is not None:
+            ok, reason = refresh_watch_only(session, entry, cert, app_profiles_by_id, status)
+            if not ok:
+                failed = "watch-only refresh failed: %s" % reason
         out.append(("full", failed, NO_NEW_PROFILE) if failed else ("ok", until or 0, cert.serial))
     if session is not None:
         tidy_profiles(session, team)

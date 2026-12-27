@@ -21,6 +21,7 @@ function mineRow(i) {
     ${i.options.keep_signature ? "" : `<button class="get" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="event.stopPropagation();refreshApp(this.dataset.id, this.dataset.name)">${t("Refresh")}</button>`}`;
 }
 function refreshApp(id, name) { haptic(); act("refresh", { bundle_id: id, name }).then((r) => { if (!r.ok) toast(r.message, true); }); }
+function reinstallApp(id, name) { haptic(); act("sign_again", { bundle_id: id, name }).then((r) => { if (!r.ok) toast(r.message, true); }); }
 VIEWS.home_apps = (p) => {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const other = S.other_apps || [];
@@ -213,7 +214,7 @@ function menuItems(i) {
   // Installed as it is signed: BariStore cannot sign, refresh or debug it.
   const own = appButtons(i).map((b) => [b.key, b.name, "puzzle"]);
   if (i.options.keep_signature) return [...own, ["details", t("Details"), "info"], "gap", ["delete", t("Delete app"), "trash"]];
-  return [["jit", "JIT", "bolt"], ["refresh", t("Refresh"), "refresh"], ["icon", t("Change icon"), "image"],
+  return [["jit", "JIT", "bolt"], ["refresh", t("Refresh"), "refresh"], ["reinstall", t("Reinstall"), "refresh"], ["icon", t("Change icon"), "image"],
     ...(lc ? [["cert", t("Give it the certificate"), "cert"]] : []),
     ...(PAIRING_KINDS.includes(i.kind) ? [["pairing", t("Give it the pairing file again"), "link"]] : []),
     ...own, ["details", t("Details"), "info"], "gap", ["delete", t("Delete app"), "trash"]];
@@ -240,6 +241,7 @@ function menuDo(what) {
   const id = i.bundle_id, name = i.name;
   if (what === "jit") actShown("jit", { bundle_id: id, name });
   else if (what === "refresh") refreshApp(id, name);
+  else if (what === "reinstall") reinstallApp(id, name);
   else if (what === "icon") changeIcon(id);
   else if (what === "cert") act("lc_certificate", { bundle_id: id, name });
   else if (what === "pairing") act("place_pairing", { bundle_id: id });
@@ -288,6 +290,7 @@ VIEWS.installed = (p) => {
       ${line(t("Expires"), left ? esc(new Date(i.expires * 1000).toLocaleString(locale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "–")}
       ${line(t("Increased Memory Limit"), esc(memory))}
       ${line(t("Extensions"), i.options.remove_extensions ? t("Removed") : i.options.main_profile ? t("Kept, on the main profile") : t("Kept"))}
+      ${i.options.remove_extensions ? "" : line("Apple Watch", i.options.watch_app === false ? t("Off") : t("On"))}
       ${line(t("Installed from"), i.source_url ? t("Store") : t("Added IPA"))}
       ${S.setup.enterprise.length ? line(t("Signed by"), i.signer ? esc(S.setup.enterprise.find((c) => c.serial === i.signer)?.team_name || "") : t("Apple ID")) : ""}
       ${(S.accounts || []).length > 1 && !i.signer ? line(t("Apple ID"), `<bdi>${esc((S.accounts.find((a) => a.team === i.team) || {}).email || t("Not signed in."))}</bdi>`) : ""}
@@ -296,6 +299,7 @@ VIEWS.installed = (p) => {
     ${appButtonRows(i)}
     ${lab("JIT")}<div class="card">${jitScriptRow(i.bundle_id, t(JIT_NAMES[i.jit_auto] || "Attach only"))}</div>
     <div class="card ics">
+      ${i.ipa ? action("reinstallApp(this.dataset.id, this.dataset.name)", "refresh", COLOURS.blue, t("Reinstall")) : ""}
       ${memoryButton ? action("turnOnMemory(this.dataset.id)", "cpu", COLOURS.orange, t("Turn on Increased Memory Limit")) : ""}
       ${action("changeIcon(this.dataset.id)", "image", COLOURS.green, t("Change icon"))}
       ${i.custom_icon || i.options.icon ? action("changeApp(this.dataset.id, { icon: '' }, 'its own icon')", "refresh", COLOURS.grey, t("Use its own icon again")) : ""}

@@ -157,7 +157,7 @@ function searched(q) {
  *  goes on the paired watch. */
 function freshOpts() {
   return { remove_extensions: !!S.settings.remove_extensions, increased_memory: !!S.settings.increased_memory,
-           main_profile: mainProfileOn(), watch_app: !!S.settings.watch_app, keep_id: S.settings.keep_id !== false, reuse_id: null, reuse_extensions: false,
+           main_profile: mainProfileOn(), watch_app: S.settings.watch_app !== false, keep_id: S.settings.keep_id !== false, reuse_id: null, reuse_extensions: false,
            custom_id: "", icon: "",
            icon_url: "" };
 }
