@@ -42,6 +42,12 @@
    "Artırılmış bellek sınırı açıkken uygulamalar, Apple izin verdiğinde Extended Virtual Addressing yetkisini de alır.",
    "Bir uygulama Wi-Fi olmadan da silinebilir: BariStore Uçak Modu'nu ister."
   ],
+  "vi": [
+   "Nâng cao › Thêm .dylib giúp thêm thư viện vào ứng dụng trước khi ký, bằng Apple ID hoặc chứng chỉ.",
+   "Ứng dụng có trong nhiều nguồn sẽ hiển thị tên, mô tả, biểu tượng và ảnh chụp màn hình của đúng phiên bản bạn chọn.",
+   "Khi bật Tăng giới hạn bộ nhớ, ứng dụng còn có thêm Extended Virtual Addressing nếu Apple cho phép.",
+   "Có thể xóa ứng dụng cả khi không có Wi-Fi: BariStore sẽ yêu cầu bật Chế độ máy bay."
+  ],
   "ru": [
    "«Дополнительно» › «Добавить .dylib» добавляет библиотеки в приложение перед подписью с Apple ID или сертификатом.",
    "Приложение из нескольких источников показывает название, описание, значок и снимки экрана выбранной версии.",
@@ -130,6 +136,14 @@
    "Apple Watch'a yükle, uygulamada kodu varsa Series 4-8 ve SE'de de çalışır; Yenile saatteki uygulamayı da yeniler.",
    "Seçtiğiniz anisette sunucusu geç yanıt verirse bir kez daha sorulur, hatalar kendi dilinizde gösterilir."
   ],
+  "vi": [
+   "Các plugin có chữ ký bị hỏng, như WCDuoStyle.dylib, sẽ được ký lại thay vì làm dừng quá trình cài đặt.",
+   "Làm mới sẽ xem từng ứng dụng trên thiết bị trước và ký lại nếu chỉ hồ sơ mới là không đủ để ứng dụng tiếp tục chạy; bạn có thể dùng Ký lại trên trang của ứng dụng bất cứ lúc nào.",
+   "Khi không có loopback VPN, quá trình cài đặt hoặc cập nhật sẽ tải về và ký trước, đến cuối mới yêu cầu VPN.",
+   "Có thể ký ứng dụng Apple TV bằng chứng chỉ của riêng bạn: hãy thêm hồ sơ tvOS trên trang của chứng chỉ.",
+   "Cài đặt trên Apple Watch nay dùng được cả trên Series 4 đến 8 và SE khi ứng dụng có mã dành cho các mẫu này, và Làm mới sẽ gia hạn ứng dụng trên đồng hồ.",
+   "Máy chủ Anisette đã chọn nếu phản hồi chậm sẽ được hỏi thêm một lần, và nguyên nhân lỗi được báo bằng ngôn ngữ của bạn."
+  ],
   "ru": [
    "Плагины с повреждённой подписью, например WCDuoStyle.dylib, теперь подписываются и не прерывают установку.",
    "«Продлить» сначала проверяет каждое приложение на устройстве и подписывает его заново, если новых профилей недостаточно; «Подписать заново» на странице приложения делает это в любой момент.",
@@ -199,6 +213,10 @@
   "tr": [
    "Apple Kimliği ile giriş ve yenileme düzeltildi: 1.7.0'da ikisi de Apple onayladıktan sonra başarısız olabiliyordu.",
    "Bir uygulamanın Apple Watch uygulamasını saate yükler, ücretsiz Apple Kimliği ile de: uygulamanın seçeneklerinde Apple Watch'a yükle (Series 9, Ultra 2, SE 3 veya daha yenisi)."
+  ],
+  "vi": [
+   "Sửa lỗi đăng nhập và làm mới bằng Apple ID: ở bản 1.7.0, cả hai có thể thất bại sau khi Apple đã chấp nhận.",
+   "Cài đặt ứng dụng Apple Watch đi kèm lên đồng hồ, cả với Apple ID miễn phí: chọn Cài đặt trên Apple Watch trong tùy chọn của ứng dụng (Series 9, Ultra 2, SE 3 trở lên)."
   ],
   "ru": [
    "Исправлены вход и продление с Apple ID: в 1.7.0 они могли завершиться ошибкой уже после одобрения Apple.",
@@ -298,6 +316,17 @@
    "Kendi kestirmelerin ve araç takımların için: baristore expiry her uygulamanın ne zaman sona ereceğini söyler.",
    "Yenilikler her güncellemeden sonra bir kez gösterilir.",
    "BariStore İtalyanca konuşuyor."
+  ],
+  "vi": [
+   "Đăng nhập hoạt động trở lại trong trường hợp Apple từ chối (-20970).",
+   "Hoạt động trên iOS 17.4 trở lên: với iOS cũ hơn 27, cần tệp ghép đôi được tạo một lần trên máy tính.",
+   "Nhập chứng chỉ và tệp ghép đôi từ SideStore.",
+   "Dùng nhiều Apple ID: thêm Apple ID khác trong Tùy chọn › Apple ID. Mỗi ứng dụng được làm mới bằng Apple ID đã ký ứng dụng đó.",
+   "Phím tắt có thể làm mới ứng dụng của mô-đun trên các thiết bị khác, như Apple TV, kể cả khi thiết bị này đang khóa.",
+   "Làm mới sẽ xóa các hồ sơ cấp phép cũ của ứng dụng.",
+   "Dành cho phím tắt và widget của riêng bạn: baristore expiry cho biết khi nào từng ứng dụng hết hạn.",
+   "Mục Có gì mới hiển thị một lần sau mỗi bản cập nhật.",
+   "BariStore có thêm tiếng Ý."
   ],
   "ru": [
    "Снова работает вход, который Apple отклоняла (-20970).",

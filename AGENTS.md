@@ -93,7 +93,7 @@ guides, and on test only `dev/`. `.github/workflows/`: `release.yml`, `altsource
   do; the log has the rest. A command's answer (`refresh`, `openjit`) is one plain line: a Shortcut shows it.
   The page and messages say "device", never "iPhone". What goes to the device is "Sending", never "Uploading".
 - **Languages** (owner, 2026-12-04): English, Spanish, Portuguese, French, Italian (1.7.0), Dutch (1.6.8,
-  Rudi Timmermans), Turkish, Russian, Arabic, Chinese (Simplified, and Traditional `zh-Hant`, Taiwan's iOS words),
+  Rudi Timmermans), Turkish, Vietnamese, Russian, Arabic, Chinese (Simplified, and Traditional `zh-Hant`, Taiwan's iOS words),
   Japanese, on the page and the website. The page's in `baristore/lang/<code>.json`, keyed by the English text: `t()`, `plural()` (each language's forms; a count
   in Spanish, Portuguese, French, Italian, Dutch, Russian and Arabic is always a set of forms) and `tr()` for what BariStore
   says (the whole text, else a key with {0}…, else sentence by sentence); `texts.py` the same for commands.
