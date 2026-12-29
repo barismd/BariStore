@@ -1,43 +1,56 @@
 {
  "1.7.5": {
   "en": [
-   "Signing in with an Apple ID works at the first try again: Apple had started to refuse the way BariStore introduced itself."
+   "Signing in with an Apple ID works at the first try again: Apple had started to refuse the way BariStore introduced itself.",
+   "Top supporters lists the first 20, not 10."
   ],
   "es": [
-   "Iniciar sesión con un ID de Apple vuelve a funcionar al primer intento: Apple había empezado a rechazar la forma en que BariStore se presentaba."
+   "Iniciar sesión con un ID de Apple vuelve a funcionar al primer intento: Apple había empezado a rechazar la forma en que BariStore se presentaba.",
+   "Principales colaboradores muestra a los 20 primeros, no a 10."
   ],
   "pt": [
-   "Iniciar sessão com um ID Apple volta a funcionar na primeira tentativa: a Apple tinha começado a recusar a forma como o BariStore se apresentava."
+   "Iniciar sessão com um ID Apple volta a funcionar na primeira tentativa: a Apple tinha começado a recusar a forma como o BariStore se apresentava.",
+   "Maiores apoiadores mostra os 20 primeiros, não 10."
   ],
   "fr": [
-   "La connexion avec un compte Apple fonctionne à nouveau du premier coup : Apple s'était mis à refuser la façon dont BariStore se présentait."
+   "La connexion avec un compte Apple fonctionne à nouveau du premier coup : Apple s'était mis à refuser la façon dont BariStore se présentait.",
+   "La liste Principaux soutiens affiche les 20 premiers, et non 10."
   ],
   "it": [
-   "L'accesso con un Apple ID funziona di nuovo al primo tentativo: Apple aveva iniziato a rifiutare il modo in cui BariStore si presentava."
+   "L'accesso con un Apple ID funziona di nuovo al primo tentativo: Apple aveva iniziato a rifiutare il modo in cui BariStore si presentava.",
+   "L'elenco Principali sostenitori mostra i primi 20, non 10."
   ],
   "nl": [
-   "Inloggen met een Apple ID lukt weer bij de eerste poging: Apple was de manier waarop BariStore zich voorstelde gaan weigeren."
+   "Inloggen met een Apple ID lukt weer bij de eerste poging: Apple was de manier waarop BariStore zich voorstelde gaan weigeren.",
+   "De lijst met topsupporters toont de eerste 20, niet 10."
   ],
   "tr": [
-   "Apple Kimliği ile giriş yeniden ilk denemede çalışır: Apple, BariStore'un kendini tanıtma biçimini reddetmeye başlamıştı."
+   "Apple Kimliği ile giriş yeniden ilk denemede çalışır: Apple, BariStore'un kendini tanıtma biçimini reddetmeye başlamıştı.",
+   "En çok destek verenler listesi ilk 10 yerine ilk 20 kişiyi gösterir."
   ],
   "vi": [
-   "Đăng nhập bằng Apple ID lại thành công ngay lần đầu: Apple đã bắt đầu từ chối cách BariStore tự giới thiệu."
+   "Đăng nhập bằng Apple ID lại thành công ngay lần đầu: Apple đã bắt đầu từ chối cách BariStore tự giới thiệu.",
+   "Danh sách người ủng hộ hàng đầu hiển thị 20 người đầu tiên, thay vì 10."
   ],
   "ru": [
-   "Вход с Apple ID снова работает с первой попытки: Apple начала отклонять то, как представлялся BariStore."
+   "Вход с Apple ID снова работает с первой попытки: Apple начала отклонять то, как представлялся BariStore.",
+   "В списке «Главные спонсоры» показаны первые 20, а не 10."
   ],
   "ar": [
-   "عاد تسجيل الدخول باستخدام Apple ID يعمل من المحاولة الأولى: كانت Apple قد بدأت ترفض الطريقة التي يعرّف بها BariStore نفسه."
+   "عاد تسجيل الدخول باستخدام Apple ID يعمل من المحاولة الأولى: كانت Apple قد بدأت ترفض الطريقة التي يعرّف بها BariStore نفسه.",
+   "تعرض قائمة أبرز الداعمين أول 20 داعمًا بدلًا من 10."
   ],
   "zh": [
-   "使用 Apple ID 登录又能一次成功：此前 Apple 开始拒绝 BariStore 表明身份的方式。"
+   "使用 Apple ID 登录又能一次成功：此前 Apple 开始拒绝 BariStore 表明身份的方式。",
+   "主要支持者列表显示前 20 名，而不是 10 名。"
   ],
   "zh-Hant": [
-   "使用 Apple ID 登入又能一次成功：先前 Apple 開始拒絕 BariStore 表明身分的方式。"
+   "使用 Apple ID 登入又能一次成功：先前 Apple 開始拒絕 BariStore 表明身分的方式。",
+   "主要支持者列表顯示前 20 名，而不是 10 名。"
   ],
   "ja": [
-   "Apple ID でのサインインが再び1回で成功します。Apple が BariStore の名乗り方を拒否するようになっていました。"
+   "Apple ID でのサインインが再び1回で成功します。Apple が BariStore の名乗り方を拒否するようになっていました。",
+   "トップサポーターは10人ではなく20人まで表示されます。"
   ]
  },
  "1.7.4": {

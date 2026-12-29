@@ -370,6 +370,8 @@ pairing is tried three times (a device restored from another one needs it).
   looked endless. Measured at Apple with made-up `@icloud.com` addresses (`@example.com` gets -1 before the identity is
   looked at, so it shows nothing here). It is kept with the identity: one from before goes on without, nobody signs in
   again. Two refused with it, and the next are made without; ten in all (`gsa.IDENTITIES`).
+- **Top supporters** lists 20 (owner). Its Worker is `barismd-supporters`: it and the Buy Me a Coffee levels are for all of the
+  owner's projects.
 - A right password refused with -22406 (SideInstaller 282) is something else; its cause is not known.
 
 ## 1.7.4 (untested on device)
