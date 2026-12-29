@@ -373,8 +373,12 @@ pairing is tried three times (a device restored from another one needs it).
 - **A copy replaced is signed by the Apple ID that signed it** (issue 160; `App.work_for`), as an update from My Apps is;
   `replacing` forgot its team, so another Apple ID asked for its App ID, and a certificate's app replaced by itself
   left My Apps. One whose Apple ID is not here is installed beside it, and the page says so. That issue's
-  "Failed to make staged background update live" is iOS's own (APIInternalError, two apps, two teams): its cause is not
-  known, and nobody else has reported it.
+  "Failed to make staged background update live" is iOS's limit of 3 apps by free Apple IDs, its words lost: installd (read
+  in 26.1's decompiled code, not on a device) counts the apps it marked (`com.apple.installd.validatedByFreeProfile`) again
+  as it puts an update in place, refuses one that is not marked when 3 are, and answers with that text alone. Only a
+  device whose marks an exploit took off gets there: the reporter had 11 such apps and lara-f2. Not BariStore's to fix.
+- **No itms-services for certificates** (issue 161; owner, 2026-12-29): the device is needed for everything else anyway,
+  and a second way to install is complexity. Not planned for now.
 - **Every app group an app came signed with** (issue 156; `install.groups_for`), as SideStore gives them; only the first was
   before. LiveContainer + SideStore gets AltStore's beside SideStore's, which stays first: LiveContainer's apps are in it.
   Plain LiveContainer keeps its own alone: another would move its apps. Apple's assignment replaces what the App ID had, so
