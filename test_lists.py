@@ -18,7 +18,7 @@ class Lists(unittest.TestCase):
         self.assertEqual(len(list(sponsor_rows(gh,{},now))),2)
         data={"payments":[dict(id="t",paid=True,login="Lee",date="2026-02-01",usd=10)]}
         self.assertEqual(rank(itertools.chain(sponsor_rows(gh,data,now), bmc),now,{},{"EUR":1})["month"],["Lee","Jan"])
-        self.assertEqual(len(rank([(str(i),str(i),str(i),"2026-02-04",Decimal(i),"USD") for i in range(1,25)],now,{}, {})["month"]),10)
+        self.assertEqual(len(rank([(str(i),str(i),str(i),"2026-02-04",Decimal(i),"USD") for i in range(1,25)],now,{}, {})["month"]),20)
     def test_public_named_and_anonymous(self):
         row = dict(id=1,stamp=1769904000,amount="5",currency="USD",refunded=0,anonymous=0)
         page = dict(schema=1,receipts=[row,dict(row,id=2,anonymous=1),dict(row,id=3,refunded=1)])

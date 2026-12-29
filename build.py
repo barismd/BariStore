@@ -94,7 +94,7 @@ def pages(path, mark):
     """The Worker's rows, page by page, each with a higher `mark` than the one before."""
     cursor = 0
     for _ in range(500):
-        page = api("https://baristore-supporters.barismertdemirci.workers.dev/%s?after=%d" % (path, cursor),
+        page = api("https://barismd-supporters.barismertdemirci.workers.dev/%s?after=%d" % (path, cursor),
                    "COFFEE_READ_TOKEN")
         batch = page[path]
         if page["schema"] != 1 or not isinstance(batch, list) or len(batch) > 200:
@@ -211,7 +211,7 @@ def rank(events, now, aliases, rates):
         if (date.year,date.month) == (now.year,now.month):
             month[user] += amount
     def top(d):
-        return [names[u] for u in sorted(d,key=lambda u:(-d[u],names[u].casefold(),u))[:10]]
+        return [names[u] for u in sorted(d,key=lambda u:(-d[u],names[u].casefold(),u))[:20]]
     return {"schema":1,"period":now.strftime("%Y-%m"),"month":top(month),"all":top(totals)}
 
 

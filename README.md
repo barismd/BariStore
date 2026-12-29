@@ -1,14 +1,14 @@
 # BariStore supporter rankings
 
-Every two hours GitHub Actions combines GitHub Sponsors with Buy Me a Coffee receipts. Only the top ten display names for this UTC month and all time go into supporters.json. Missing credentials or failed requests leave the last published file in place.
+Every two hours GitHub Actions combines GitHub Sponsors with Buy Me a Coffee receipts. Only the top twenty display names for this UTC month and all time go into supporters.json. Missing credentials or failed requests leave the last published file in place.
 
 ## Connect the Worker
 
-1. In the Cloudflare dashboard, create a D1 database for this project. Bind it to the baristore-supporters Worker as **DB**. Tables are created on first use.
+1. In the Cloudflare dashboard, create a D1 database for this project. Bind it to the barismd-supporters Worker as **DB**. Tables are created on first use.
 2. Replace the starter script with [worker.mjs](worker.mjs) and deploy. Keep request body logging disabled.
-3. In Buy Me a Coffee → Integrations create a webhook for Support, Monthly support and Membership, every event of each. Set its URL to `https://baristore-supporters.barismertdemirci.workers.dev/webhook`. Keep delivery off during setup.
+3. In Buy Me a Coffee → Integrations create a webhook for Support, Monthly support and Membership, every event of each. Set its URL to `https://barismd-supporters.barismertdemirci.workers.dev/webhook`. Keep delivery off during setup.
 4. Save the webhook's signing secret only in the Worker as **BMC_SIGNING_SECRET**. Generate an independent random 32-byte value with a password manager or `openssl rand -hex 32`. Save it as **COFFEE_READ_TOKEN** in both Worker secrets and BariStore repository Actions secrets. Never put secrets in URLs, issues or commits.
-5. Check [health](https://baristore-supporters.barismertdemirci.workers.dev/health) for ready=true. This checks configuration only. Enable delivery and send a dashboard test. Expect HTTP 200 and test=true. Test deliveries never enter the ranking.
+5. Check [health](https://barismd-supporters.barismertdemirci.workers.dev/health) for ready=true. This checks configuration only. Enable delivery and send a dashboard test. Expect HTTP 200 and test=true. Test deliveries never enter the ranking.
 6. Set **SPONSORS_TOKEN** in GitHub Actions secrets for the owner's GitHub Sponsors GraphQL query. Run [Public supporter rankings](https://github.com/barismd/BariStore/actions/workflows/supporters.yml) on main. Review its summary. Recheck the script digest in the workflow whenever build.py changes.
 
 ## Every two hours
