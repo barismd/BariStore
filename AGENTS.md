@@ -387,7 +387,9 @@ pairing is tried three times (a device restored from another one needs it).
 - **Each source's own icon** (issue 154, pull request 155, AadityaJain-Dev): `iconURL`, else ESign's `META.repoIcon`.
 - **Top supporters** (Options › Support BariStore): "Anonymous" is in the page's language, and a name stays beside its
   number in Arabic. The list is made on the `lists` branch, whose README says how; Buy Me a Coffee's monthly levels ($3,
-  $5, $10; owner, 2026-12-29) have no rewards and are not counted in it.
+  $5, $10; owner, 2026-12-29) have no rewards. The order is by everything one gave, monthly support too (owner, 2026-12-29), and it is
+  made again every two hours: a run starts the next one after the environment `every-two-hours`' wait timer, as GitHub's
+  schedule comes 4 to 20 hours late.
 - **Vietnamese** (pull request 151, nhphuc09): checked for its keys, placeholders and names, not by a second native speaker.
 - Refused: YTKACE in BariStore's source (issue 157; owner, 2026-12-29): only the tweak is open source, not the YouTube app in
   its IPA. A refresh without the loopback (issue 158), as 97: no exploits.
