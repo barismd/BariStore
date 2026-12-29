@@ -1,4 +1,5 @@
 """Produce names only. Never log provider responses, account IDs or amounts."""
+import calendar
 import datetime as dt
 import json
 import itertools
@@ -59,7 +60,7 @@ def github():
     cursor = None
     query = """query($after:String){
       viewer{sponsorshipsAsMaintainer(activeOnly:false,first:100,after:$after){
-        nodes{id createdAt privacyLevel isOneTimePayment tier{monthlyPriceInCents}
+        nodes{id createdAt privacyLevel isActive isOneTimePayment tier{monthlyPriceInCents}
           sponsorEntity{... on User{login} ... on Organization{login}}}
         pageInfo{hasNextPage endCursor}}}}"""
     for _ in range(200):
@@ -73,9 +74,75 @@ def github():
     raise ValueError
 
 
+def instant(stamp):
+    return dt.datetime.fromtimestamp(stamp, dt.timezone.utc)
+
+
+def renewals(start, months, end):
+    """When a subscription is paid: at its start, then every `months` months before `end`."""
+    yield start
+    for n in itertools.count(1):
+        years, month = divmod(start.month - 1 + n * months, 12)
+        year, month = start.year + years, month + 1
+        date = start.replace(year=year, month=month, day=min(start.day, calendar.monthrange(year, month)[1]))
+        if date >= end:
+            return
+        yield date
+
+
+def pages(path, mark):
+    """The Worker's rows, page by page, each with a higher `mark` than the one before."""
+    cursor = 0
+    for _ in range(500):
+        page = api("https://baristore-supporters.barismertdemirci.workers.dev/%s?after=%d" % (path, cursor),
+                   "COFFEE_READ_TOKEN")
+        batch = page[path]
+        if page["schema"] != 1 or not isinstance(batch, list) or len(batch) > 200:
+            raise ValueError
+        for r in batch:
+            if type(r[mark]) is not int or r[mark] <= cursor:
+                raise ValueError
+            cursor = r[mark]
+            yield r
+        if len(batch) < 200:
+            return
+    raise ValueError
+
+
+def supporter(r, key, ledger):
+    """(who, the name shown) for a row. What one anonymous supporter gave is counted together, under no name."""
+    name = (ledger.get("coffeeNames", {}).get(key) or r.get("name") or "").strip()
+    if r["anonymous"] != 0 or not name or "@" in name or name.casefold() in ("anonymous", "someone", "guest"):
+        return "anonymous:" + (("supporter:%d" % r["supporter"]) if r.get("supporter") else key), "Anonymous"
+    return "coffee:" + name, name
+
+
+def member_rows(ledger, now):
+    """Memberships and monthly supports: every period paid so far."""
+    kept = defaultdict(list)
+    for r in pages("members", "row"):
+        if r["id"] not in ledger.get("excludeCoffee", []):
+            kept[r["id"]].append(r)
+    for key, rows in kept.items():
+        rows.sort(key=lambda r: r["start"])
+        user, name = supporter(rows[-1], key, ledger)
+        for r, after in itertools.zip_longest(rows, rows[1:]):
+            start, end = instant(r["start"]), now
+            # A renewal and the event that tells of it may be some time apart, and one ended within a day was not paid.
+            if r["until"]:
+                if r["until"] <= r["start"]:
+                    continue
+                end = min(end, instant(r["until"]) - dt.timedelta(days=1))
+            if after:
+                if after["start"] - r["start"] < 3 * 86400:
+                    continue        # the same period, told of twice
+                end = min(end, instant(after["start"]) - dt.timedelta(days=3))
+            for date in renewals(start, r["months"], end):
+                yield "%s:%s" % (key, date.isoformat()), user, name, date.isoformat(), Decimal(r["amount"]), r["currency"]
+
+
 def webhook_rows(ledger):
     """An explicit refund always wins over a historical import with the same payment ID."""
-    url = "https://baristore-supporters.barismertdemirci.workers.dev/receipts?after="
     receipts = {}
     for r in ledger.get("coffees", []):
         if r["public"] is True and r["paid"] is True:
@@ -84,35 +151,22 @@ def webhook_rows(ledger):
                 raise ValueError
             receipts[key] = dict(id=key, amount=r["amount"], currency=r["currency"], stamp=r["stamp"],
                                  anonymous=int(r.get("anonymous", True)), refunded=0)
-    cursor = 0
-    for _ in range(500):
-        page = api(url + str(cursor), "COFFEE_READ_TOKEN")
-        batch = page["receipts"]
-        if page["schema"] != 1 or not isinstance(batch, list) or len(batch) > 200:
+    for r in pages("receipts", "id"):
+        if r["refunded"] not in (0, 1):
             raise ValueError
-        for r in batch:
-            if type(r["id"]) is not int or r["id"] <= cursor or r["refunded"] not in (0, 1):
-                raise ValueError
-            cursor = r["id"]
-            receipts[cursor] = r
-        if len(batch) < 200:
-            break
-    else:
-        raise ValueError
+        receipts[r["id"]] = r
     for key, r in receipts.items():
         if r["refunded"] or str(key) in ledger.get("excludeCoffee", []):
             continue
-        name = ledger.get("coffeeNames", {}).get(str(key), "").strip()
-        if r["anonymous"] != 0 or not name or "@" in name or name.casefold() in ("anonymous", "someone", "guest"):
-            user, name = "anonymous:" + str(key), "Anonymous"
-        else:
-            user = "coffee:" + name
-        stamp = dt.datetime.fromtimestamp(r["stamp"], dt.timezone.utc).isoformat()
+        user, name = supporter(r, str(key), ledger)
+        stamp = instant(r["stamp"]).isoformat()
         yield "coffee:"+str(key), user, name, stamp, Decimal(str(r["amount"])), r["currency"]
 
 
-def sponsor_rows(gh, ledger):
+def sponsor_rows(gh, ledger, now):
+    """A monthly sponsor's payments are the months since they began, or those the ledger lists for them."""
     public, recurring = set(), set()
+    listed = {p["login"] for p in ledger.get("payments", [])}
     for r in gh:
         if r["privacyLevel"] != "PUBLIC" or not r["sponsorEntity"]:
             continue
@@ -121,11 +175,13 @@ def sponsor_rows(gh, ledger):
         if r["isOneTimePayment"]:
             if not ledger.get("replaceOneTime"):
                 yield "gh:"+r["id"], "gh:"+login, login, r["createdAt"], Decimal(r["tier"]["monthlyPriceInCents"])/100, "USD"
-        else:
+        elif login in listed:
             recurring.add(login)
-    # A subscription is not a receipt. Only count individual confirmed payments.
-    if recurring and "payments" not in ledger:
-        raise ValueError
+        else:
+            start = dt.datetime.fromisoformat(r["createdAt"].replace("Z", "+00:00"))
+            for date in renewals(start, 1, now if r["isActive"] else start):
+                yield ("gh:%s:%s" % (r["id"], date.isoformat()), "gh:"+login, login, date.isoformat(),
+                       Decimal(r["tier"]["monthlyPriceInCents"])/100, "USD")
     for p in ledger.get("payments", []):
         login = p["login"]
         if login in public and p["paid"] is True and (ledger.get("replaceOneTime") or login in recurring):
@@ -183,10 +239,11 @@ def build():
         events = verified_payments(json.load(sys.stdin, parse_float=Decimal))
     elif not sys.argv[1:]:
         ledger = json.loads(os.environ.get("PAYMENTS_JSON") or "{}")
+        now = dt.datetime.now(dt.timezone.utc)
         events = []
         failed = False
-        for provider, rows in (("Buy Me a Coffee", webhook_rows(ledger)),
-                               ("GitHub Sponsors", sponsor_rows(github(), ledger))):
+        for provider, rows in (("Buy Me a Coffee", itertools.chain(webhook_rows(ledger), member_rows(ledger, now))),
+                               ("GitHub Sponsors", sponsor_rows(github(), ledger, now))):
             try:
                 events.extend(rows)
                 print(provider + " checked.", flush=True)
