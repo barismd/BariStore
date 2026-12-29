@@ -85,6 +85,7 @@
  "until {0}": "{0} tarihine kadar",
  "Replace {0}": "{0} yerine yükle",
  "Installed with BariStore. It is updated in place: its data and App IDs stay.": "BariStore ile yüklendi. Yerinde güncellenir: verileri ve App ID'leri kalır.",
+ "The Apple ID that signed it is not signed in: a second copy is installed. Add that Apple ID to update it in place.": "Onu imzalayan Apple Kimliği'yle giriş yapılmamış: ikinci bir kopya yüklenir. Yerinde güncellemek için o Apple Kimliğini ekleyin.",
  "Its own App ID": "Kendi App ID'si",
  "Made for it before and free again.": "Daha önce bu uygulama için yapıldı, yeniden boşta.",
  "{0} is on this device under its own App ID. It is updated in place: its data stays.": "{0} bu aygıtta kendi App ID'siyle yüklü. Yerinde güncellenir: verileri kalır.",

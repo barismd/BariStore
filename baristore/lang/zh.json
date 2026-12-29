@@ -85,6 +85,7 @@
  "until {0}": "至 {0}",
  "Replace {0}": "替换“{0}”",
  "Installed with BariStore. It is updated in place: its data and App IDs stay.": "通过 BariStore 安装。原地更新：数据和 App ID 都会保留。",
+ "The Apple ID that signed it is not signed in: a second copy is installed. Add that Apple ID to update it in place.": "为它签名的 Apple ID 尚未登录：将安装第二个副本。添加该 Apple ID 即可原地更新。",
  "Its own App ID": "它自己的 App ID",
  "Made for it before and free again.": "之前为它创建，现已再次可用。",
  "{0} is on this device under its own App ID. It is updated in place: its data stays.": "{0} 以它自己的 App ID 安装在这台设备上。原地更新：数据会保留。",

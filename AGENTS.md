@@ -362,6 +362,26 @@ pairing is tried three times (a device restored from another one needs it).
   the file whose SHA-256 the repository lists (1.6.9).
 - A row's words wrap before they are cut (owner, 2026-12-23): check long names at 320 px.
 
+## 1.7.4 (untested on device)
+
+- **Pictures are looked at again** (issue 159; `icons._look_again`): a source changes an icon and keeps its address, and
+  both BariStore and the web view kept the old one. One that is shown and whose address last answered a day ago is asked
+  for again behind the one kept (ETag, else its SHA-256, in `<picture>.seen`), one at a time. The page's addresses have
+  `icons.changes()` in them (the run's stamp, how often that picture changed): without it WebKit shows its own copy,
+  after Clear cache too.
+- **A copy replaced is signed by the Apple ID that signed it** (issue 160; `App.work_for`), as an update from My Apps is;
+  `replacing` forgot its team, so another Apple ID asked for its App ID, and a certificate's app replaced by itself
+  left My Apps. One whose Apple ID is not here is installed beside it, and the page says so. That issue's
+  "Failed to make staged background update live" is iOS's own (APIInternalError, two apps, two teams): its cause is not
+  known, and nobody else has reported it.
+- **Every app group an app came signed with** (issue 156; `install.groups_for`), as SideStore gives them; only the first was
+  before. LiveContainer + SideStore gets AltStore's beside SideStore's, which stays first: LiveContainer's apps are in it.
+  Plain LiveContainer keeps its own alone: another would move its apps. Apple's assignment replaces what the App ID had, so
+  all go in one request. The issue wants it for GestaltX, which uses an exploit; BariStore does nothing for that itself.
+- **Each source's own icon** (issue 154, pull request 155, AadityaJain-Dev): `iconURL`, else ESign's `META.repoIcon`.
+- Refused: YTKACE in BariStore's source (issue 157; owner, 2026-12-29): only the tweak is open source, not the YouTube app in
+  its IPA. A refresh without the loopback (issue 158), as 97: no exploits.
+
 ## 1.7.3 (untested on device)
 
 - **Add .dylib** (issue 144; Advanced; `libraries.py`): for an Apple ID and a certificate alike, kept in the app's options

@@ -723,6 +723,29 @@ class SavedSession(unittest.TestCase):
         self.assertNotIsInstance(e.exception, portal.SessionEnded)
         self.assertFalse(account.ended)
 
+    def test_app_groups(self):
+        """Every group an app came signed with (issue 156): the ones there are taken, others made, one Apple refuses
+        left out; the App ID gets them in one request, as each replaces what it had."""
+        asked = []
+
+        def call(endpoint, team=None, body=None, watch=False):
+            asked.append((endpoint, body))
+            if endpoint == "listApplicationGroups":
+                return {"applicationGroupList": [{"identifier": "group.a.T", "applicationGroup": "A1"}]}
+            if endpoint == "addApplicationGroup":
+                if "no" in body["identifier"]:
+                    raise portal.PortalError("Refused.")
+                return {"applicationGroup": {"applicationGroup": "NEW", "identifier": body["identifier"]}}
+            return {}
+        p = portal.Portal(None, None)
+        p.call = call
+        ids = p.group_ids("T", ["group.b.T", "group.no.T", "group.a.T"])
+        self.assertEqual(ids, {"group.b.T": "NEW", "group.a.T": "A1"})
+        self.assertEqual([e for e, _ in asked], ["listApplicationGroups"] + ["addApplicationGroup"] * 2)
+        app = portal.AppId("id", "com.a.T", "A", {"APG3427HIY": True}, 0)
+        self.assertTrue(p.assign_groups("T", app, ids.values()))
+        self.assertEqual(asked[-1], ("assignApplicationGroupToAppId", {"appIdId": "id", "applicationGroups": ["NEW", "A1"]}))
+
     def test_no_anisette_server_taking_its_identity(self):
         def refused():
             raise anisette.IdentityLost("No compatible anisette server answered")

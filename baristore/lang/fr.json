@@ -85,6 +85,7 @@
  "until {0}": "jusqu’au {0}",
  "Replace {0}": "Remplacer {0}",
  "Installed with BariStore. It is updated in place: its data and App IDs stay.": "Installée avec BariStore. Elle est mise à jour sur place : ses données et ses App ID restent.",
+ "The Apple ID that signed it is not signed in: a second copy is installed. Add that Apple ID to update it in place.": "Le compte Apple qui l'a signée n'est pas connecté : une deuxième copie est installée. Ajoutez ce compte Apple pour la mettre à jour sur place.",
  "Its own App ID": "Son propre App ID",
  "Made for it before and free again.": "Créé pour elle auparavant et de nouveau libre.",
  "{0} is on this device under its own App ID. It is updated in place: its data stays.": "{0} est sur cet appareil avec son propre App ID. Elle est mise à jour sur place : ses données restent.",

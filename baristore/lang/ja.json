@@ -85,6 +85,7 @@
  "until {0}": "{0}まで",
  "Replace {0}": "「{0}」を置き換える",
  "Installed with BariStore. It is updated in place: its data and App IDs stay.": "BariStoreでインストール済み。そのままアップデートされます：データとApp IDは残ります。",
+ "The Apple ID that signed it is not signed in: a second copy is installed. Add that Apple ID to update it in place.": "署名したApple IDでサインインしていないため、2つ目のコピーがインストールされます。そのままアップデートするには、そのApple IDを追加してください。",
  "Its own App ID": "専用のApp ID",
  "Made for it before and free again.": "以前このAppのために作成され、再び空いています。",
  "{0} is on this device under its own App ID. It is updated in place: its data stays.": "{0}はこのデバイスに専用のApp IDでインストールされています。そのままアップデートされます：データは残ります。",
