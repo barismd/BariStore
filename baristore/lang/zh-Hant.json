@@ -1134,7 +1134,6 @@
  "Install here from an app's Other Installs.": "在 App 的「其他安裝方式」中安裝到這裡。",
  "Apple does not know this Apple ID ({0}). Check the email address.": "Apple 不認識此 Apple ID（{0}）。請檢查電子郵件地址。",
  "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple 拒絕了每個新的登入身分（{0}）。你的 Apple ID 沒有問題：請稍後再試。",
- "Signing in to Apple (attempt {0}). This can take a few minutes.": "正在登入 Apple（第 {0} 次嘗試）。這可能需要幾分鐘。",
  "Pair a device first.": "請先配對一部裝置。",
  "Add another Apple ID": "加入另一個 Apple ID",
  "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "新安裝的 App 使用最上方的 Apple ID 簽署。每個 App 使用為其簽署的 Apple ID 重新整理。",

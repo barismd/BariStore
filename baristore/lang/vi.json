@@ -1134,7 +1134,6 @@
  "Install here from an app's Other Installs.": "Cài đặt vào đây từ mục Cách cài đặt khác của ứng dụng.",
  "Apple does not know this Apple ID ({0}). Check the email address.": "Apple không nhận ra Apple ID này ({0}). Hãy kiểm tra địa chỉ email.",
  "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple từ chối mọi danh tính đăng nhập mới ({0}). Apple ID của bạn vẫn bình thường: hãy thử lại sau.",
- "Signing in to Apple (attempt {0}). This can take a few minutes.": "Đang đăng nhập Apple (lần thử {0}). Việc này có thể mất vài phút.",
  "Pair a device first.": "Hãy ghép đôi một thiết bị trước.",
  "Add another Apple ID": "Thêm Apple ID khác",
  "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "Các lần cài đặt mới được ký bằng Apple ID ở trên cùng. Mỗi ứng dụng được làm mới bằng Apple ID đã ký ứng dụng đó.",

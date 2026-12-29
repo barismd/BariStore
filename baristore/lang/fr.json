@@ -1197,7 +1197,6 @@
  "Install here from an app's Other Installs.": "Installez ici depuis Autres installations d’une app.",
  "Apple does not know this Apple ID ({0}). Check the email address.": "Apple ne connaît pas ce compte Apple ({0}). Vérifiez l’adresse e-mail.",
  "Apple refused every new sign-in identity ({0}). Your Apple ID is fine: try again later.": "Apple a refusé chaque nouvelle identité de connexion ({0}). Votre compte Apple n’est pas en cause : réessayez plus tard.",
- "Signing in to Apple (attempt {0}). This can take a few minutes.": "Connexion à Apple (tentative {0}). Cela peut prendre quelques minutes.",
  "Pair a device first.": "Jumelez d’abord un appareil.",
  "Add another Apple ID": "Ajouter un autre compte Apple",
  "New installs are signed with the Apple ID at the top. Each app is refreshed with the one that signed it.": "Les nouvelles installations sont signées avec le compte Apple du haut. Chaque app est renouvelée avec celui qui l’a signée.",

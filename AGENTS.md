@@ -363,6 +363,15 @@ pairing is tried three times (a device restored from another one needs it).
   the file whose SHA-256 the repository lists (1.6.9).
 - A row's words wrap before they are cut (owner, 2026-12-23): check long names at 320 px.
 
+## 1.7.5 (untested on device)
+
+- **A new anisette identity is made with a serial number** (issue 167; `anisette.SERIAL`, SideInstaller 2.7.3 and iLoader
+  2.4.7 found it): Apple refuses those made without one with -29004, and 1.7.4 went through 40 of them, 4 s each, which
+  looked endless. Measured at Apple with made-up `@icloud.com` addresses (`@example.com` gets -1 before the identity is
+  looked at, so it shows nothing here). It is kept with the identity: one from before goes on without, nobody signs in
+  again. Two refused with it, and the next are made without; ten in all (`gsa.IDENTITIES`).
+- A right password refused with -22406 (SideInstaller 282) is something else; its cause is not known.
+
 ## 1.7.4 (untested on device)
 
 - **Pictures are looked at again** (issue 159; `icons._look_again`): a source changes an icon and keeps its address, and
@@ -452,8 +461,7 @@ pairing is tried three times (a device restored from another one needs it).
 ## 1.7.0 (untested on device)
 
 - **Apple's sign-in** (issues 118, 121): since 2026-12-25 GrandSlam answers a password exchange that names no app with
-  -20970, so BariStore names one (`gsa.APP`); most new anisette identities then get -29004, and another new one has a new
-  chance (`gsa.IDENTITIES`). Tried at Apple with made-up addresses only (`@example.com` is always refused, with -1).
+  -20970, so BariStore names one (`gsa.APP`); most new anisette identities then get -29004 (§ 1.7.5).
 - **Several Apple IDs** (`accounts.py`): settings' `account` is the one in use; a task works as the one whose team
   signed the app (`App.account_of`, `work_as`), in memory only, and `spawn` goes back to the one in use however it ends.
   What an Apple ID keeps is named by `state.mine`, never `state.path`.

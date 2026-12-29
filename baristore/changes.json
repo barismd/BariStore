@@ -1,4 +1,45 @@
 {
+ "1.7.5": {
+  "en": [
+   "Signing in with an Apple ID works at the first try again: Apple had started to refuse the way BariStore introduced itself."
+  ],
+  "es": [
+   "Iniciar sesión con un ID de Apple vuelve a funcionar al primer intento: Apple había empezado a rechazar la forma en que BariStore se presentaba."
+  ],
+  "pt": [
+   "Iniciar sessão com um ID Apple volta a funcionar na primeira tentativa: a Apple tinha começado a recusar a forma como o BariStore se apresentava."
+  ],
+  "fr": [
+   "La connexion avec un compte Apple fonctionne à nouveau du premier coup : Apple s'était mis à refuser la façon dont BariStore se présentait."
+  ],
+  "it": [
+   "L'accesso con un Apple ID funziona di nuovo al primo tentativo: Apple aveva iniziato a rifiutare il modo in cui BariStore si presentava."
+  ],
+  "nl": [
+   "Inloggen met een Apple ID lukt weer bij de eerste poging: Apple was de manier waarop BariStore zich voorstelde gaan weigeren."
+  ],
+  "tr": [
+   "Apple Kimliği ile giriş yeniden ilk denemede çalışır: Apple, BariStore'un kendini tanıtma biçimini reddetmeye başlamıştı."
+  ],
+  "vi": [
+   "Đăng nhập bằng Apple ID lại thành công ngay lần đầu: Apple đã bắt đầu từ chối cách BariStore tự giới thiệu."
+  ],
+  "ru": [
+   "Вход с Apple ID снова работает с первой попытки: Apple начала отклонять то, как представлялся BariStore."
+  ],
+  "ar": [
+   "عاد تسجيل الدخول باستخدام Apple ID يعمل من المحاولة الأولى: كانت Apple قد بدأت ترفض الطريقة التي يعرّف بها BariStore نفسه."
+  ],
+  "zh": [
+   "使用 Apple ID 登录又能一次成功：此前 Apple 开始拒绝 BariStore 表明身份的方式。"
+  ],
+  "zh-Hant": [
+   "使用 Apple ID 登入又能一次成功：先前 Apple 開始拒絕 BariStore 表明身分的方式。"
+  ],
+  "ja": [
+   "Apple ID でのサインインが再び1回で成功します。Apple が BariStore の名乗り方を拒否するようになっていました。"
+  ]
+ },
  "1.7.4": {
   "en": [
    "Each source in Options › Sources shows its own icon.",
