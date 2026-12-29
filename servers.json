@@ -1,15 +1,11 @@
 {
   "schema": 1,
-  "checked_at": 1798492044,
+  "checked_at": 1798515745,
   "servers": [
-    "https://ani3.stikstore.app",
-    "https://ani2.stikstore.app",
     "https://ani.iloader.app",
     "https://ani.jkcoxson.com",
     "https://mac-ani.jkcoxson.com",
     "https://ani.sidestore.io",
-    "https://ani.sidestore.app",
-    "https://new.ani.sidestore.io",
-    "https://ani.stikstore.app"
+    "https://new.ani.sidestore.io"
   ]
 }
