@@ -83,7 +83,7 @@ worse).
 
 - **Open with a-Shell** (Options, off at first): `baristore --opening` in `~/Documents/.profile`, which a-Shell runs in each
   new window. It starts the store in the first one, and does nothing in a window a Shortcut or a link opened or beside a
-  running store. Untested on device.
+  running store.
 - **Quit:** Options › Quit BariStore, or `quit` typed in its window, or a swipe to the right on the exit screen (below); `log` prints the log. An empty line does nothing: a Shortcut can send one
   after its command.
 - **Typed again** (in another window, or from the Shortcut), `baristore` only shows the running store's page.

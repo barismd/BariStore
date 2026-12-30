@@ -365,7 +365,7 @@ pairing is tried three times (a device restored from another one needs it).
   the file whose SHA-256 the repository lists (1.6.9).
 - A row's words wrap before they are cut (owner, 2026-12-23): check long names at 320 px.
 
-## 1.7.6 (untested on device)
+## 1.7.6 (Open with a-Shell confirmed, the rest untested on device)
 
 - **Open with a-Shell** (issue 168; Options, off at first; owner: a switch, never a command to type): `baristore --opening` in
   a-Shell's `.profile` (`ashell.set_opens_store`, that line alone). a-Shell runs `.profile` before a window's own command, so

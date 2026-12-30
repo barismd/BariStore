@@ -53,7 +53,7 @@ Untested on device.
 Options › **Open with a-Shell** (**Open with a-Shell mini** there; off at first): BariStore starts whenever a-Shell
 opens. a-Shell opened by a Shortcut or by a link still does only what that asks. Turn the switch off to get the terminal
 again; Quit in BariStore shows the terminal too, until a-Shell opens anew. It is one line, `baristore --opening`, in
-`~/Documents/.profile`; your own lines there stay. Untested on device.
+`~/Documents/.profile`; your own lines there stay.
 
 ## Refresh all
 
