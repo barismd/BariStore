@@ -5,7 +5,7 @@ name: Test (test branch)
 on:
   push:
     branches: [test]
-    paths: ["baristore/**", "tests/**", "docs/install.sh", "docs/index.html", "docs/lang/**", ".github/workflows/test.yml"]
+    paths: ["baristore/**", "tests/**", "docs/install.sh", "docs/*.html", "docs/site.js", "docs/lang/**", ".github/workflows/test.yml"]
   pull_request:
     branches: [test]
   workflow_dispatch:

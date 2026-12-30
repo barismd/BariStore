@@ -68,7 +68,7 @@ function b64(text) {
 const el = (id) => document.getElementById(id);
 function link(c) {
   const target = "raw" in c ? (el("form").value === "base64" && c.raw64 ? c.raw64 : c.raw)
-    : el("form").value === "base64" ? [c.kind, ...c.parts.map(b64)].join(".") : [c.kind, ...c.parts.map(literal)].join("%20");
+    : el("form").value === "base64" || c.only64 ? [c.kind, ...c.parts.map(b64)].join(".") : [c.kind, ...c.parts.map(literal)].join("%20");
   return el("scheme").value + "://baristore%20open" + (target ? "%20" + target : "");
 }
 
@@ -78,7 +78,7 @@ const WORDS = {
     "BariStore link tests": "BariStore bağlantı testleri",
     lead: "Her bağlantıya dokunun ve BariStore'un altında yazanı yaptığına bakın. Yalnızca test dalında durur; buradaki sertifikalar ve IPA sahtedir.",
     "Language": "Dil", "Form": "Biçim", "Readable": "Okunur", "Each time": "Her seferinde",
-    "Opens": "Açılanlar", "Certificates (fake files)": "Sertifikalar (sahte dosyalar)", "Broken links": "Bozuk bağlantılar",
+    "Opens": "Açılanlar", "To another app": "Başka bir uygulamaya", "Certificates (fake files)": "Sertifikalar (sahte dosyalar)", "Broken links": "Bozuk bağlantılar",
     "Expected:": "Beklenen:", "BariStore says": "BariStore der ki",
     "Its catalog could not be read: BariStore's words are in English.": "Kataloğu okunamadı: BariStore'un sözleri İngilizce.",
   },
@@ -144,6 +144,18 @@ const SECTIONS = [
       title: ["An IPA that is a picture", "Resim olan bir IPA"],
       expect: ["Add IPA downloads it and says it is not an IPA. Nothing is kept.", "IPA ekle onu indirir ve bunun bir IPA olmadığını söyler. Hiçbir şey saklanmaz."],
       says: [["This file is not an IPA."]] },
+  ]],
+  ["To another app", [
+    { kind: "sendboth", parts: ["baristoretest://import?cert=$(BASE64_CERT)&password=$(PASSWORD)&pairing=$(BASE64_PAIRING)"], only64: true,
+      title: ["The certificate and the pairing file, to an app that is not there", "Sertifika ve eşleme dosyası, olmayan bir uygulamaya"],
+      expect: ["Asks before anything is sent. Send: says no app opened the address.", "Bir şey göndermeden önce sorar. Gönder: adresi hiçbir uygulamanın açmadığını söyler."],
+      says: [["Send to {0}?", "baristoretest://"]] },
+    { kind: "sendpairing", parts: ["https://example.org/?p=$(BASE64_PAIRING)"], only64: true,
+      title: ["The pairing file, to a website", "Eşleme dosyası, bir web sitesine"], expect: ["Says why.", "Nedenini söyler."],
+      says: [[CANNOT], ["The files can only go to an app's own address, such as myapp://."]] },
+    { kind: "sendpairing", parts: ["baristoretest://import"], only64: true,
+      title: ["An address with no placeholder", "Yer tutucusu olmayan bir adres"], expect: ["Says why.", "Nedenini söyler."],
+      says: [[CANNOT], ["This link does not say where in the address the files go."]] },
   ]],
   ["Certificates (fake files)", [
     { kind: "certificate", parts: [FILES + "picture.png", FILES + "missing.mobileprovision"],
