@@ -132,7 +132,7 @@
      "https://barismd.github.io/solen/images/iphone-3-github.jpg"
     ]
    },
-   "minOSVersion": "26.0",
+   "minOSVersion": "27.0",
    "appPermissions": {
     "entitlements": [
      "com.apple.developer.kernel.increased-memory-limit",
