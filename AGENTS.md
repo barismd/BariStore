@@ -365,7 +365,7 @@ pairing is tried three times (a device restored from another one needs it).
   the file whose SHA-256 the repository lists (1.6.9).
 - A row's words wrap before they are cut (owner, 2026-12-23): check long names at 320 px.
 
-## 1.7.7 (untested on device)
+## 1.7.7 (signing in confirmed on a device, the rest untested)
 
 - **Each anisette identity has a serial number of its own** (issues 188, 190; `anisette.new_serial`): since 2027-01-01 Apple
   answers the number every sideloader shared (`SHARED`) with -20970 for every address. Measured at Apple that day on three
@@ -374,7 +374,7 @@ pairing is tried three times (a device restored from another one needs it).
   request 189 put it down to the name, and had iLoader's next shared number). The requests say what Apple's own say (`gsa.cpd`), but for the
   routing info (-22405 where it is not the identity's). How to tell a refused client from an unknown address without an account:
   `NOBODY` gets -1 once Apple looks for the account, -20970 before (`refuses_all`); a made-up `@icloud.com` shows -29004.
-  The password's proof and the token were not tested with an account.
+  The owner signed in with it on 2027-01-01.
 - **One identifier many times in a source** (issue 187; `store._tell_apart`): each is an app of its own; names that differ in
   version numbers alone are one app, whose newest is its update. Installed ones move to their key once (`moved_key`).
 - **A page that went black** (issue 186; `Web.watch`): the own view is looked at with no stop seen too, once it asks nothing for
