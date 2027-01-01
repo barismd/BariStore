@@ -337,19 +337,15 @@
    "bundleIdentifier": "com.solen.browser",
    "developerName": "barismd",
    "subtitle": "The real Chromium on iPhone and iPad",
-   "localizedDescription": "A browser that runs the real Chromium engine (Blink and V8) instead of WebKit, with the extensions of the Chrome Web Store and an interface made for iOS. Free, without ads and without tracking.\n\nFast Mode compiles JavaScript as Chrome does, signed on the device with your own certificate.",
+   "localizedDescription": "The real Chromium on iPhone and iPad: Blink and V8, and an interface made for iOS. Free, without ads and without tracking.\n\nExtensions come from the Chrome Web Store.\n\nFast Mode runs JavaScript as machine code, signed on the device with your own certificate.",
    "iconURL": "https://barismd.github.io/solen/images/icon.png",
    "tintColor": "33505F",
    "category": "utilities",
    "screenshots": {
     "iphone": [
-     "https://barismd.github.io/solen/images/iphone-1-page.jpg",
-     "https://barismd.github.io/solen/images/iphone-2-tabs.jpg",
-     "https://barismd.github.io/solen/images/iphone-3-menu.jpg",
-     "https://barismd.github.io/solen/images/iphone-4-install.jpg"
-    ],
-    "ipad": [
-     "https://barismd.github.io/solen/images/ipad-1-split.jpg"
+     "https://barismd.github.io/solen/images/iphone-1-blink.jpg",
+     "https://barismd.github.io/solen/images/iphone-2-store.jpg",
+     "https://barismd.github.io/solen/images/iphone-3-github.jpg"
     ]
    },
    "appPermissions": {
@@ -374,8 +370,8 @@
      "date": "2027-01-01",
      "localizedDescription": "The first public version of Solen: the real Chromium (Blink and V8) on iPhone and iPad.\n\n- Needs iOS or iPadOS 26.\n- Installs with BariStore, SideStore, AltStore and other tools that sign apps, or runs inside LiveContainer: [Install](https://github.com/barismd/solen#install)\n- Turn on Fast Mode after the first start; without it websites with much JavaScript are slow.\n\nWhat it can do and what is missing is in the [README](https://github.com/barismd/solen#what-it-does).\n",
      "downloadURL": "https://github.com/barismd/solen/releases/download/v0.6/Solen.ipa",
-     "size": 81683123,
-     "sha256": "5a6d7a184e2ad9cbf9d124b9e0d28deabacedf40fa62502851e13e8ba776beea",
+     "size": 81705923,
+     "sha256": "24fbf104f0d8308d0e77894be11f5f42e31d1cb19cc15d8e814ce4b032d11034",
      "minOSVersion": "26.0"
     }
    ]

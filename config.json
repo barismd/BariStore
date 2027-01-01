@@ -121,19 +121,15 @@
    "bundleIdentifier": "com.solen.browser",
    "developerName": "barismd",
    "subtitle": "The real Chromium on iPhone and iPad",
-   "localizedDescription": "A browser that runs the real Chromium engine (Blink and V8) instead of WebKit, with the extensions of the Chrome Web Store and an interface made for iOS. Free, without ads and without tracking.\n\nFast Mode compiles JavaScript as Chrome does, signed on the device with your own certificate.",
+   "localizedDescription": "The real Chromium on iPhone and iPad: Blink and V8, and an interface made for iOS. Free, without ads and without tracking.\n\nExtensions come from the Chrome Web Store.\n\nFast Mode runs JavaScript as machine code, signed on the device with your own certificate.",
    "iconURL": "https://barismd.github.io/solen/images/icon.png",
    "tintColor": "33505F",
    "category": "utilities",
    "screenshots": {
     "iphone": [
-     "https://barismd.github.io/solen/images/iphone-1-page.jpg",
-     "https://barismd.github.io/solen/images/iphone-2-tabs.jpg",
-     "https://barismd.github.io/solen/images/iphone-3-menu.jpg",
-     "https://barismd.github.io/solen/images/iphone-4-install.jpg"
-    ],
-    "ipad": [
-     "https://barismd.github.io/solen/images/ipad-1-split.jpg"
+     "https://barismd.github.io/solen/images/iphone-1-blink.jpg",
+     "https://barismd.github.io/solen/images/iphone-2-store.jpg",
+     "https://barismd.github.io/solen/images/iphone-3-github.jpg"
     ]
    },
    "minOSVersion": "26.0",
