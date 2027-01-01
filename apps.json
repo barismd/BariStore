@@ -333,6 +333,54 @@
    }
   },
   {
+   "name": "Solen",
+   "bundleIdentifier": "com.solen.browser",
+   "developerName": "barismd",
+   "subtitle": "The real Chromium on iPhone and iPad",
+   "localizedDescription": "A browser that runs the real Chromium engine (Blink and V8) instead of WebKit, with the extensions of the Chrome Web Store and an interface made for iOS. Free, without ads and without tracking.\n\nFast Mode compiles JavaScript as Chrome does, signed on the device with your own certificate.",
+   "iconURL": "https://barismd.github.io/solen/images/icon.png",
+   "tintColor": "33505F",
+   "category": "utilities",
+   "screenshots": {
+    "iphone": [
+     "https://barismd.github.io/solen/images/iphone-1-page.jpg",
+     "https://barismd.github.io/solen/images/iphone-2-tabs.jpg",
+     "https://barismd.github.io/solen/images/iphone-3-menu.jpg",
+     "https://barismd.github.io/solen/images/iphone-4-install.jpg"
+    ],
+    "ipad": [
+     "https://barismd.github.io/solen/images/ipad-1-split.jpg"
+    ]
+   },
+   "appPermissions": {
+    "entitlements": [
+     "com.apple.developer.kernel.increased-memory-limit",
+     "get-task-allow"
+    ],
+    "privacy": {
+     "NSBluetoothAlwaysUsageDescription": "Another device nearby can sign you in with its passkey. Websites you allow can connect to Bluetooth devices.",
+     "NSCameraUsageDescription": "Websites you allow can use the camera.",
+     "NSFaceIDUsageDescription": "Protects your saved data.",
+     "NSLocalNetworkUsageDescription": "Websites you allow can reach devices on your network.",
+     "NSLocationWhenInUseUsageDescription": "Websites you allow can see where you are.",
+     "NSMicrophoneUsageDescription": "Websites you allow can use the microphone.",
+     "NSPhotoLibraryAddUsageDescription": "Pictures you save from websites go to your photos.",
+     "NSPhotoLibraryUsageDescription": "You can upload your photos to websites."
+    }
+   },
+   "versions": [
+    {
+     "version": "v0.6",
+     "date": "2027-01-01",
+     "localizedDescription": "The first public version of Solen: the real Chromium (Blink and V8) on iPhone and iPad.\n\n- Needs iOS or iPadOS 26.\n- Installs with BariStore, SideStore, AltStore and other tools that sign apps, or runs inside LiveContainer: [Install](https://github.com/barismd/solen#install)\n- Turn on Fast Mode after the first start; without it websites with much JavaScript are slow.\n\nWhat it can do and what is missing is in the [README](https://github.com/barismd/solen#what-it-does).\n",
+     "downloadURL": "https://github.com/barismd/solen/releases/download/v0.6/Solen.ipa",
+     "size": 81683123,
+     "sha256": "5a6d7a184e2ad9cbf9d124b9e0d28deabacedf40fa62502851e13e8ba776beea",
+     "minOSVersion": "26.0"
+    }
+   ]
+  },
+  {
    "name": "Madeira",
    "bundleIdentifier": "com.willfaust.madeora",
    "developerName": "willfaust",
