@@ -15,6 +15,8 @@ news. Apps with a source of their own are offered through that source
 
 - `config.json`: the source, its apps (where each one's releases are) and its
   news, each story in BariStore's languages too (`localized`).
+  `plain` beside a repository names a version without the tag's "v", as the IPA
+  does: AltStore and SideStore refuse the app otherwise.
 - `build.py`: makes `apps.json` from it (`GITHUB_TOKEN=… python3 build.py`).
   What cannot be asked, and a release without its IPA (a nightly being replaced),
   keeps what `apps.json` had.

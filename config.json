@@ -155,7 +155,8 @@
    },
    "github": {
     "repo": "barismd/solen",
-    "asset": "^Solen\\.ipa$"
+    "asset": "^Solen\\.ipa$",
+    "plain": true
    }
   },
   {

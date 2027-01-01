@@ -370,7 +370,7 @@
    },
    "versions": [
     {
-     "version": "v0.6",
+     "version": "0.6",
      "date": "2027-01-01",
      "localizedDescription": "The first public version of Solen: the real Chromium (Blink and V8) on iPhone and iPad.\n\n- Needs iOS or iPadOS 26.\n- Installs with BariStore, SideStore, AltStore and other tools that sign apps, or runs inside LiveContainer: [Install](https://github.com/barismd/solen#install)\n- Turn on Fast Mode after the first start; without it websites with much JavaScript are slow.\n\nWhat it can do and what is missing is in the [README](https://github.com/barismd/solen#what-it-does).\n",
      "downloadURL": "https://github.com/barismd/solen/releases/download/v0.6/Solen.ipa",

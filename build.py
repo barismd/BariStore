@@ -103,6 +103,10 @@ def from_github(spec, cache):
     out = [None, None]
     if stable and not unusable(stable):
         out[0] = version(stable, asset_of(stable), False) if asset_of(stable) else MISSING
+        # AltStore and SideStore refuse an IPA whose own version is not the one named here ("v0.6" is not 0.6).
+        # Not for the apps listed before this: BariStore finds an installed version by its name (`listed_same`).
+        if spec.get("plain") and out[0] is not MISSING:
+            out[0]["version"] = out[0]["version"].removeprefix("v")
     if spec.get("nightly"):
         rel = next((r for r in releases if text(r, "tag_name") == "nightly"), None)
         out[1] = version(rel, asset_of(rel), True) if rel and asset_of(rel) else MISSING
