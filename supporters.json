@@ -1,10 +1,13 @@
 {
   "schema": 1,
   "period": "2027-01",
-  "month": [],
+  "month": [
+    "Anonymous"
+  ],
   "all": [
     "dhavaljasani9",
     "atyr1c0n",
+    "Anonymous",
     "Anonymous",
     "paulstelian97",
     "Anonymous",
