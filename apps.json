@@ -366,12 +366,12 @@
    },
    "versions": [
     {
-     "version": "0.6",
+     "version": "0.6.1",
      "date": "2027-01-01",
-     "localizedDescription": "The first public version of Solen: the real Chromium (Blink and V8) on iPhone and iPad.\n\n- Needs iOS or iPadOS 26.\n- Installs with BariStore, SideStore, AltStore and other tools that sign apps, or runs inside LiveContainer: [Install](https://github.com/barismd/solen#install)\n- Turn on Fast Mode after the first start; without it websites with much JavaScript are slow.\n\nWhat it can do and what is missing is in the [README](https://github.com/barismd/solen#what-it-does).\n",
-     "downloadURL": "https://github.com/barismd/solen/releases/download/v0.6/Solen.ipa",
-     "size": 81687753,
-     "sha256": "041e9985183a542da3053a0ed8064ab030ad129f4888efb0e7f5d98f4d8714d4",
+     "localizedDescription": "Fixes the crash at the start of 0.6.\n\n- **Solen opens again on phones in English** and in every other language it has no texts for. 0.6 closed at once on all of them.\n- **Add to Home Screen:** icons made by Solen as an app of its own opened LiveContainer, which said that the app was not found. Remove such an icon (Settings > General > VPN & Device Management) and add it again.\n- **Fast Mode:** Solen as an app of its own asked SideStore and BariStore to send the certificate to LiveContainer instead of to Solen.\n\nInstall it over 0.6, your tabs and settings stay.\n\nOn iOS 26 Solen may still close at the start. A fix for that is being worked on.\n",
+     "downloadURL": "https://github.com/barismd/solen/releases/download/v0.6.1/Solen.ipa",
+     "size": 81692326,
+     "sha256": "98e0f95012d56fb4b1ef4ba007e36826236b563fb0b0b446e6587d8faf243311",
      "minOSVersion": "26.0"
     }
    ]
