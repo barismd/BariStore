@@ -227,8 +227,9 @@ A session stays open while BariStore runs and is checked before it is used again
   sent, then the two-factor code. The code goes to your Apple devices or a trusted number; the page offers every
   other way (each number texted or called, the devices, the same way again). An Apple ID with no second factor
   (`au=repair`) is signed in at once. Apple also asks for anisette data, the identity of the "computer" signing in,
-  which an anisette server makes from a random identifier; it never sees your Apple ID. The sign-in names the app it
-  is for, as Xcode's does: since 2026-12-25 Apple answers one that names none with -20970. Apple then refuses many
+  which an anisette server makes from a random identifier; it never sees your Apple ID. The sign-in names the client
+  iloader 2.4.9 uses (`me.nabdev.isideload` / `isideload`): since 2026-12-25 Apple answers a password exchange that
+  names none with -20970, and it refuses other client names too. Apple then refuses many
   new identities (-29004), so BariStore makes others until one is taken, which can take a few minutes.
 - **More than one Apple ID** (Options › Apple ID › Add another Apple ID; `accounts.py`): each keeps its own session,
   team, key and identity. The one in use signs what you install; every app is refreshed, updated and replaced with the one that signed it.

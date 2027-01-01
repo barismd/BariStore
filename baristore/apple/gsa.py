@@ -41,16 +41,17 @@ class WrongPassword(LoginError):
 
 
 class UnknownAccount(WrongPassword):
-    """-20970, before the password is sent: Apple knows no account by this address. (A request that does not name its
-    app got it too, whatever the address: APP.)"""
+    """-20970, before the password is sent: Apple rejected the client identity or knows no account by this
+    address. (A request that names no app, or one Apple does not accept, gets it whatever the address: APP.)"""
 
     def __str__(self):
         return "Apple does not know this Apple ID (%s). Check the email address." % self.args[0]
 
 
 # The app a sign-in comes from: since 2026-12-25 Apple answers a password exchange that names none with -20970, without
-# looking at the account (issues 118, 121; SideInstaller 2.7.1 found it). Any name does; only that exchange needs it.
-APP = {"X-Apple-I-Client-Bundle-Id": "io.github.barismd.baristore", "X-Apple-Client-App-Name": "BariStore"}
+# looking at the account (issues 118, 121; SideInstaller 2.7.1 found it). It also refuses identities it does not know:
+# send the client iloader 2.4.9 (isideload 1.0.4, be83b0a) sends and Apple accepts.
+APP = {"X-Apple-I-Client-Bundle-Id": "me.nabdev.isideload", "X-Apple-Client-App-Name": "isideload"}
 
 # "Possible environment mismatch": Apple refuses most new identities made without a serial number so, for good and before
 # it looks at the account; one made with anisette.SERIAL it takes. Every sideloader sends the same one, so Apple can stop

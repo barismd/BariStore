@@ -181,6 +181,10 @@ class SignIn(unittest.TestCase):
             gsa.srp_login(Apple("right"), "nobody@example.com", "right")
         self.assertIn("Check the email address", str(e.exception))
 
+    def test_client_fingerprint_matches_iloader_2_4_9(self):
+        self.assertEqual(gsa.APP, {"X-Apple-I-Client-Bundle-Id": "me.nabdev.isideload",
+                                   "X-Apple-Client-App-Name": "isideload"})
+
     def test_what_comes_next(self):
         self.assertEqual(self.login(Apple("right", {"au": "trustedDeviceSecondaryAuth"}))[::2],
                          ("devices", False))
@@ -653,6 +657,16 @@ class AnisetteFallback(unittest.TestCase):
         self.assertEqual((before.adi_pb, before.serial), (b"made", ""))
         self.assertNotIn("X-Apple-I-SRL-NO", before.headers(gsa.http_client(), None).cpd())
         before.forget()
+
+    def test_a_saved_identity_moves_from_the_all_zero_serial(self):
+        """An identity saved before the -20970 fix sends the serial iloader 2.4.9 sends."""
+        a = anisette.Anisette.for_claim(self.ok_url, {"client_info": MAC, "user_agent": ""}, anisette.CURRENT_MAC)
+        a.keychain_id, a.adi_pb, a.serial = b"s" * 16, b"made", anisette.LEGACY_SERIAL
+        a._save()
+        loaded = anisette.Anisette(self.ok_url, a.info)
+        self.assertEqual((loaded.adi_pb, loaded.serial), (b"made", "C02000010000"))
+        self.assertEqual(dict(loaded.headers(gsa.http_client(), None).pairs())["X-Apple-I-SRL-NO"], "C02000010000")
+        a.forget()
 
     def test_a_sign_in_without_apple_s_url_bag_says_so(self):
         gsa.URL_BAG, anisette.SERVER_LIST = closed_port(self) + "/lookup", closed_port(self) + "/servers.json"
