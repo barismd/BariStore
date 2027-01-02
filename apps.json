@@ -387,12 +387,12 @@
    "category": "games",
    "versions": [
     {
-     "version": "v0.3.31",
-     "date": "2026-12-29",
-     "localizedDescription": "<!-- news: Madeira 0.3.31 is out, with fixes for sound crashes in Resident Evil 4 (2005) and Saints Row 2, LEGO City Undercover's start, and more. -->\n## Fixes\n- **Resident Evil 4 (2005) and Saints Row 2:** the crash after a few minutes, when the game asked about a sound that had already ended, should be gone.\n- **LEGO City Undercover:** the start crash should be gone. The repair added earlier never got to run; now it does.\n- **Forza Horizon 4 from Steam:** it gets the Windows file it stopped without at the start.\n- **Wizard101 and Half-Life 2: Update:** a 32-bit program with an old built-in browser should no longer close when that browser uses its own memory.\n- **Sabbat of the Witch:** skipping a movie should no longer freeze the game. This helps any game that plays WMV or WMA movies the same way.\n- **Buckshot Roulette, Melvor Idle 2 and other Godot 4 games:** Madeira now also recognizes them when they sit one folder down or are in a signed program, and starts them with OpenGL when Vulkan is off.\n- **Spelunky:** with \"d3d9 = native\" set, the \"Error getting monitor info\" box should be gone.\n- The \"Does it run?\" ratings include players' runs up to December 28.\n\n## Better logs\n- When a game's DLL refuses to start, the log now names it and says how it refused.\n- Peeping Dorm Manager: the log shows which taps and clicks reach the game, to find out why its menu ignores them.\n\n## Still open\n- Overwatch 2 closing after about 30 seconds is not fixed in this build.\n\n## Before you inst",
-     "downloadURL": "https://github.com/willfaust/Madeira/releases/download/v0.3.31/Madeira-0.3.31.ipa",
-     "size": 447796869,
-     "sha256": "ef0e22d08af3a2d11727ac6c492fc15bf927467ee806b36224d6d8c3c3e1c1bc",
+     "version": "v0.3.35",
+     "date": "2027-01-02",
+     "localizedDescription": "<!-- news: Madeira 0.3.35 fixes Hi-Fi RUSH, Tomb Raider, Resident Evil movies and more, and can repair Steam games by itself. -->\n## Madeira 0.3.35\n\nEverything new since 0.3.31.\n\n**Games this should fix**\n- Hi-Fi RUSH (Xbox): closing by itself after a few seconds\n- Fallout 76 (Xbox): the store check when you press Play\n- Rise and Shadow of the Tomb Raider: closing because they found no screen\n- Resident Evil 2, 3, 4, 7 and Village, and the Monster Hunter Stories 3 trial: stopping at movies\n- Devil May Cry HD Collection: its WebM movies\n- Quake (2021): starts with Direct3D 11 when Vulkan is off\n- Call of Duty 4 multiplayer: the crash without a microphone\n- LEGO City Undercover: recommended settings\n- Yakuza 5 Remastered: controller input\n- Black Ops, Spec Ops: The Line and Deadpool on Steam: error code 55\n- Assetto Corsa: a stop while loading textures\n- Satisfactory on A16 and older chips: a graphics crash\n- REANIMAL: stopping after a few seconds\n- Stronghold Crusader and other old network games: the \"unable to map static data\" error\n- Star Trek: Bridge Commander: missing 16-bit and 8-bit screen modes\n- Minecraft Launcher (Xbox): new settings for its start crash\n- Overwatch: new settings from an outside contribution; it may take more than one try\n\n**More fixes**\n- Black or missing parts in some Direct3D 12 games, such as FINAL FANTASY VII REMAKE INTERGRADE, Ghost of Tsushima and Five Nights at Freddy's: Security Breach\n- More Unity games start on devices with less address spac",
+     "downloadURL": "https://github.com/willfaust/Madeira/releases/download/v0.3.35/Madeira-0.3.35.ipa",
+     "size": 438118744,
+     "sha256": "8a10333959cba5a9bc7c9cfa13e03206fefa7e45062964a0d5aca175378c6d92",
      "minOSVersion": "26.0"
     }
    ],
