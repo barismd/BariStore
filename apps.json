@@ -366,13 +366,13 @@
    },
    "versions": [
     {
-     "version": "0.6.1",
-     "date": "2027-01-01",
-     "localizedDescription": "Fixes the crash at the start of 0.6.\n\n- **Solen opens again on phones in English** and in every other language it has no texts for. 0.6 closed at once on all of them.\n- **Add to Home Screen:** icons made by Solen as an app of its own opened LiveContainer, which said that the app was not found. Remove such an icon (Settings > General > VPN & Device Management) and add it again.\n- **Fast Mode:** Solen as an app of its own asked SideStore and BariStore to send the certificate to LiveContainer instead of to Solen.\n\nInstall it over 0.6, your tabs and settings stay.\n\nNeeds iOS or iPadOS 27.\n\n",
-     "downloadURL": "https://github.com/barismd/solen/releases/download/v0.6.1/Solen.ipa",
-     "size": 81692332,
-     "sha256": "f6b0ee689e615f57502445572f902f5957f0e2933dfca2d8166ead998d7617ef",
-     "minOSVersion": "27.0"
+     "version": "0.7",
+     "date": "2027-01-02",
+     "localizedDescription": "Pages run in processes of their own, Solen starts on iOS 16, and websites can be apps.\n\n**New**\n- **Several processes:** a page that crashes or needs too much memory no longer takes Solen with it. This also works inside LiveContainer, with its main profile too. Where iOS gives no helper process, Solen goes on with one.\n- **iOS and iPadOS 16 or newer**, on iPhone 8 and newer and on iPads with an A11 or newer chip. Until now 27 was needed.\n- **Websites as apps (PWA):** install them from the page or with \"Add to Home Screen\". They open without tabs and address bar, in their own colours.\n- **Packages for TrollStore and jailbreaks:** `Solen.tipa`, `Solen-rootful.deb` and `Solen-rootless.deb`. They need no certificate, Fast Mode turns itself on.\n\n**Fixed**\n- The iPad or iPhone could restart while a website loaded in Fast Mode (#3). Code is now on the disk before it runs.\n- In LiveContainer's multitasking windows Solen showed only a plain page without its interface (#2).\n- Fast Mode: certificates (.p12) can be chosen in the file picker again.\n- Text and links copied in other apps can be pasted into websites and extensions (#4).\n- Websites with much WebAssembly could close Solen on iPhones.\n- Memory of closed tabs is given back.\n- Icons of websites and Solen's mark stand in the middle, also on the Home Screen. The interface fills the whole screen of an iPhone Duo.\n\n**Tested, and not**\n- Tested on an iPad with iPadOS 27 inside LiveContainer, and the interface on simulators with iOS 16",
+     "downloadURL": "https://github.com/barismd/solen/releases/download/v0.7/Solen.ipa",
+     "size": 81886842,
+     "sha256": "bfb2e9210a86e975bf30db28d3bae320af33e497d6ebff1c56fde93ffe29bd85",
+     "minOSVersion": "16.0"
     }
    ]
   },
